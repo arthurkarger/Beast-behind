@@ -1,4 +1,4 @@
-# BEAST BEHIND 0.1.1 — Advanced Movement
+# BEAST BEHIND 0.1.2 — Movement Rework
 
 Treino multiplayer privado. Entre em um servidor novo e use a placa **NORMAL** no canto superior direito para alternar entre os dois perfis, sem trocar de avatar. Na primeira pessoa do PC, segure Alt esquerdo para liberar o cursor ou pressione T para alternar. Cada pessoa escolhe seu próprio modo.
 
@@ -9,20 +9,19 @@ Treino multiplayer privado. Entre em um servidor novo e use a placa **NORMAL** n
 | Correr | Segurar Shift | Tocar em CORRER |
 | Olhar para trás | Segurar Q | Tocar em OLHAR e tocar outra vez para voltar |
 | Agachar / levantar | C | AGACHAR / LEVANTAR |
-| Deslizar | C em corrida | DESLIZAR |
-| Transpor | Espaço | TRANSPOR junto a uma travessia verde |
+| Pular e transpor | Espaço | PULAR |
 
-O perseguidor não agacha nem desliza. O botão com reticências indica que a troca aguarda o fim da ação ou espaço para levantar. O slide dura 0,82 s com 2,1 s entre inícios. Os parâmetros ficam em src/shared/Motion.luau.
+Normal anda a 12, corre a 22 e agacha a 8 studs/s. Perseguidor anda a 14, corre a 25,3 e não agacha. A troca de modo pode aguardar espaço para levantar. Parâmetros em `src/shared/Motion.luau`.
 
 ## Testes dentro do Roblox
 
-1. Compare a entrada, as curvas, a frenagem e o olhar para trás. Confira o avatar e acessórios compatíveis com R6.
-2. Teste a janela em frente ao início, dos dois lados. Compare andar, correr e atravessar como perseguidor (1,2 / 0,65 / 1,8 s). Tente transpor uma divisória comum.
-3. À esquerda, agache sob a viga longa e tente levantar ou trocar de perfil. Saia para liberar a troca. Corra para a viga curta e deslize perto da entrada.
-4. À direita, compare as duas quedas e a câmera nas curvas. Teste o retorno após reset.
-5. Com dois jogadores, observe poses, sons e troca independente de modos. No celular, combine joystick, câmera e ações. Meça FPS no dispositivo.
+1. Entre em um servidor novo. Pule parado e em corrida. Teste curvas, mudanças de direção no ar e a continuidade da corrida ao tocar o chão.
+2. Corra na pista central em direção às faixas verdes. Toque em PULAR na faixa antes de cada obstáculo. Cada salto requer um toque. Compare as duas alturas de janela e as barreiras. Em ângulos ou distâncias incompatíveis, o salto é comum.
+3. À esquerda, agache correndo. Tente levantar sob a viga, depois pule ao sair. Compare com o perseguidor.
+4. À direita, compare as quedas e a câmera nas curvas. Verifique também os botões após reset.
+5. Com dois jogadores, observe poses, sons e troca independente de modos. No celular, combine joystick, câmera e pulo. Meça FPS no dispositivo.
 
-As poses R6 são calculadas por cliente. O servidor limita comandos, valida deslocamentos e travessias e replica estados e parâmetros. As passagens baixas usam o grupo LowBeam com um volume físico auxiliar. Novos obstáculos de vault precisam da tag VaultRail, espaço livre e geometria nivelada como em Yard.luau. Os sons usam amostras do cliente Roblox. Falta um clipe autorizado para respiração.
+O cliente controla a direção durante todo o salto. A assistência limita a altura do arco a partir da distância, velocidade e geometria. O servidor calcula a travessia com base na decolagem observada, verifica deslocamentos e replica dados para as poses R6. A detecção de apoio usa a tag VaultRail, o atributo Window e superfícies niveladas. As passagens baixas usam LowBeam com um volume físico auxiliar. Os sons usam amostras do cliente Roblox.
 
 ## Publicação
 

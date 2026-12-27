@@ -39,17 +39,19 @@ function View.render(v,input,root,actor,dt)
     input.delta=Vector2.zero
     v.back+=((input.back and not hunter and math.pi or 0)-v.back)*M.alpha(21,dt)
     local low=v.char:GetAttribute("Low")
-    local sliding=v.char:GetAttribute("Action")=="Sliding"
-    local height=hunter and 1.48 or (sliding and -0.75 or (low and -0.12 or 1.72))
+    local height=hunter and 1.48 or (low and -0.12 or 1.72)
     local run=actor and actor.run or 0
     local bob=actor and actor.bob or 0
     local land=actor and actor.impact or 0
     v.height+=(height-v.height)*M.alpha(17,dt)
-    v.fov+=((hunter and 76 or 70)+run*4-v.fov)*M.alpha(8,dt)
+    v.fov+=((hunter and 76 or 70)+run*3.5-v.fov)*M.alpha(8,dt)
     local orientation=rot(0,v.yaw+v.back,0)*rot(v.pitch,0,0)
     local offset=Vector3.new(0,v.height+bob*(hunter and 0.047 or 0.026)-land*0.14,0)
     local base=root.Position
-    local headHit=workspace:Spherecast(base,0.21,offset.Magnitude>0.001 and offset or Vector3.yAxis*0.001,cast)
+    -- Smooth vertical head motion without forcing pitch or delaying yaw.
+    v.eyeY=(v.eyeY or base.Y)+(base.Y-(v.eyeY or base.Y))*M.alpha(hunter and 30 or 21,dt)
+    offset+=Vector3.new(0,math.clamp(v.eyeY-base.Y,-0.85,0.65),0)
+    local headHit=offset.Magnitude>0.001 and workspace:Spherecast(base,0.21,offset,cast)
     local focus=base+(headHit and offset.Unit*math.max(0,headHit.Distance-0.05) or offset)
     local wanted=hunter and 0 or 8.6
     v.radius+=(wanted-v.radius)*M.alpha(hunter and 23 or 11,dt)

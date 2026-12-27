@@ -1,17 +1,25 @@
 -- Client bootstrap smoke test. The workflow appends the production modules
 -- via sed. These stubs model input events, not the Roblox physics engine.
 local function signal()
-    return {Connect=function(self,fn) self.fire=fn return {} end}
+    return {Connect=function(self,fn) self.fire=fn return {Disconnect=function() self.fire=nil end} end}
 end
 local function child(self,key) return assert(self[key],key) end
 local function noop() end
 local function obj() return {} end
 local function enum() return setmetatable({},{__index=function(_,k) return k end}) end
-local Enum={ScreenInsets=enum(),Font=enum(),ApplyStrokeMode=enum(),UserInputType=enum(),
-    KeyCode=enum(),EasingStyle=enum(),RaycastFilterType=enum(),HumanoidStateType=enum(),
+local Enum={MouseBehavior=enum(),ScreenInsets=enum(),Font=enum(),ApplyStrokeMode=enum(),UserInputType=enum(),
+    UserInputState=enum(),ContextActionResult=enum(),KeyCode=enum(),EasingStyle=enum(),RaycastFilterType=enum(),HumanoidStateType=enum(),
     RenderPriority={Camera={Value=200}},Material=enum()}
 local coords={__eq=function(a,b) return a.X==b.X and a.Y==b.Y and a.Z==b.Z end}
 local function vec3(x,y,z) return setmetatable({X=x,Y=y,Z=z},coords) end
+coords.__index=function(a,k)
+    if k=="Magnitude" then return math.sqrt(a.X*a.X+a.Y*a.Y+a.Z*a.Z) end
+    if k=="Unit" then return a*(1/a.Magnitude) end
+    if k=="Dot" then return function(x,y) return x.X*y.X+x.Y*y.Y+x.Z*y.Z end end
+end
+coords.__mul=function(a,n) return vec3(a.X*n,a.Y*n,a.Z*n) end
+coords.__add=function(a,b) return vec3(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+coords.__sub=function(a,b) return vec3(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
 local Vector3={new=vec3,zero=vec3(0,0,0)}
 local v2={}
 local function vec2(x,y)
@@ -25,7 +33,11 @@ v2.__index=function(a,k)
 end
 local Vector2={new=vec2,zero=vec2(0,0)}
 local basis={Inverse=obj}
-local CFrame={new=obj,Angles=obj,identity={}}
+local cf={LookVector=vec3(0,0,-1),Position=vec3(0,3,0),
+    Lerp=function(self) return self end, VectorToWorldSpace=function(_,v) return v end,
+    PointToObjectSpace=function(_,v) return v end}
+local CFrame={new=obj,Angles=function() return cf end,lookAt=obj,identity={}}
+local OverlapParams={new=obj}
 local RaycastParams={new=obj}
 local UDim2={new=obj,fromScale=obj,fromOffset=obj}
 local UDim,Color3,TweenInfo={new=obj},{new=obj,fromRGB=obj},{new=obj}
@@ -42,25 +54,36 @@ local function get(name)
 end
 local touch={TouchEnabled=true,InputBegan=signal(),InputChanged=signal(),InputEnded=signal(),
     TouchMoved=signal(),WindowFocusReleased=signal(),GetFocusedTextBox=noop,IsKeyDown=noop}
-local hum={Health=100,SetStateEnabled=noop,FindFirstChildOfClass=noop}
+local hum={Health=100,FloorMaterial="Concrete",Move=function(self,v) self.dir=v end,SetStateEnabled=noop,FindFirstChildOfClass=noop}
 local function joint() return {C0={Rotation=basis},IsA=function() return true end} end
-local root={FindFirstChild=joint,CFrame={LookVector=Vector3.new(0,0,-1)}}
+local root={FindFirstChild=joint,CFrame=cf,AssemblyLinearVelocity=Vector3.zero,Position=cf.Position,Parent={}}
+local attrs={Mode="Normal",Low=false}
 local char={Parent={},Humanoid=hum,HumanoidRootPart=root,Torso={FindFirstChild=joint},
-    GetAttribute=noop,WaitForChild=child,FindFirstChildOfClass=function() return hum end,
+    GetAttribute=function(_,key) return attrs[key] end,WaitForChild=child,FindFirstChildOfClass=function() return hum end,
     GetDescendants=obj,DescendantAdded=signal(),FindFirstChild=function(self,k) return self[k] end}
 local player={Character=char,PlayerGui={},WaitForChild=child,CharacterAdded=signal(),CharacterRemoving=signal()}
 local players={LocalPlayer=player,PlayerAdded=signal(),PlayerRemoving=signal(),GetPlayers=function() return {player} end}
-local workspace={CurrentCamera={},WaitForChild=obj}
+local now=100
+local workspace={CurrentCamera={ViewportSize=vec2(800,400)},WaitForChild=obj,Gravity=196.2,
+    GetServerTimeNow=function() return now end, Raycast=noop, Blockcast=noop, GetPartBoundsInBox=obj}
 local task={spawn=function(f) f() end}
 local op
 local event={FireServer=function(_,who,action) assert(who==char) op=action end}
 local rs={Movement={Motion={},Space={},WaitForChild=child},MovementIntent=event,WaitForChild=child}
 local runService={PreSimulation=signal(),BindToRenderStep=function(self,_,_,fn) self.render=fn end}
 local game={GetService=child,UserInputService=touch,Players=players,ReplicatedStorage=rs,
-    RunService=runService,ContextActionService={BindActionAtPriority=noop},GuiService={},
+    RunService=runService,CollectionService={HasTag=function(_,bar,tag) return bar.tag==tag end},
+    ContextActionService={BindActionAtPriority=function(self,_,fn) self.press=fn end},GuiService={},
     TweenService={Create=function() return {Play=noop} end}}
 local script={Parent={WaitForChild=child,Foley={new=noop}}}
 local function require(m) return assert(m) end
+rs.Movement.Motion=(function()
+-- INSERT MOTION
+end)()
+script.Parent.Motion=rs.Movement.Motion
+rs.Movement.Space=(function()
+-- INSERT SPACE
+end)()
 script.Parent.Controls=(function()
 -- INSERT CONTROLS
 end)()
@@ -74,7 +97,7 @@ end)()
 assert(runService.render and current==char and actors[char] and view.look==Vector3.zero)
 assert(velocity==Vector3.zero and actors[char].joints[1].value==CFrame.identity)
 assert(get("TrainingControls").Parent==player.PlayerGui)
-for _,name in ipairs({"CORRER","AGACHAR","NORMAL","OLHAR"}) do assert(get(name).Visible) end
+for _,name in ipairs({"CORRER","AGACHAR","NORMAL","OLHAR","PULAR"}) do assert(get(name).Visible) end
 local finger={UserInputType="Touch",Position=vec2(59,59)}
 get("Direcao").InputBegan.fire(finger)
 finger.Position=vec2(59,10)
@@ -82,10 +105,100 @@ touch.TouchMoved.fire(finger)
 assert(input:move().Z < -0.9)
 get("CORRER").Activated.fire()
 assert(op=="Sprint" and input.sprint)
-touch.InputEnded.fire({})
+-- Render the real controller against a flat test floor, with a fixed camera.
+local turns=0
+View.render=function(_,i)
+    turns+=i.delta.X
+    i.delta=Vector2.zero
+end
+local function frame()
+    now+=1/60
+    hum.Jump=false
+    runService.render(1/60)
+    root.AssemblyLinearVelocity=hum.dir*hum.WalkSpeed
+end
+for i=1,12 do frame() end
+assert(hum.WalkSpeed==22)
+local cameraTouch={UserInputType="Touch",Position=vec2(520,150),Delta=vec2(30,7)}
+touch.InputBegan.fire(cameraTouch,false)
+touch.InputChanged.fire(cameraTouch)
+local tap={UserInputType="Touch"}
+get("PULAR").InputBegan.fire(tap)
+frame()
+assert(hum.Jump and hum.WalkSpeed==22 and turns>0 and hum.dir.Z< -0.99)
+hum.FloorMaterial="Air"
+get("PULAR").InputBegan.fire(tap)
+frame()
+assert(not hum.Jump and hum.WalkSpeed==22)
+touch.InputEnded.fire(tap)
+touch.InputEnded.fire(cameraTouch)
 assert(input:move().Z < -0.9)
+hum.FloorMaterial="Concrete"
+frame()
+get("AGACHAR").Activated.fire()
+assert(op=="Crouch")
+attrs.Low=true
+for i=1,8 do frame() end
+assert(hum.WalkSpeed==8)
+workspace.GetPartBoundsInBox=function() return {{}} end
+get("PULAR").InputBegan.fire(tap)
+frame()
+assert(not hum.Jump)
+workspace.GetPartBoundsInBox=obj
+game.ContextActionService.press(nil,"Begin")
+frame()
+assert(hum.Jump and op=="Jump")
 touch.InputEnded.fire(finger)
 assert(input:move()==Vector3.zero)
 get("NORMAL").Activated.fire()
 assert(op=="Mode")
+attrs.Mode,attrs.Low="Hunter",false
+for i=1,16 do frame() end
+assert(get("PULAR").Visible and not get("AGACHAR").Visible)
+get("PULAR").InputBegan.fire(tap)
+frame()
+assert(hum.Jump and velocity.Magnitude==0)
+player.CharacterRemoving.fire(char)
+attrs.Mode="Normal"
+player.CharacterAdded.fire(char)
+for i=1,5 do frame() end
+assert(get("PULAR").Visible and get("AGACHAR").Visible and not input.sprint)
 print("Mobile bootstrap and touch passed")
+
+-- World queries model a single level rail and an optional obstruction.
+local rail={CFrame=cf,Size=vec3(10,2.75,1),Position=vec3(0,1.375,-4.8),tag="VaultRail",
+    GetAttribute=function() return true end}
+local floor={Normal=vec3(0,1,0),Distance=3,Instance={},Position=vec3(0,0,-9)}
+workspace.Raycast=function(_,_,direction)
+    if direction.Y<0 then return floor end
+    return {Normal=vec3(0,0,1),Instance=rail,Distance=4.3}
+end
+local approach=vec3(0,0,-22)
+local route=Space.route(root.Position,approach)
+assert(route and route.kind=="Window" and route.power<=M.JumpPower)
+get("Direcao").InputBegan.fire(finger)
+get("CORRER").Activated.fire()
+for i=1,12 do frame() end
+get("PULAR").InputBegan.fire(tap)
+frame()
+assert(hum.Jump and flight and clientState=="Vaulting")
+assert(hum.WalkSpeed==22 and hum.dir.Z < -0.99 and hum.JumpPower<=M.JumpPower)
+hum.FloorMaterial="Air"
+frame()
+finger.Position=vec2(110,59)
+touch.TouchMoved.fire(finger)
+frame()
+assert(hum.dir.X>0 and hum.dir.Z<0 and clientState=="Vaulting")
+hum.FloorMaterial="Concrete"
+attrs.Landed=now
+frame()
+assert(hum.WalkSpeed==22 and hum.dir.X>0.99 and clientState=="Landing")
+rail.tag=nil
+assert(not Space.route(root.Position,approach))
+rail.tag="VaultRail"
+workspace.Blockcast=function() return {} end
+assert(not Space.route(root.Position,approach))
+workspace.Blockcast=noop
+floor.Distance=12
+assert(not Space.route(root.Position,approach))
+print("Traversal clearance tests passed")

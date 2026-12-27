@@ -49,19 +49,20 @@ local function sign(at,label,tint,width)
     end
 end
 
-local function vault(x,z,window)
-    local bar=block("Travessia",V(10,3,1),V(x,1.5,z),steel,Enum.Material.Metal)
+local function vault(x,z,window,h)
+    local bar=block("Travessia",V(10,h,1),V(x,h/2,z),steel,Enum.Material.Metal)
+    bar:SetAttribute("Window",window)
     Collection:AddTag(bar,"VaultRail")
-    trim(V(10.1,0.25,1.06),V(x,2.9,z),mint)
+    trim(V(10.1,0.25,1.06),V(x,h-0.1,z),mint)
     if window then
         for _,side in {-1,1} do
             block("Moldura",V(6,13,1),V(x+8*side,6.5,z),wall)
         end
-        block("Verga",V(10,3,1),V(x,11.5,z),wall)
-        sign(V(x,11.5,z+0.59),"JANELA",mint,9)
+        block("Verga",V(10,2,1),V(x,12,z),wall)
+        sign(V(x,12,z+0.59),"JANELA",mint,9)
     end
     for _,side in {-1,1} do
-        trim(V(8,0.03,0.28),V(x,0.02,z+side*4.5),mint)
+        trim(V(8,0.03,0.28),V(x,0.02,z+side*4.8),mint)
     end
 end
 
@@ -113,11 +114,13 @@ return function()
         trim(V(0.25,0.03,5),V(-15,0.02,z),mint)
         trim(V(0.25,0.03,5),V(15,0.02,z),mint)
     end
-    vault(0,6,true)
-    vault(0,-24,false)
-    vault(-42,-35,true)
+    vault(0,14,true,2.75)
+    vault(0,-5,false,2.1)
+    vault(0,-24,true,3.1)
+    vault(0,-43,false,2.55)
+    vault(-42,-35,true,2.45)
     passage(-52,13,15,"AGACHAR")
-    passage(-30,13,3,"DESLIZAR")
+    vault(-30,13,false,1.85)
     ramp(33,22,5)
     ramp(53,22,10)
     sign(V(42,11,58.8),"QUEDAS",amber)

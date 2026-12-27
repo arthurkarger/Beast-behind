@@ -50,8 +50,7 @@ function Controls.new(send)
     local mode=button("NORMAL",-12,8,142,true)
     local sprint=button("CORRER",-16,-27,93)
     local crouch=button("AGACHAR",-118,-27,100)
-    local vault=button("TRANSPOR",-16,-86,93)
-    vault.Visible=false
+    local jump=button("PULAR",-16,-86,93)
     local rear=button("OLHAR",-118,-86,100)
     local function run(value)
         if input.sprint==value then return end
@@ -60,27 +59,36 @@ function Controls.new(send)
         sprint.BackgroundColor3=value and green or black
     end
     local function duck()
-        if not input.hunter then send(input.slide and "Sliding" or "Crouch") end
+        if not input.hunter then send("Crouch") end
     end
     mode.Activated:Connect(function() send("Mode") end)
     sprint.Activated:Connect(function() run(not input.sprint) end)
     crouch.Activated:Connect(duck)
-    vault.Activated:Connect(function() send("Vaulting") end)
+    -- Begin on press. Waiting for Activated would add finger release latency.
+    jump.InputBegan:Connect(function(key)
+        if key.UserInputType==Enum.UserInputType.Touch or key.UserInputType==Enum.UserInputType.MouseButton1 then
+            input.jump=true
+        end
+    end)
+    function input:takeJump()
+        local pressed=self.jump
+        self.jump=false
+        return pressed
+    end
     rear.Activated:Connect(function() input.back=not input.back end)
-    function input:display(hunter,low,active,canVault,canSlide,pending)
+    function input:display(hunter,low,pending)
         if self.hunter~=hunter then
             self.hunter=hunter
             self.back=false
             self.free=false
             mode.BackgroundColor3=hunter and red or black
         end
-        self.slide=canSlide
         mode.Text=(hunter and "PERSEGUIDOR" or "NORMAL")..(pending and " …" or "")
         if UIS.TouchEnabled then
-            vault.Visible=canVault and not active
-            sprint.Visible=not active and not low
-            crouch.Visible=not hunter and not active
-            crouch.Text=low and "LEVANTAR" or (canSlide and "DESLIZAR" or "AGACHAR")
+            jump.Visible=true
+            sprint.Visible=true
+            crouch.Visible=not hunter
+            crouch.Text=low and "LEVANTAR" or "AGACHAR"
             rear.Visible=not hunter
             rear.BackgroundColor3=self.back and green or black
         end
@@ -137,9 +145,9 @@ function Controls.new(send)
         return Vector3.new(down(Enum.KeyCode.D)-down(Enum.KeyCode.A),0,down(Enum.KeyCode.S)-down(Enum.KeyCode.W))
     end
 
-    CAS:BindActionAtPriority("TrainingVault",function(_,state)
+    CAS:BindActionAtPriority("TrainingJump",function(_,state)
         if UIS:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
-        if state==Enum.UserInputState.Begin then send("Vaulting") end
+        if state==Enum.UserInputState.Begin then input.jump=true end
         return Enum.ContextActionResult.Sink
     end,false,3100,Enum.KeyCode.Space)
     local touch
@@ -174,6 +182,7 @@ function Controls.new(send)
         releaseStick()
         touch=nil
         input.drag=false
+        input.jump=false
         input.free=false
         input.back=false
         run(false)
@@ -184,7 +193,8 @@ function Controls.new(send)
         self.back=false
         self.drag=false
         self.delta=Vector2.zero
-        self.slide=false
+        touch=nil
+        self.jump=false
     end
     return input
 end

@@ -1,5 +1,6 @@
 local Tags = game:GetService("CollectionService")
 local V = Vector3.new
+local Motion=require(script.Parent.Motion)
 local Space = {}
 local scan=OverlapParams.new()
 scan.FilterType=Enum.RaycastFilterType.Include
@@ -32,39 +33,40 @@ function Space.crossedWall(a,b,low)
     return not low and workspace:Raycast(a+V(0,1.25,0),delta,cast)~=nil
 end
 
-function Space.slideClear(p,dir,distance)
-    return not workspace:Blockcast(CFrame.new(p-V(0,1.15,0)),V(1.85,2.8,1.85),dir*distance,cast)
-end
-
--- Only level rails are supported. Endpoints are derived from the server's geometry.
-function Space.near(root)
-    local best, distance=nil,5
-    for _,bar in Tags:GetTagged("VaultRail") do
-        local rel=bar.CFrame:PointToObjectSpace(root.Position)
-        local d=math.abs(rel.Z)
-        if d>=1.05 and d<distance and math.abs(rel.X)<bar.Size.X/2-1.45
-            and math.abs(rel.Y-1.5)<0.85 and root.CFrame.LookVector:Dot(bar.CFrame.LookVector)*math.sign(rel.Z)>0.48 then
-            best,distance=bar,d
-        end
+-- Inspect the same physical jump on both peers. Never change collisions
+-- or move the root to the estimated landing point.
+function Space.route(start,velocity)
+    local speed=velocity.Magnitude
+    if speed<5 then return end
+    local dir=velocity.Unit
+    local hit=workspace:Raycast(start-V(0,1.75,0),dir*8,cast)
+    if not hit or not Tags:HasTag(hit.Instance,"VaultRail") then return end
+    local bar=hit.Instance
+    local align=math.abs(dir:Dot(bar.CFrame.LookVector))
+    if align<0.65 or math.abs(hit.Normal:Dot(bar.CFrame.LookVector))<0.95 then return end
+    local dep=bar.Size.Z/align
+    local distance=hit.Distance+dep/2
+    local center=bar.CFrame:PointToObjectSpace(start+dir*distance)
+    if math.abs(center.X)>bar.Size.X/2-1.35 then return end
+    local height=bar.Position.Y+bar.Size.Y/2-(start.Y-3)
+    local g=workspace.Gravity
+    local power,duration=Motion.arc(distance,dep,speed,height,g)
+    if not power then return end
+    local goal=start+velocity*duration
+    local floor=workspace:Raycast(goal,V(0,-4,0),cast)
+    if not floor or floor.Instance==bar or floor.Normal.Y<0.92 or math.abs(floor.Distance-3)>0.5 then return end
+    if Space.blocked(floor.Position+V(0,2.65,0),V(2.2,5,2.2)) then return end
+    local last=start
+    -- Sweep a torso/head volume in segments. Feet clear the sill by Motion.arc.
+    for i=1,8 do
+        local t=duration*i/8
+        local pos=start+velocity*t+V(0,power*t-0.5*g*t*t,0)
+        if workspace:Blockcast(CFrame.new(last-V(0,0.32,0)),V(1.85,4.65,1.85),pos-last,cast) then return end
+        last=pos
     end
-    return best
-end
-
-function Space.route(root)
-    local bar=Space.near(root)
-    if not bar then return end
-    local start=root.Position
-    local rel=bar.CFrame:PointToObjectSpace(start)
-    local side=math.sign(rel.Z)
-    local dest=bar.CFrame:PointToWorldSpace(V(rel.X,rel.Y,-side*3.15))
-    local floor=workspace:Raycast(dest,V(0,-4,0),cast)
-    if not floor or floor.Normal.Y<0.94 or math.abs(floor.Distance-3)>0.65 then return end
-    dest=floor.Position+V(0,3,0)
-    local top=bar.Position.Y+bar.Size.Y/2
-    local high=top+3.16
-    local span=dest-start
-    if Space.blocked(dest,V(2.4,5.65,2.4)) then return end
-    if Space.blocked((start+dest)*0.5+V(0,1.65,0),V(math.abs(span.X)+2.3,8.5,math.abs(span.Z)+2.3),bar) then return end
-    return start,dest,high,bar
+    return {
+        power=power, height=height, duration=duration, contact=distance/speed,
+        kind=bar:GetAttribute("Window") and "Window" or "Barrier",
+    }
 end
 return Space

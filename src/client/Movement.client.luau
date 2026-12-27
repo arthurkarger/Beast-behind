@@ -9,6 +9,7 @@ local actors,connections={},{}
 local current,view,hum,root
 local velocity=Vector3.zero
 local clientState="Idle"
+local latch,flight,launch=false,nil,0
 local function send(op,arg,pitch)
     if current and current.Parent and hum.Health>0 then event:FireServer(current,op,arg,pitch) end
 end
@@ -38,7 +39,10 @@ local function bind(player,char)
             if current and current~=char then unbind(current) end
             current,view,hum,root=char,View.new(char),h,r
             h.AutoJumpEnabled=false
-            h:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
+            latch,flight,launch=false,nil,0
+            h.UseJumpPower=true
+            h.JumpPower=M.JumpPower
+            h:SetStateEnabled(Enum.HumanoidStateType.Jumping,true)
             h:SetStateEnabled(Enum.HumanoidStateType.Climbing,false)
             if workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject=h end
             input:reset()
@@ -88,52 +92,55 @@ Run:BindToRenderStep("BeastMovement",Enum.RenderPriority.Camera.Value+2,function
     dt=math.min(dt,0.1)
     local profile=M[current:GetAttribute("Mode") or "Normal"]
     local hunter=profile==M.Hunter
-    local action=current:GetAttribute("Action")
     local low=current:GetAttribute("Low")
     local time=workspace:GetServerTimeNow()
     local planar=Space.flat(root.AssemblyLinearVelocity)
     local grounded=hum.FloorMaterial~=Enum.Material.Air
-    local recover=(current:GetAttribute("Landed") or 0)+0.09+(current:GetAttribute("Impact") or 0)*0.23-time
-    clientState=M.state(action,grounded,recover,low,planar.Magnitude,input.sprint)
+    if not grounded then
+        latch=false
+    elseif not latch or time-launch>0.18 then
+        latch,flight=false,nil
+    end
     View.render(view,input,root,actors[current],dt)
-    hum.Jump=false
     hum.AutoRotate=false
-    if action=="Vaulting" or root.Anchored then
-        velocity=Vector3.zero
-        hum:Move(Vector3.zero)
-    elseif action=="Sliding" then
-        local dir=current:GetAttribute("SlideDir") or root.CFrame.LookVector
-        local progress=(time-(current:GetAttribute("Started") or time))/M.SlideTime
-        local speed=M.slideSpeed(current:GetAttribute("Initial") or 0,progress)
-        if not Space.slideClear(root.Position,dir,speed*dt+0.18) then speed=0 end
-        velocity=dir*speed
-        hum.WalkSpeed=speed
-        hum:Move(dir,false)
-    else
-        -- Keep locomotion relative to the original yaw even during a rear glance.
-        local raw=input:move()
-        if raw.Magnitude>1 then raw=raw.Unit end
-        local forward=CFrame.Angles(0,view.yaw,0)
-        local dir=forward:VectorToWorldSpace(raw)
-        local target=M.speed(profile,input.sprint,low)
-        if recover>0.15 then target*=0.7 end
-        local change=dir*target-velocity
-        local rate=change:Dot(velocity)<0 and profile.brake or profile.accel
-        velocity+=change.Magnitude>rate*dt and change.Unit*rate*dt or change
-        hum.WalkSpeed=velocity.Magnitude
-        hum:Move(velocity.Magnitude>0.01 and velocity.Unit or Vector3.zero,false)
-        if hunter or dir.Magnitude>0.06 then
-            local facing=hunter and forward.LookVector or dir.Unit
-            local cf=root.CFrame
-            root.CFrame=cf:Lerp(CFrame.lookAt(cf.Position,cf.Position+facing),M.alpha(hunter and 18 or 22,dt))
+    local raw=input:move()
+    local forward=CFrame.Angles(0,view.yaw,0)
+    local dir=forward:VectorToWorldSpace(raw)
+    local pressed=input:takeJump()
+    local jump=pressed and M.canJump(grounded,latch,low,not low or Space.canStand(root.Position))
+    if not jump and hum.Jump then hum.Jump=false end
+    if jump then
+        -- Native jump only. Choose launch power once and keep the stick live.
+        local approach=planar
+        if dir.Magnitude<0.05 or approach:Dot(dir.Unit)<0.75*approach.Magnitude then
+            approach=Vector3.zero
+        end
+        flight=Space.route(root.Position,approach)
+        launch,latch=time,true
+        if low then send("Jump") end
+        low=false
+        hum.JumpPower=flight and flight.power or M.JumpPower
+        hum.Jump=true
+        local a=actors[current]
+        if a then
+            a.localLaunch=time
+            a.localRail=flight
         end
     end
+    local target=M.speed(profile,input.sprint,low)
+    velocity=M.steer(velocity,dir,target,profile,grounded and not jump,dt)
+    hum.WalkSpeed=velocity.Magnitude
+    hum:Move(velocity.Magnitude>0.01 and velocity.Unit or Vector3.zero,false)
+    if hunter or dir.Magnitude>0.06 then
+        local facing=hunter and forward.LookVector or dir.Unit
+        local cf=root.CFrame
+        root.CFrame=cf:Lerp(CFrame.lookAt(cf.Position,cf.Position+facing),M.alpha(hunter and 22 or 30,dt))
+    end
+    clientState=M.state(grounded and not latch,root.AssemblyLinearVelocity.Y,low,planar.Magnitude,
+        input.sprint,flight,time-(current:GetAttribute("Landed") or 0)<0.11)
     if time>=nextUI then
-        nextUI=time+0.065
-        local ready=grounded and recover<=0 and not low and not action
-        local slide=ready and not hunter and input.sprint and planar.Magnitude>=M.MinSlide
-            and time>=(current:GetAttribute("SlideReady") or 0)
-        input:display(hunter,low,action~=nil,ready and Space.near(root)~=nil,slide,current:GetAttribute("Pending"))
+        nextUI=time+0.05
+        input:display(hunter,low,current:GetAttribute("Pending"))
     end
     if time>=nextLook and (view.look-sent).Magnitude>0.075 then
         sent=view.look

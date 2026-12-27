@@ -2,7 +2,7 @@
 local Foley={}
 local clips={
     step="action_footsteps_plastic.mp3", land="action_jump_land.mp3",
-    vault="action_jump.mp3", scrape="action_get_up.mp3", slide="action_falling.ogg",
+    jump="action_jump.mp3", scrape="action_get_up.mp3",
     -- Add a licensed breathing clip here when available.
 }
 function Foley.new(root)

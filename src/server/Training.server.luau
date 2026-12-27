@@ -26,7 +26,7 @@ local function posture(s,low)
 end
 
 local function switch(s)
-    if s.action or (s.low and not Space.canStand(s.root.Position)) then
+    if s.low and not Space.canStand(s.root.Position) then
         s.pending=not s.pending
         s.char:SetAttribute("Pending",s.pending)
         return
@@ -41,7 +41,9 @@ end
 
 local function resetBudget(s)
     s.safe=s.root.CFrame
-    s.allowance=4
+    s.allowance=5
+    s.ground=s.root.Position
+    s.planar=Vector3.zero
     s.limit=Motion[s.mode].walk
 end
 
@@ -52,9 +54,11 @@ local function validate(s,limit,dt)
     local last=s.safe.Position
     local delta=root.Position-last
     s.limit=math.max(limit,s.limit-Motion[s.mode].brake*dt)
-    s.allowance=math.min(4+s.limit*dt,s.allowance+s.limit*dt*1.04)
+    s.allowance=math.min(5+s.limit*dt,s.allowance+s.limit*dt*1.04)
     local distance=Space.flat(delta).Magnitude
-    if distance>s.allowance or delta.Y>2.6 or Space.crossedWall(last,root.Position,s.low) then
+    local rise=root.Position.Y-s.ground.Y
+    local maxRise=Motion.JumpPower^2/(2*math.max(1,workspace.Gravity))+1.35
+    if distance>s.allowance or rise>maxRise or Space.crossedWall(last,root.Position,s.low) then
         root.CFrame=s.safe
         root.AssemblyLinearVelocity=Vector3.zero
         return false
@@ -62,60 +66,6 @@ local function validate(s,limit,dt)
     s.allowance-=distance
     s.safe=root.CFrame
     return true
-end
-
-local function finish(s)
-    if s.action=="Vaulting" then
-        s.root.Anchored=false
-        s.hum.AutoRotate=true
-        s.root.AssemblyLinearVelocity=Vector3.zero
-    elseif s.action=="Sliding" then
-        posture(s,not Space.canStand(s.root.Position))
-        s.hum.AutoRotate=true
-        s.root.AssemblyLinearVelocity=Vector3.zero
-        s.hum:Move(Vector3.zero)
-    end
-    s.action=nil
-    s.char:SetAttribute("Action",nil)
-    resetBudget(s)
-end
-
-local function special(s,kind)
-    if s.action or s.low or s.hum.FloorMaterial==Enum.Material.Air or s.recover>0 or now()<s.ready then return end
-    local profile=Motion[s.mode]
-    local root=s.root
-    if not validate(s,Motion.speed(profile,s.sprint,s.low),0) then return end
-    local planar=Space.flat(root.AssemblyLinearVelocity)
-    if kind=="Sliding" then
-        if not profile.crouch or not s.sprint or now()<s.slideReady or planar.Magnitude<Motion.MinSlide then return end
-        s.dir=planar.Unit
-        if s.dir:Dot(root.CFrame.LookVector)<0.45 or not Space.slideClear(root.Position,s.dir,1.2) then return end
-        s.initial=math.min(profile.run,planar.Magnitude)
-        s.slideReady=now()+Motion.SlideCooldown
-        s.char:SetAttribute("SlideReady",s.slideReady)
-        s.duration=Motion.SlideTime
-        posture(s,true)
-        s.char:SetAttribute("SlideDir",s.dir)
-        s.char:SetAttribute("Initial",s.initial)
-    else
-        local a,b,high,bar=Space.route(root)
-        if not a then return end
-        s.start,s.dest,s.high,s.bar=a,b,high,bar
-        s.dir=Space.flat(b-a).Unit
-        local fast=s.sprint and planar.Magnitude>=9 and s.mode=="Normal"
-        s.duration=fast and profile.fast or profile.slow
-        s.char:SetAttribute("Fast",fast)
-        root.Anchored=true
-    end
-    s.action=kind
-    s.state=kind
-    s.char:SetAttribute("State",kind)
-    s.hum.AutoRotate=false
-    s.at=now()
-    s.ready=s.at+s.duration+0.2
-    s.char:SetAttribute("Started",s.at)
-    s.char:SetAttribute("Duration",s.duration)
-    s.char:SetAttribute("Action",kind)
 end
 
 event.OnServerEvent:Connect(function(player,char,op,arg,pitch)
@@ -133,15 +83,53 @@ event.OnServerEvent:Connect(function(player,char,op,arg,pitch)
     elseif op=="Mode" and now()>=s.nextMode then
         s.nextMode=now()+0.32
         switch(s)
-    elseif op=="Crouch" and not s.action and s.mode=="Normal" and now()>=s.nextLow then
-        s.nextLow=now()+0.16
-        if s.low then
-            if Space.canStand(s.root.Position) then posture(s,false) end
-        elseif s.hum.FloorMaterial~=Enum.Material.Air then posture(s,true) end
-    elseif op=="Sliding" or op=="Vaulting" then
-        special(s,op)
+    elseif op=="Crouch" and s.mode=="Normal" then
+        if not s.low or Space.canStand(s.root.Position) then posture(s,not s.low) end
+    elseif op=="Jump" and s.low and Space.canStand(s.root.Position) then
+        posture(s,false)
     end
 end)
+
+-- Jump physics belong to the ordinary humanoid. This server derives
+-- visual context from observed takeoff, never from a supplied endpoint.
+local function flight(s,grounded,planar,vertical,time)
+    local char=s.char
+    if grounded then
+        if s.airborne then
+            local impact=Motion.impact(s.fall)
+            if impact>0.05 then
+                s.landUntil=time+0.11
+                char:SetAttribute("Impact",impact)
+                char:SetAttribute("Landed",time)
+            end
+            char:SetAttribute("Rail",nil)
+        end
+        s.ground=s.root.Position
+        s.planar=planar
+        s.airborne=false
+        s.fall=0
+        s.rail=nil
+        return
+    end
+    if not s.airborne then
+        s.airborne=true
+        if vertical>3 then
+            local v=s.planar.Magnitude>4 and s.planar or planar
+            local limit=Motion[s.mode].run
+            if v.Magnitude>limit then v=v.Unit*limit end
+            local route=Space.route(s.ground,v)
+            if route then
+                s.rail=route
+                char:SetAttribute("RailHeight",route.height)
+                char:SetAttribute("Contact",route.contact)
+                char:SetAttribute("Flight",route.duration)
+                char:SetAttribute("Rail",route.kind)
+            end
+            char:SetAttribute("Takeoff",time)
+        end
+    end
+    s.fall=math.max(s.fall,-vertical)
+end
 
 local function step(s,dt)
     local hum,root=s.hum,s.root
@@ -149,50 +137,15 @@ local function step(s,dt)
     s.tokens=math.min(18,s.tokens+dt*14)
     local p=Motion[s.mode]
     local time=now()
-    if s.action then
-        local t=math.clamp((time-s.at)/s.duration,0,1)
-        if s.action=="Vaulting" then
-            local u,h=Motion.vaultCurve(t)
-            local pos=s.start:Lerp(s.dest,u)
-            pos=pos+Vector3.new(0,(s.high-pos.Y)*h,0)
-            if Space.blocked(pos,Vector3.new(2,5.55,2),s.bar) then
-                root.CFrame=CFrame.lookAt(s.start,s.start+s.dir)
-                finish(s)
-                return
-            end
-            root.CFrame=CFrame.lookAt(pos,pos+s.dir)
-        else
-            local speed=Motion.slideSpeed(s.initial,t)
-            if not validate(s,speed,dt) or not Space.slideClear(root.Position,s.dir,speed*dt+0.25)
-                or hum.FloorMaterial==Enum.Material.Air then
-                finish(s)
-                return
-            end
-            hum.WalkSpeed=speed
-            hum:Move(s.dir)
-        end
-        if t>=1 then finish(s) end
-        return
-    end
     if s.pending and (not s.low or Space.canStand(root.Position)) then switch(s) end
+    local velocity=root.AssemblyLinearVelocity
     local grounded=hum.FloorMaterial~=Enum.Material.Air
-    if not grounded then
-        s.fall=math.max(s.fall,-root.AssemblyLinearVelocity.Y)
-    elseif s.fall>0 then
-        local impact=Motion.impact(s.fall)
-        if impact>0.05 then
-            s.recover=0.09+impact*0.23
-            s.char:SetAttribute("Impact",impact)
-            s.char:SetAttribute("Landed",time)
-        end
-        s.fall=0
-    end
-    s.recover=math.max(0,s.recover-dt)
     local limit=Motion.speed(p,s.sprint,s.low)
-    if s.recover>0.15 then limit*=0.7 end
-    hum.WalkSpeed=limit
-    validate(s,grounded and limit or p.run,dt)
-    local state=Motion.state(nil,grounded,s.recover,s.low,Space.flat(root.AssemblyLinearVelocity).Magnitude,s.sprint)
+    if hum.WalkSpeed~=limit then hum.WalkSpeed=limit end
+    if not validate(s,grounded and limit or p.run,dt) then return end
+    local planar=Space.flat(velocity)
+    flight(s,grounded,planar,velocity.Y,time)
+    local state=Motion.state(grounded,velocity.Y,s.low,planar.Magnitude,s.sprint,s.rail,time<s.landUntil)
     if state~=s.state then
         s.char:SetAttribute("State",state)
         s.state=state
@@ -223,10 +176,10 @@ local function spawnR6(player)
     local hum,root=model:FindFirstChildOfClass("Humanoid"),model.HumanoidRootPart
     model.Name=player.Name
     hum.DisplayName=player.DisplayName
-    hum.JumpPower=0
-    hum.JumpHeight=0
+    hum.UseJumpPower=true
+    hum.JumpPower=Motion.JumpPower
     hum.AutoJumpEnabled=false
-    hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
+    hum:SetStateEnabled(Enum.HumanoidStateType.Jumping,true)
     hum:SetStateEnabled(Enum.HumanoidStateType.Climbing,false)
     -- A low, welded clearance box keeps an actual collision surface beneath
     -- tagged overhead beams even when the tall R6 parts ignore those beams.
@@ -244,8 +197,8 @@ local function spawnR6(player)
     weld.Part1=clearance
     weld.Parent=clearance
     local mode=profiles[player] or "Normal"
-    local s={clearance=clearance,player=player,char=model,hum=hum,root=root,mode=mode,ready=0,slideReady=0,
-        tokens=18,nextLook=0,nextLow=0,nextMode=0,fall=0,recover=0,allowance=0,sprint=false,pending=false}
+    local s={clearance=clearance,player=player,char=model,hum=hum,root=root,mode=mode,
+        tokens=18,nextLook=0,nextMode=0,fall=0,landUntil=0,allowance=0,sprint=false,pending=false}
     model:SetAttribute("Mode",mode)
     model:SetAttribute("State","Idle")
     hum.WalkSpeed=Motion[mode].walk
@@ -260,7 +213,6 @@ local function spawnR6(player)
     hum.Died:Once(function()
         if sessions[player]~=s then return end
         sessions[player]=nil
-        root.Anchored=false
         task.delay(Players.RespawnTime,function()
             model:Destroy()
             if player.Parent and not sessions[player] then spawnR6(player) end
