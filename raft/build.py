@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.6.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.7.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',

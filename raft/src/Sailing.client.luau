@@ -1,4 +1,4 @@
--- 4 Weeks on a Raft | 0.1.6. Leave all open water to native Terrain.
+-- 4 Weeks on a Raft | 0.1.7. Leave all open water to native Terrain.
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
@@ -140,57 +140,81 @@ local function surfaceEffects(t)
     end
 end
 
--- Each little patch of froth is released into the current and fades on
--- the next wave. Reuse a fixed pool, including on touch devices.
+-- Keep a broken edge of white foam visible even at grazing angles.
+-- Only the soft, wider wash is flat against the sea. The shorter-lived
+-- white tufts face the viewer, and the spray moves freely under gravity.
+local sprayRng = Random.new()
+local function jitter(a,b) return sprayRng:NextNumber(a,b) end
 local patches = {}
-for i=1,18 do
+local lifetime = 0.96
+-- Eight contacts, at most three overlapping releases per contact.
+for i=1,24 do
     local a = anchor("Wash")
-    local foam = emitter(a,"Foam",mist,rgb(255,255,248),rgb(61,225,228),0.89)
-    foam.Size = sequence({point(0,0.55),point(0.22,1.46,0.29),point(1,2.3,0.4)})
-    foam.Transparency = sequence({point(0,0.56),point(0.14,0.12),point(0.55,0.45),point(1,1)})
-    foam.Squash = sequence(-0.16)
-    local lace = emitter(a,"Whitewater",specks,rgb(255,255,248),rgb(174,249,249),0.72)
-    lace.Size = sequence({point(0,0.88),point(0.26,1.98,0.31),point(1,2.53)})
-    lace.Transparency = sequence({point(0,0.19),point(0.35,0.04),point(1,1)})
-    lace.RotSpeed = NumberRange.new(-37,37)
-    patches[i]={a=a,foam=foam,lace=lace}
+    local foam = emitter(a,"Foam",mist,rgb(148,255,251),rgb(52,213,233),lifetime)
+    foam.Size = sequence({point(0,1.2),point(0.24,2.46,0.28),point(1,3.25,0.36)})
+    foam.Transparency = sequence({point(0,0.52),point(0.12,0.1),point(0.58,0.37),point(1,1)})
+    foam.Squash = sequence(-0.18)
+    local lip = emitter(a,"Foam lip",mist,rgb(255,255,249),rgb(183,251,255),0.64)
+    lip.Orientation = Enum.ParticleOrientation.FacingCamera
+    lip.LightInfluence,lip.LightEmission,lip.Brightness = 0,0.04,1.65
+    lip.Rotation = NumberRange.new(-15,15)
+    lip.Squash = sequence(-0.56)
+    lip.Size = sequence({point(0,0.64),point(0.18,1.27,0.22),point(0.63,1.43,0.25),point(1,1.06)})
+    lip.Transparency = sequence({point(0,0.51),point(0.1,0),point(0.47,0.1),point(1,1)})
+    local lace = emitter(a,"Whitewater",specks,rgb(255,255,255),rgb(179,255,251),0.78)
+    lace.Orientation = Enum.ParticleOrientation.FacingCamera
+    lace.LightInfluence,lace.LightEmission,lace.Brightness = 0,0.06,1.8
+    lace.Rotation = NumberRange.new(-24,24)
+    lace.Squash = sequence(-0.48)
+    lace.Size = sequence({point(0,1.08),point(0.29,1.94,0.42),point(1,2.18)})
+    lace.Transparency = sequence({point(0,0.32),point(0.1,0),point(0.48,0.08),point(1,1)})
+    lace.RotSpeed = NumberRange.new(-24,24)
+    patches[i]={a=a,foam=foam,lip=lip,lace=lace}
 end
 
 local nozzle = anchor("Hull spray")
-local drops = emitter(nozzle,"Droplets",specks,rgb(255,255,246),rgb(177,248,254),0.43)
+local drops = emitter(nozzle,"Droplets",specks,rgb(255,255,255),rgb(190,255,255),0.46)
 drops.LockedToPart = false
-drops.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
-drops.Lifetime = NumberRange.new(0.26,0.48)
-drops.Speed = NumberRange.new(3.9,6.7)
+drops.Orientation = Enum.ParticleOrientation.FacingCamera
+drops.LightInfluence,drops.LightEmission,drops.Brightness = 0,0.06,1.85
+drops.Lifetime = NumberRange.new(0.32,0.52)
+drops.Speed = NumberRange.new(4.3,7.2)
 drops.Drag = 0.35
-drops.SpreadAngle = Vector2.new(26,42)
-drops.Acceleration = v(0,-18,1.6)
-drops.Size = sequence({point(0,0.58),point(0.24,1.14,0.3),point(1,0.54)})
-drops.Transparency = sequence({point(0,0.07),point(0.46,0.18),point(1,1)})
+drops.SpreadAngle = Vector2.new(21,29)
+drops.Acceleration = v(0,-20,2.2)
+drops.Size = sequence({point(0,0.76),point(0.24,1.52,0.32),point(1,0.58)})
+drops.Transparency = sequence({point(0,0.04),point(0.49,0.08),point(1,1)})
 origin.Parent = workspace
 
 local contacts = {}
 for side=-1,1,2 do
-    for _,z in ipairs({-6.45,-1.7,5.9}) do
-        contacts[#contacts+1]={side=side,z=z,nextBurst=random(0,0.23)}
+    for _,z in ipairs({-6.25,-2.65,1.45,5.45}) do
+        contacts[#contacts+1]={side=side,z=z,nextBurst=jitter(0,0.32)}
     end
+end
+
+-- The native wave phase is approximate. Keep the lip just clear of
+-- the still-water plane and let it settle as the wash disperses.
+local function frothHeight(y,age)
+    return math.max(0.02,y)+0.17-0.12*age
 end
 
 local function release(t,x,y,z,side,strong)
     for _,p in ipairs(patches) do
         if not p.born then
             p.born,p.x,p.z = t,x,z
-            p.outward = side*random(0.85,2.35)
-            p.speed = random(4.4,6.5)
-            p.a.Position = v(x,y+0.075,z)
-            p.foam:Emit(strong and 2 or 1)
+            p.outward = side*jitter(0.72,1.9)
+            p.speed = jitter(4.4,6.5)
+            p.a.Position = v(x,frothHeight(y,0),z)
+            p.foam:Emit(2)
+            p.lip:Emit(strong and 3 or 2)
             p.lace:Emit(strong and 3 or 2)
             break
         end
     end
-    if strong then
-        nozzle.CFrame = cf(x,y+0.12,z)*rot(0,side*random(0.38,0.8),0)*rot(0.91,0,0)
-        drops:Emit(3)
+    if strong or jitter(0,1)<0.32 then
+        nozzle.CFrame = cf(x,frothHeight(y,0),z)*rot(0,side*jitter(0.42,0.86),0)*rot(strong and 0.86 or 1.1,0,0)
+        drops:Emit(strong and 4 or 1)
     end
 end
 
@@ -213,28 +237,26 @@ local function updateEffects(t,eye,h,pitch,roll)
     for _,p in ipairs(patches) do
         if p.born then
             local age=t-p.born
-            if age>=0.9 then
+            if age>=lifetime then
                 p.born=nil
             else
                 local x=p.x+p.outward*age*(1-0.32*age)
                 local z=p.z+p.speed*age
                 local y=Motion.surface(t,center.X+x,center.Z+z)
-                p.a.Position=v(x,y+0.075,z)
+                p.a.Position=v(x,frothHeight(y,age),z)
             end
         end
     end
     for _,c in ipairs(contacts) do
         if t>=c.nextBurst then
-            local x,z=c.side*random(8.58,8.94),c.z+random(-0.7,0.7)
+            local x,z=c.side*jitter(8.96,9.18),c.z+jitter(-0.84,0.84)
             local y=Motion.surface(t,center.X+x,center.Z+z)
             local rise=(y-Motion.surface(t-0.12,center.X+x,center.Z+z))/0.12
             local pressure=y-(h+roll*x-pitch*z)+0.38*rise
-            if pressure>0.025 or (c.z<0 and pressure>-0.09) then
-                release(t,x,y,z,c.side,pressure>0.18 and rise>0.13)
-                c.nextBurst=t+random(0.18,0.42)
-            else
-                c.nextBurst=t+random(0.08,0.17)
-            end
+            -- Waves modulate the wake without ever switching a whole side off.
+            local impact = math.clamp((pressure+0.09)*2.8,0,1)
+            release(t,x,y,z,c.side,pressure>0.13 and rise>0.09)
+            c.nextBurst=t+jitter(0.44,0.58)-0.10*impact
         end
     end
 end

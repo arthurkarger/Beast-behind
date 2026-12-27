@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.6.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.7.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
