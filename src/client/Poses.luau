@@ -29,7 +29,7 @@ function Poses.bind(char)
         for _,track in animator:GetPlayingAnimationTracks() do track:Stop(0) end
     end
     return {root=root,char=char,hum=hum,joints=joints,phase=0,clock=0,speed=0,run=0,
-        along=1,across=0,lead=1,settle=0,turn=0,drive=0,forward=root.CFrame.LookVector,audio=Foley.new(root),breath=0,
+        jumpKeys={},along=1,across=0,lead=1,settle=0,turn=0,drive=0,forward=root.CFrame.LookVector,audio=Foley.new(root),breath=0,
         impact=0,look=Vector3.zero,bob=0,elapsed=0,landed=char:GetAttribute("Landed")}
 end
 
@@ -110,100 +110,159 @@ local function stridePose(phase,intensity)
         math.max(0,lift+(h-lift)*blend)
 end
 
--- Keep the leading foot from the last stride. Drive, tuck and extension
--- overlap. Walking off a ledge skips the launch and arm drive entirely.
-local function leap(a,vertical,p,hunter,weight)
-    local up=clamp(vertical/M.JumpPower,-1,1)
-    local progress=0.5-0.5*up
-    if a.launched then
-        -- On the first simulation tick the jump impulse may still be pending.
-        progress=math.min(progress,a.airTime*workspace.Gravity/(2*M.JumpPower)+0.06)
-    else
-        progress=math.max(progress,0.55)
-    end
-    local drive=a.launched and smooth(progress/0.23)*(1-smooth((progress-0.26)/0.39)) or 0
-    local tuck=a.launched and smooth((progress-0.08)/0.39)*(1-smooth((progress-0.48)/0.40)) or 0
-    local follow=a.launched and smooth((progress-0.24)/0.33)*(1-smooth((progress-0.57)/0.34)) or 0
-    local down=smooth((progress-0.50)/0.48)
-    local fall=smooth((-vertical-M.JumpPower)/36)
-    local travel=clamp(a.speed/p.run,0,1)
-    local effort=travel*(hunter and 0.8 or 1)
-    local lead=a.lead
-    local push=a.launched and 1-smooth(progress/0.24) or 0
-    local pitch=-4-3*tuck-4*down-effort*(8+10*push+5*drive)
-    local yaw=-lead*(2+effort*(6+5*drive-4*down))
-    local roll=lead*(2*tuck-3*down)*travel+3*a.turn
-    local chest=pose(pitch,yaw,roll,0.04*lead*tuck,-0.07*push+0.035*tuck,-0.14*travel)
-    local hips=chest.Rotation:Inverse()
-    apply(a,1,chest,weight)
-    apply(a,2,pose(-pitch*0.68+a.look.Y*16-3*follow,-yaw*0.72+a.look.X*32,-roll*0.65),weight)
-
-    -- A standing jump has a shared upswing. At speed the opposite arm
-    -- drives forward, then both hands ease out to balance the landing.
-    local raise=(1-travel)*(36*drive+16*follow-9*push)+8*tuck-6*down
-    local swing=lead*(4+effort*(18+27*drive+7*tuck-9*down))
-    local flare=7+7*drive+12*follow+13*down+14*fall
-    apply(a,3,pose(raise-swing-pitch,0,flare+lead*3),weight)
-    apply(a,4,pose(raise+swing-pitch,0,-flare+lead*3),weight)
-    local front=5+13*tuck+5*down+travel*(13+17*drive+6*tuck-12*down)
-    local rear=-4+12*follow-travel*(18+17*push+9*drive-7*down)
-    local frontLift=0.13*tuck+0.06*drive
-    local rearLift=0.14*follow
-    apply(a,5,hips*pose(lead>0 and front or rear,0,3,0,lead>0 and frontLift or rearLift,0),weight)
-    apply(a,6,hips*pose(lead<0 and front or rear,0,-3,0,lead<0 and frontLift or rearLift,0),weight)
+-- Non-looping keys in eighths of a ballistic jump. Each pair follows
+-- the takeoff side, mirrored to match the stride in progress.
+-- Pitch, twist, bank, dip, lead/trail legs, same/opposite arms, arm flare.
+local standingJump={
+    {-17, -3,  0,-0.16,  6, -9,-32,-21, 7},
+    { -8, -6,  2,-0.04, 13,-18,-13, 23,10},
+    {  2, -8,  4, 0.03, 29,-19, 30, 66,14},
+    { -5,-10,  5, 0.04, 44, -8, 48, 81,19},
+    {-15, -7,  3, 0.01, 47, 12, 39, 65,27},
+    {-17, -2, -1, 0.00, 36, 18, 24, 38,34},
+    {-11,  4, -3, 0.00, 23,  6, 14,  8,31},
+    { -6,  5, -2,-0.01, 14, -5,  2,-16,22},
+    {-12,  2,  0,-0.06,  8,-10,-15,-22,13},
+}
+local runningJump={
+    {-36,-12,  4,-0.13, 23,-52,-48, 41,10},
+    {-32,-17,  8,-0.07, 43,-68,-64, 75,12},
+    {-25,-20, 10,-0.03, 57,-61,-57, 89,14},
+    {-21,-15,  7, 0.00, 53,-36,-33, 77,19},
+    {-18, -6,  2, 0.01, 31, -2,  1, 46,28},
+    {-13,  7, -5, 0.00,  3, 32, 43,  7,34},
+    { -9, 16, -9,-0.01,-21, 45, 72,-30,26},
+    {-14, 14, -6,-0.04,-34, 33, 63,-45,17},
+    {-27,  8, -3,-0.10,-38, 14, 32,-32,11},
+}
+local function channel(keys,i,t,k)
+    return curve(keys[math.max(1,i-1)][k],keys[i][k],keys[i+1][k],keys[math.min(9,i+2)][k],t)
 end
 
--- R6 has no knees. Place each rigid leg in root space, then convert it
--- back through the animated torso to the hip. The top of the leg tucks
--- into the pelvis rather than forcing the bottom through the floor.
-local function lowLeg(a,index,side,phase,amount,previous,torsoInverse,weight)
-    local t=(phase/(2*math.pi))%1
-    local swing=clamp(2*t-1,0,1)
-    local reach=t<0.5 and 1-4*t or 2*smooth(swing)-1
-    local lift=sin(math.pi*swing)^2*0.18*amount
-    local extension=side*0.36*(1-amount)+1.15*reach*amount
-    local angle=math.asin(extension*0.5)
-    -- Support on the lowest corner of a 1 x 2 x 1 leg at any pitch.
-    local halfHeight=cos(angle)+0.5*math.abs(sin(angle))
-    local leg=CFrame.new(side*0.55,halfHeight+lift-3,0.18-extension*0.5)*rot(angle,0,0)
-    local hip=a.joints[index]
-    local c0,c1=hip.motor.C0.Position,hip.motor.C1.Position
-    -- Interpolate in root space, so lowering the chest cannot push a
-    -- planted foot down during the first few frames of the transition.
-    local start=previous*CFrame.new(c0)*hip.value*CFrame.new(-c1)
-    local blended=start:Lerp(leg,weight)
+local function leap(a,vertical,dt,hunter)
+    local lead=a.lead
+    local pitch,yaw,roll,dip,front,rear,arm,opposite,flare
+    local tuck,follow=0,0
+    if a.launched then
+        -- The impulse can arrive a frame after the button press. Prevent
+        -- either that delay or a late velocity sample rewinding the pose.
+        local clock=a.airTime*workspace.Gravity/(2*M.JumpPower)
+        local flight=0.5-0.5*vertical/M.JumpPower
+        a.jumpPhase=clamp(math.min(clock+0.045,flight),a.jumpPhase,1)
+        local frame=a.jumpPhase*8
+        local i=math.min(7,math.floor(frame))
+        local t=frame-i
+        local blend=a.jumpBlend
+        local keys=a.jumpKeys
+        for k=1,9 do
+            local still=channel(standingJump,i+1,t,k)
+            keys[k]=still+(channel(runningJump,i+1,t,k)-still)*blend
+        end
+        pitch,yaw,roll,dip=keys[1],keys[2],keys[3],keys[4]
+        front,rear,arm,opposite,flare=keys[5],keys[6],keys[7],keys[8],keys[9]
+        tuck=smooth(frame/2.7)*(1-smooth((frame-3)/2.5))
+        follow=smooth((frame-2.6)/2.6)*(1-smooth((frame-5.3)/2.5))
+    else
+        -- Stepping off a ledge has no wind-up or leg exchange.
+        local open=smooth(a.airTime/0.16)
+        pitch,yaw,roll,dip=-10,-6,4*open,0
+        front,rear,arm,opposite,flare=19,-22,-15,26,8+20*open
+    end
+    local fall=smooth((-vertical-M.JumpPower)/30)
+    local scale=hunter and 0.82 or 1
+    yaw=yaw*lead*scale
+    roll=roll*lead*scale+3*a.turn
+    pitch=pitch+12*fall
+    flare=flare+26*fall
+    local weight=M.alpha(43,dt)
+    local chest=pose(pitch,yaw,roll,0.055*lead*(tuck-follow),dip,0.53*sin(rad(pitch)))
+    local hips=chest.Rotation:Inverse()
+    apply(a,1,chest,weight)
+    apply(a,2,pose(-pitch*0.66+a.look.Y*16-4*follow,-yaw*0.68+a.look.X*32,-roll*0.56),M.alpha(32,dt))
+    local right=lead>0
+    apply(a,3,pose((right and arm or opposite)*scale-pitch,0,flare+lead*6*follow),weight)
+    apply(a,4,pose((right and opposite or arm)*scale-pitch,0,-flare+lead*6*follow),weight)
+    apply(a,5,hips*pose(right and front or rear,0,4,0,0.14*(right and tuck or follow),0),weight)
+    apply(a,6,hips*pose(right and rear or front,0,-4,0,0.14*(right and follow or tuck),0),weight)
+end
+
+-- Keep the bottom of the leg above the floor while changing posture.
+local function fitLeg(a,index,blended,back,inverse)
+    local motor=a.joints[index].motor
+    local c0,c1=motor.C0.Position,motor.C1.Position
     local bottom=math.abs(blended.UpVector.Y)
         +0.5*(math.abs(blended.RightVector.Y)+math.abs(blended.LookVector.Y))
-    local correction=math.max(0,bottom-3-blended.Position.Y)
-    local aligned=CFrame.new(0,correction,0)*blended
-    local joint=CFrame.new(-c0)*torsoInverse*aligned*CFrame.new(c1)
-    apply(a,index,joint,1)
+    local aligned=CFrame.new(0,math.max(0,bottom-3-blended.Position.Y),0)*blended
+    -- A raised foot and the interpolation itself can otherwise expose a
+    -- corner at mid-stride. Bound the final pose as well as the target.
+    local relative=inverse*aligned
+    local edge=relative.Position.Z+relative.UpVector.Z
+        +0.5*(math.abs(relative.RightVector.Z)+math.abs(relative.LookVector.Z))
+    if edge>0.435 then
+        aligned=CFrame.new(0,0,-(edge-0.435)/math.max(0.35,back.Z))*aligned
+        relative=inverse*aligned
+    end
+    apply(a,index,CFrame.new(-c0)*relative*CFrame.new(c1),1)
+end
+
+-- The waist is the pivot of the crouch. R6 has no knees, so the trailing
+-- foot sweeps back and the other foot stays under the shoulders. Do not
+-- lower the shoulders independently through an upright pair of legs.
+local lowReach={1.04,0.21,-0.63,-1.18,-1.54,-1.28,-0.38,0.64}
+local function lowLeg(a,index,side,phase,amount,previous,chest,inverse,weight)
+    local cycle=(phase/(2*math.pi))%1
+    local pass=clamp(2*cycle-1,0,1)
+    local i=math.floor(cycle*8)
+    local reach=curve(lowReach[(i-1)%8+1],lowReach[i+1],lowReach[(i+1)%8+1],
+        lowReach[(i+2)%8+1],cycle*8-i)
+    local lift=sin(math.pi*pass)^2*0.12*amount
+    local idle=side==1 and 0.46 or -1.06
+    local extension=idle+(reach-idle)*amount
+    local angle=math.asin(extension/2)
+    local c,s=cos(angle),sin(angle)
+    local topY=2*c+0.5*math.abs(s)+lift-3
+    local hip=a.joints[index]
+    local c0,c1=hip.motor.C0.Position,hip.motor.C1.Position
+
+    -- Constrain the upper edge of each trouser leg to the back plane of
+    -- the animated torso, including its thickness during axial rotation.
+    local back=-chest.LookVector
+    local waist=chest.Position-chest.UpVector
+    local x=side*0.51+waist.X*0.55
+    local halfDepth=0.5*(math.abs(back.X)+math.abs(back.Z*c-back.Y*s))
+    local inset=0.42-halfDepth-back.X*(x-waist.X)-back.Y*(topY-waist.Y)
+    local z=waist.Z+clamp(inset/math.max(0.35,back.Z),-0.54,0)
+    local leg=CFrame.new(x,topY-c,z-s)*rot(angle,0,0)
+    local start=previous*CFrame.new(c0)*hip.value*CFrame.new(-c1)
+    local blended=start:Lerp(leg,weight)
+    fitLeg(a,index,blended,back,inverse)
 end
 
 local function crouch(a,dt,actual)
-    local amount=smooth(a.speed/3.5)
+    a.rising=0.15
+    local amount=smooth(a.speed/4)
     local breath=sin(a.clock*2.25)
-    local hipShift=sin(a.phase)*amount
+    local sway=sin(a.phase)*amount
     local swing=cos(a.phase)*amount
-    local step=cos(2*a.phase)*amount
-    local pitch=-33-4*amount-1.6*step+0.85*breath-2*a.drive
-    local yaw=-5*swing+4*(1-amount)+a.turn*4
-    local roll=-2.1*hipShift+4*a.turn*amount
-    local y=-1.19-0.04*amount-0.033*step+0.018*breath-0.10*a.settle
-    local chest=pose(pitch,yaw,roll,0.075*hipShift,y,-0.20)
+    local beat=cos(2*a.phase)*amount
+    local pitch=-57-1.7*amount-1.0*beat+0.45*breath-0.75*a.drive
+    local yaw=-3*swing+2*(1-amount)+2*a.turn
+    local roll=1.4*sway+2*a.turn*amount
+    local waist=1.57+0.016*beat+0.009*breath-0.06*a.settle
+    local chest=CFrame.new(0.055*sway,waist-3,0.42)*rot(rad(pitch),rad(yaw),rad(roll))*CFrame.new(0,1,0)
     local previous=a.joints[1].value
-    local weight=M.alpha(24,dt)
+    local weight=M.alpha(23,dt)
     apply(a,1,chest,weight)
-    apply(a,2,pose(-pitch*0.86+15*a.look.Y,-yaw*0.78+31*a.look.X,-roll*0.67),weight)
-    -- Keep one hand ahead of the other even when waiting under a beam.
-    local arms=13*swing+3*hipShift+6*(1-amount)
-    apply(a,3,pose(7-arms-pitch+breath,0,9+2*swing),weight)
-    apply(a,4,pose(7+arms-pitch-breath,0,-9+2*swing),weight)
-    local inverse=a.joints[1].value:Inverse()
-    local feet=M.alpha(42,dt)
+    apply(a,2,pose(-pitch*0.85+11*a.look.Y,-yaw*0.75+28*a.look.X,-roll*0.75),weight)
+    local swingArm=23*swing+6*sway+23*(1-amount)
+    apply(a,3,pose(1-swingArm-pitch+breath,0,8+3*swing),weight)
+    apply(a,4,pose(1+swingArm-pitch-breath,0,-8+3*swing),weight)
+    local body=a.joints[1].value
+    local inverse=body:Inverse()
+    local feet=M.alpha(45,dt)
     local phase=a.phase+math.min(0.22,actual*0.022)
-    lowLeg(a,5,1,phase,amount,previous,inverse,feet)
-    lowLeg(a,6,-1,phase+math.pi,amount,previous,inverse,feet)
+    lowLeg(a,5,1,phase,amount,previous,body,inverse,feet)
+    lowLeg(a,6,-1,phase+math.pi,amount,previous,body,inverse,feet)
 end
 
 local function ground(a,dt,vel,p,hunter,moving)
@@ -314,10 +373,14 @@ function Poses.step(a,dt,localLook,predicted)
         a.audio(hunter and "scrape" or "jump",hunter and 0.45 or (0.2+run*0.2),hunter and 0.78 or 1.06)
     end
     if airborne then
+        a.rising=nil
         if not a.flying then
             a.lead=cos(a.phase+0.55)>=0 and 1 or -1
             a.launched=state=="Jumping" or state=="Vaulting" or vel.Y>3 or elapsed<0.1
             a.airTime=elapsed<0.3 and math.max(0,elapsed) or 0
+            a.jumpPhase=0
+            a.jumpBlend=smooth(math.max(actual,a.speed)/p.run)
+            a.exchange=a.launched and state~="Vaulting" and a.jumpBlend>=0.5
             a.fallSpeed=0
             a.landing=nil
         else
@@ -327,6 +390,7 @@ function Poses.step(a,dt,localLook,predicted)
         a.settle=0
     else
         if a.flying then
+            if a.exchange and a.jumpPhase>0.58 then a.lead=-a.lead end
             a.landing=0
             a.force=clamp((a.fallSpeed-5)/46,0,1)
         end
@@ -369,11 +433,22 @@ function Poses.step(a,dt,localLook,predicted)
     local bounce=-cos(2*a.phase)*moving
     a.bob=airborne and 0 or bounce*(0.55+0.45*run)
     if airborne then
-        leap(a,vel.Y,p,hunter,alpha)
+        leap(a,vel.Y,dt,hunter)
     elseif low then
         crouch(a,dt,actual)
     else
         ground(a,dt,vel,p,hunter,moving)
+        if a.rising then
+            local body=a.joints[1].value
+            local inverse=body:Inverse()
+            for index=5,6 do
+                local hip=a.joints[index]
+                local leg=body*CFrame.new(hip.motor.C0.Position)*hip.value*CFrame.new(-hip.motor.C1.Position)
+                fitLeg(a,index,leg,-body.LookVector,inverse)
+            end
+            a.rising-=dt
+            if a.rising<=0 then a.rising=nil end
+        end
     end
 end
 return Poses
