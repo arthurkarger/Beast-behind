@@ -1,5 +1,5 @@
--- 4 Weeks on a Raft | 0.1.6
--- One shared water volume. All movement is cosmetic, local to each viewer.
+-- 4 Weeks on a Raft | 0.1.8
+-- One shared water volume. Client swim drift is bounded by the server rescue below.
 local Players = game:GetService("Players")
 local sea = workspace.Terrain
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
@@ -17,7 +17,7 @@ sea.WaterWaveSpeed = 0
 sea:FillBlock(CFrame.new(0, -12, 0), Vector3.new(1280, 24, 1280), Enum.Material.Water)
 if preview then preview:Destroy() end
 
--- Free swimming near the raft. Bring swimmers back before they reach the
+-- Bring swimmers back before they reach the
 -- edge of this small test area or dive through the bottom of the water.
 while task.wait(0.5) do
     for _, player in ipairs(Players:GetPlayers()) do

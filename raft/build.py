@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.7.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.8.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -274,6 +274,7 @@ flags(starter,LoadCharacterAppearance=True)
 floats(starter,CameraMaxZoomDistance=38,CameraMinZoomDistance=0.5)
 scripts = item(starter,'StarterPlayerScripts')
 script(scripts,'Sailing','LocalScript','Sailing.client.luau')
+script(scripts,'Current','LocalScript','Current.client.luau')
 script(scripts,'SeaLife','LocalScript','SeaLife.client.luau')
 script(scripts,'Ambience','LocalScript','Ambience.client.luau')
 script(item(root,'ServerScriptService'),'Ocean','Script','Ocean.server.luau')

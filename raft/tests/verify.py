@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.7.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.8.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -45,9 +45,9 @@ for obj in items:
         for b in (0,3,6):
             assert abs(sum(mat[a+k]*mat[b+k] for k in range(3)) - (a==b))<1e-5
 embedded = {value(o,'Source') for o in items if o.get('class').endswith('Script')}
-assert len(embedded)==5
+assert len(embedded)==6
 assert embedded=={f.read_text(encoding='utf8') for f in src.glob('*.luau')}
-print('OK:',len(items),'instances, 5 scripts, 1 solid floor, R6, spawn, transforms and references')
+print('OK:',len(items),'instances, 6 scripts, 1 solid floor, R6, spawn, transforms and references')
 assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'
@@ -88,5 +88,10 @@ assert find('Sun') in list(find('Sky panel 4').find("Item[@class='SurfaceGui']")
 assert find("SeaLife").get('class')=='LocalScript'
 assert value(light,'LightingStyle')=='1'
 assert not any(o.get('class') in ('BloomEffect','Terrain') for o in items)
-assert value(find('Sailing'),'Source').count('Instance.new("Part")')==1
-print('OK: spawn, hull and camera aligned. Soft lighting and one local effects origin.')
+sailing = value(find('Sailing'),'Source')
+assert 'Enum.MeshType.Sphere' in sailing and 'SplashDrop' in sailing
+assert all(x not in sailing for x in ['Foam lip','Whitewater','frothHeight'])
+current = find('Current')
+assert current.get('class')=='LocalScript' and current in list(find('StarterPlayerScripts'))
+assert 'Enum.HumanoidStateType.Swimming' in value(current,'Source')
+print('OK: spawn, hull and camera aligned. Pooled 3D spray and local current script.')

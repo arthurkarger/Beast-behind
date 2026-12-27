@@ -1,4 +1,4 @@
--- 4 Weeks on a Raft | 0.1.7. Leave all open water to native Terrain.
+-- 4 Weeks on a Raft | 0.1.8. Leave all open water to native Terrain.
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
@@ -21,7 +21,7 @@ local elevation = math.abs(panel.Position.Z)*light.Y/math.max(0.01,horizontal)
 local fraction = math.clamp(1-elevation/panel.Size.Y,0.065,0.935)
 sun.Position = UDim2.fromScale(0.5-sun.Size.X.Scale/2,fraction-sun.Size.Y.Scale/2)
 
--- Everything below is local VFX on the existing invisible spray origin.
+-- The existing invisible origin carries the open-water effects.
 -- The water, sky, swimmers and solid deck need no extra surfaces.
 local rgb,v = Color3.fromRGB,Vector3.new
 local point,sequence = NumberSequenceKeypoint.new,NumberSequence.new
@@ -47,7 +47,6 @@ local function anchor(name)
 end
 
 -- A tiny upward velocity orients flat particles parallel to the water.
--- Only the spray leaves the moving point of contact and follows gravity.
 local function emitter(a,name,texture,first,last,life)
     local e = Instance.new("ParticleEmitter")
     e.Name,e.Texture = name,texture
@@ -140,124 +139,119 @@ local function surfaceEffects(t)
     end
 end
 
--- Keep a broken edge of white foam visible even at grazing angles.
--- Only the soft, wider wash is flat against the sea. The shorter-lived
--- white tufts face the viewer, and the spray moves freely under gravity.
+-- The splash has no surface sprite. Each burst fans out from one point
+-- just outside a barrel, then leaves the moving hull completely.
+origin.Parent = workspace
+local spray = Instance.new("Folder")
+spray.Name = "HullSplash"
 local sprayRng = Random.new()
 local function jitter(a,b) return sprayRng:NextNumber(a,b) end
-local patches = {}
-local lifetime = 0.96
--- Eight contacts, at most three overlapping releases per contact.
-for i=1,24 do
-    local a = anchor("Wash")
-    local foam = emitter(a,"Foam",mist,rgb(148,255,251),rgb(52,213,233),lifetime)
-    foam.Size = sequence({point(0,1.2),point(0.24,2.46,0.28),point(1,3.25,0.36)})
-    foam.Transparency = sequence({point(0,0.52),point(0.12,0.1),point(0.58,0.37),point(1,1)})
-    foam.Squash = sequence(-0.18)
-    local lip = emitter(a,"Foam lip",mist,rgb(255,255,249),rgb(183,251,255),0.64)
-    lip.Orientation = Enum.ParticleOrientation.FacingCamera
-    lip.LightInfluence,lip.LightEmission,lip.Brightness = 0,0.04,1.65
-    lip.Rotation = NumberRange.new(-15,15)
-    lip.Squash = sequence(-0.56)
-    lip.Size = sequence({point(0,0.64),point(0.18,1.27,0.22),point(0.63,1.43,0.25),point(1,1.06)})
-    lip.Transparency = sequence({point(0,0.51),point(0.1,0),point(0.47,0.1),point(1,1)})
-    local lace = emitter(a,"Whitewater",specks,rgb(255,255,255),rgb(179,255,251),0.78)
-    lace.Orientation = Enum.ParticleOrientation.FacingCamera
-    lace.LightInfluence,lace.LightEmission,lace.Brightness = 0,0.06,1.8
-    lace.Rotation = NumberRange.new(-24,24)
-    lace.Squash = sequence(-0.48)
-    lace.Size = sequence({point(0,1.08),point(0.29,1.94,0.42),point(1,2.18)})
-    lace.Transparency = sequence({point(0,0.32),point(0.1,0),point(0.48,0.08),point(1,1)})
-    lace.RotSpeed = NumberRange.new(-24,24)
-    patches[i]={a=a,foam=foam,lip=lip,lace=lace}
+local white,ice,aqua = rgb(255,255,255),rgb(194,251,255),rgb(105,226,255)
+-- Three reusable fans per side. Even the longest drop with its launch
+-- delay finishes before the same fan is needed again (3 * 0.24 s).
+local fans = {}
+for i=1,6 do
+    local fan = {}
+    for j=1,5 do
+        local p = Instance.new("Part")
+        p.Name = "SplashDrop"
+        p.Size = v(1,1,1)
+        p.Anchored = true
+        p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow = false,false,false,false
+        p.Transparency = 1
+        p.Color = j==2 and aqua or (j==4 and ice or white)
+        p.Material = j==3 and Enum.Material.Neon or Enum.Material.SmoothPlastic
+        local mesh = Instance.new("SpecialMesh")
+        mesh.MeshType = Enum.MeshType.Sphere
+        mesh.Parent = p
+        p.Parent = spray
+        fan[j] = {part=p,mesh=mesh}
+    end
+    fans[i]=fan
+end
+spray.Parent = workspace
+
+local function launch(d,t,x,z,dx,dz,height,width)
+    d.start,d.x,d.z,d.dx,d.dz = t,x,z,dx,dz
+    d.height,d.width = height,width
+    d.life = math.min(0.62,math.sqrt(height/5))
+    -- Sample the water at takeoff and landing only. A free arc between
+    -- the two keeps drops in the air even if the wave falls away.
+    d.y = Motion.surface(t,x,z)+0.085
+    d.dy = Motion.surface(t+d.life,x+dx,z+dz)-d.y
 end
 
-local nozzle = anchor("Hull spray")
-local drops = emitter(nozzle,"Droplets",specks,rgb(255,255,255),rgb(190,255,255),0.46)
-drops.LockedToPart = false
-drops.Orientation = Enum.ParticleOrientation.FacingCamera
-drops.LightInfluence,drops.LightEmission,drops.Brightness = 0,0.06,1.85
-drops.Lifetime = NumberRange.new(0.32,0.52)
-drops.Speed = NumberRange.new(4.3,7.2)
-drops.Drag = 0.35
-drops.SpreadAngle = Vector2.new(21,29)
-drops.Acceleration = v(0,-20,2.2)
-drops.Size = sequence({point(0,0.76),point(0.24,1.52,0.32),point(1,0.58)})
-drops.Transparency = sequence({point(0,0.04),point(0.49,0.08),point(1,1)})
-origin.Parent = workspace
-
-local contacts = {}
-for side=-1,1,2 do
-    for _,z in ipairs({-6.25,-2.65,1.45,5.45}) do
-        contacts[#contacts+1]={side=side,z=z,nextBurst=jitter(0,0.32)}
+local function drawDrop(d,t)
+    if not d.start or t<d.start then return end
+    local u = (t-d.start)/d.life
+    if u>=1 then
+        d.part.Transparency=1
+        d.start=nil
+        return
     end
+    local y = d.y+d.dy*u+4*d.height*u*(1-u)
+    local pos = v(d.x+d.dx*u,y,d.z+d.dz*u)
+    local tangent = v(d.dx,d.dy+4*d.height*(1-2*u),d.dz)
+    -- Long on takeoff, round at the crest, then shrink into the water.
+    local stretch = 1+0.94*(1-2*u)^2
+    local w = d.width*(0.55+0.45*math.min(1,u*7))*(1-math.max(0,(u-0.56)/0.44)^2)
+    d.mesh.Scale = v(w,w,w*stretch)
+    d.part.CFrame = CFrame.lookAt(pos,pos+tangent)
+    if d.part.Transparency~=0 then d.part.Transparency=0 end
 end
 
--- The native wave phase is approximate. Keep the lip just clear of
--- the still-water plane and let it settle as the wash disperses.
-local function frothHeight(y,age)
-    return math.max(0.02,y)+0.17-0.12*age
-end
-
-local function release(t,x,y,z,side,strong)
-    for _,p in ipairs(patches) do
-        if not p.born then
-            p.born,p.x,p.z = t,x,z
-            p.outward = side*jitter(0.72,1.9)
-            p.speed = jitter(4.4,6.5)
-            p.a.Position = v(x,frothHeight(y,0),z)
-            p.foam:Emit(2)
-            p.lip:Emit(strong and 3 or 2)
-            p.lace:Emit(strong and 3 or 2)
-            break
-        end
+local sides = {
+    {sign=-1,first=1,slot=0,nextTime=0},
+    {sign=1,first=4,slot=0,nextTime=0.14},
+}
+local function burst(s,t)
+    local side = s.sign
+    local fan = fans[s.first+s.slot]
+    s.slot = (s.slot+1)%3
+    local x = center.X+side*jitter(8.83,9.01)
+    local z = center.Z+jitter(-6.4,5.7)
+    local rise = (Motion.surface(t,x,z)-Motion.surface(t-0.12,x,z))/0.12
+    local strength = math.clamp(jitter(0.14,0.75)+rise*0.72,0,1)
+    local h = 0.94+0.92*strength
+    local w = jitter(0.32,0.39)+0.07*strength
+    local out = side*jitter(1.03,1.72)
+    local aft = jitter(2.15,3.08)
+    -- One big white stroke, a lower blue one and smaller broken tips.
+    launch(fan[1],t,x,z,out,aft,h,w)
+    launch(fan[2],t+0.028,x,z,out*1.43,aft*0.51,h*0.58,w*0.79)
+    launch(fan[3],t+0.055,x,z,out*0.42,aft*0.87,h*0.48,w*0.46)
+    launch(fan[4],t+0.016,x,z,out*1.75,aft*0.82,h*0.86,w*0.48)
+    if strength>0.52 then
+        launch(fan[5],t+0.074,x,z,out*0.83,aft*0.28,h*0.39,w*0.38)
     end
-    if strong or jitter(0,1)<0.32 then
-        nozzle.CFrame = cf(x,frothHeight(y,0),z)*rot(0,side*jitter(0.42,0.86),0)*rot(strong and 0.86 or 1.1,0,0)
-        drops:Emit(strong and 4 or 1)
-    end
+    s.nextTime=t+jitter(0.31,0.51)-0.07*strength
 end
 
 local submerged = false
-local function updateEffects(t,eye,h,pitch,roll)
+local function updateEffects(t,eye)
     local clearance = eye.Y-Motion.surface(t,eye.X,eye.Z)
     if clearance < (submerged and 0.34 or 0.15) then
         if not submerged then
             for _,e in ipairs(emitters) do e:Clear() end
-            for _,p in ipairs(patches) do p.born=nil end
+            for _,fan in ipairs(fans) do
+                for _,d in ipairs(fan) do
+                    d.part.Transparency=1
+                    d.start=nil
+                end
+            end
         end
         submerged=true
         return
     end
     if submerged then
         for _,w in ipairs(washes) do w.nextTime=t+random(0,0.65) end
+        sides[1].nextTime,sides[2].nextTime=t,t+0.14
     end
     submerged=false
     surfaceEffects(t)
-    for _,p in ipairs(patches) do
-        if p.born then
-            local age=t-p.born
-            if age>=lifetime then
-                p.born=nil
-            else
-                local x=p.x+p.outward*age*(1-0.32*age)
-                local z=p.z+p.speed*age
-                local y=Motion.surface(t,center.X+x,center.Z+z)
-                p.a.Position=v(x,frothHeight(y,age),z)
-            end
-        end
-    end
-    for _,c in ipairs(contacts) do
-        if t>=c.nextBurst then
-            local x,z=c.side*jitter(8.96,9.18),c.z+jitter(-0.84,0.84)
-            local y=Motion.surface(t,center.X+x,center.Z+z)
-            local rise=(y-Motion.surface(t-0.12,center.X+x,center.Z+z))/0.12
-            local pressure=y-(h+roll*x-pitch*z)+0.38*rise
-            -- Waves modulate the wake without ever switching a whole side off.
-            local impact = math.clamp((pressure+0.09)*2.8,0,1)
-            release(t,x,y,z,c.side,pressure>0.13 and rise>0.09)
-            c.nextBurst=t+jitter(0.44,0.58)-0.10*impact
-        end
+    for _,s in ipairs(sides) do if t>=s.nextTime then burst(s,t) end end
+    for _,fan in ipairs(fans) do
+        for _,d in ipairs(fan) do drawDrop(d,t) end
     end
 end
 
@@ -273,7 +267,7 @@ local function animate()
     local t = time()-start
     local h,pitch,roll = Motion.heave(t,center.X,center.Z)
     hull:PivotTo(rest*cf(0,h,0)*rot(pitch,0,roll))
-    updateEffects(t,eye,h,pitch,roll)
+    updateEffects(t,eye)
 end
 animate()
 RunService.RenderStepped:Connect(animate)
