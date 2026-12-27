@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.4.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.5.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -87,3 +87,8 @@ assert 'Instance.new("ParticleEmitter")' in value(find('Sailing'),'Source')
 assert find('Sun') in list(find('Sky panel 4').find("Item[@class='SurfaceGui']"))
 assert find("SeaLife").get('class')=='LocalScript'
 print("OK: spawn, deck, hull and camera aligned. Terrain and contact particles only.")
+assert value(light, 'LightingStyle')=='0'
+assert float(value(find('Sun glints'),'Intensity'))<0.15
+assert data(sun,'ClipsDescendants').text=='false'
+assert vec(find('Sky panel 4'),'size')[1] > 120
+print('OK: tropical lighting, sun, sky and highlight settings')

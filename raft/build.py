@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.4.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.5.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -216,7 +216,7 @@ skybox = item(ws,'Model','BlueHour')
 # Both meet at the same pale blue, even with the camera at maximum zoom.
 radius, height = 152, 130
 fog_start, fog_end, skirt = 235, 462, 502
-haze, blue = 'B2DEED', '347BD3'
+haze, blue = 'C3E4E9', '2166B9'
 def span(r):
     return 2*r*math.tan(math.pi/8)+0.32
 
@@ -231,19 +231,32 @@ for n in range(8):
     fill=rect(ui,'Clear sky','FFFFFF')
     gradient=item(fill,'UIGradient','Sky tones')
     floats(gradient,Rotation=90)
-    colors=((0,blue),(0.12,blue),(0.48,'4899E7'),(0.78,'75C5F2'),
-            (0.96,'A5D9ED'),(1,haze))
+    colors=((0,blue),(0.095,blue),(0.43,'388CD9'),(0.70,'60B7E9'),
+            (0.88,'94D6F0'),(0.965,'B6E1EE'),(1,haze))
     prop(gradient,'ColorSequence','Color',' '.join(
         number(t)+' '+' '.join(number(k/255) for k in bytes.fromhex(col))+' 0'
         for t,col in colors)+' ')
     if n==4:
-        # One flat, warm disc. Equal dimensions in world space.
-        w,h=10.9/span(radius),10.9/height
-        sun=rect(ui,'Sun','FFF4C4',0.5-w/2,0.45-h/2,w,h,2)
-        corner=item(sun,'UICorner','Round')
-        field=ET.SubElement(corner[0],'UDim',name='CornerRadius')
-        ET.SubElement(field,'S').text='0.5'
-        ET.SubElement(field,'O').text='0'
+        # A small solar disc and a soft falloff baked into the sky panel.
+        # The existing client positions the whole group once at startup.
+        def rounded(f):
+            corner=item(f,'UICorner','Round')
+            field=ET.SubElement(corner[0],'UDim',name='CornerRadius')
+            ET.SubElement(field,'S').text='0.5'
+            ET.SubElement(field,'O').text='0'
+        w,h=7.6/span(radius),7.6/height
+        sun=rect(ui,'Sun','FFFDF3',0.5-w/2,0.245-h/2,w,h,2)
+        flags(sun,ClipsDescendants=False)
+        rounded(sun)
+        # Composite from the faint outer glow inwards, concentrating the
+        # brightness close to the sun. No animation or custom textures.
+        for j in range(23,-1,-1):
+            f=(j+0.5)/24
+            diameter=1+4.9*f*f
+            margin=(1-diameter)/2
+            opacity=0.047*(1-f)**1.5
+            glow=rect(sun,'Aureole','FFFCEB',margin,margin,diameter,diameter,3,1-opacity)
+            rounded(glow)
 cap=part(skybox,'Zenith',(0,height-0.25,0),(334,0.2,334),blue,shade=False)
 rect(surface(cap,4),'Top',blue)
 prop(skybox,'Ref','PrimaryPart',cap)
@@ -251,17 +264,20 @@ prop(skybox,'Ref','PrimaryPart',cap)
 # An edit-mode surface so opening the place doesn't show a raft in the void.
 # The server swaps this whole model for real, swimmable water at startup.
 preview = item(ws,'Model','StudioSea')
-part(preview,'Preview',(0,-1,0),(1280,2,1280),'107397',shade=False)
+part(preview,'Preview',(0,-1,0),(1280,2,1280),'067894',shade=False)
 light = item(root,'Lighting')
-prop(light,'string','TimeOfDay','16:05:00')
-prop(light,'token','LightingStyle',1)
+prop(light,'string','TimeOfDay','15:46:00')
+prop(light,'token','LightingStyle',0)  # Realistic
 flags(light, GlobalShadows=True,PrioritizeLightingQuality=False)
-floats(light, Brightness=2.25, GeographicLatitude=18, ExposureCompensation=-0.055,
-       EnvironmentDiffuseScale=0.22, EnvironmentSpecularScale=0.08,
-       ShadowSoftness=0.36, FogStart=fog_start, FogEnd=fog_end)
-for key, color in [('Ambient','465574'),('OutdoorAmbient','788FA9'),
-                   ('ColorShift_Top','311909'),('FogColor',haze)]:
+floats(light, Brightness=2.63, GeographicLatitude=18, ExposureCompensation=-0.075,
+       EnvironmentDiffuseScale=0.18, EnvironmentSpecularScale=0.28,
+       ShadowSoftness=0.31, FogStart=fog_start, FogEnd=fog_end)
+for key, color in [('Ambient','465B72'),('OutdoorAmbient','849FAD'),
+                   ('ColorShift_Top','1C1005'),('FogColor',haze)]:
     prop(light,'Color3',key,color)
+bloom = item(light,'BloomEffect','Sun glints')
+flags(bloom,Enabled=True)
+floats(bloom,Intensity=0.085,Size=13,Threshold=0.97)
 sky = item(light,'Sky','Cloudless')
 flags(sky,CelestialBodiesShown=False)
 prop(sky,'int','StarCount',0)
