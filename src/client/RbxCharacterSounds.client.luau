@@ -1,0 +1,2 @@
+-- Replace the default PlayerScripts sound loop. Each observing client
+-- schedules spatial cues from its interpolated gait in Poses and Foley.
