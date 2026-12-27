@@ -92,7 +92,7 @@ Os testes de interface usam eventos e medidas simulados. Verifique fontes, recor
 
 ## Mar e movimento
 
-O servidor cria um único volume de água, sem fundo sólido. A iluminação usa o estilo Soft do Roblox. A água usa a cor do Terrain e os reflexos das ondas. As partículas grandes de cor foram removidas para evitar manchas circulares. Os respingos laterais usam 30 gotas 3D reutilizadas localmente, sem colisão. Cada grupo começa fora dos barris. As gotas se alongam no lançamento, arredondam no alto e encolhem na queda. O código calcula a altura da água na saída e na chegada de cada gota.
+O servidor cria um único volume de água, sem fundo sólido. A iluminação usa o estilo Soft do Roblox. A água usa a cor do Terrain e os reflexos das ondas. A variação de cor usa faixas suaves e alongadas de turquesa, água-marinha e azul profundo. Elas desaparecem ao mergulhar. Os respingos laterais usam 30 gotas 3D reutilizadas localmente, sem colisão. Cada grupo começa fora dos barris. As gotas se alongam no lançamento, arredondam no alto e encolhem na queda. O código calcula a altura da água na saída e na chegada de cada gota.
 
 O script Current aplica uma corrente de até 4,6 studs/s na direção das tábuas que passam pela jangada. A corrente aumenta ao longo de 0,38 s ao começar a nadar, contorna a proa e perde força quando o jogador nada de volta perto da borda. O controle atua em um único eixo horizontal. A velocidade de nado usada no cálculo segue a [documentação do Humanoid](https://create.roblox.com/docs/reference/engine/classes/Humanoid/Swimming). O servidor mantém o resgate anterior se o jogador ultrapassar o limite de 56 studs ou mergulhar demais.
 

@@ -64,6 +64,56 @@ local function emitter(a,name,texture,first,last,life)
     return e
 end
 
+-- Soft, elongated currents. Neighbouring strokes overlap at different
+-- angles and phases so their contours never form individual round spots.
+local currents={}
+local tones={
+    {rgb(6,225,208),rgb(10,194,216)},
+    {rgb(4,49,139),rgb(8,74,172)},
+    {rgb(65,240,216),rgb(14,210,213)}
+}
+local function current(x,z,width,angle,tone,opacity)
+    local a=anchor("Water tint")
+    local life=6.4+#currents%4*.43
+    local e=emitter(a,"Current","rbxasset://textures/particles/smoke_main.dds",
+        tones[tone][1],tones[tone][2],life)
+    e.Rotation=NumberRange.new(angle-3,angle+3)
+    e.Squash=sequence(-.68)
+    e.Size=sequence(width)
+    e.Transparency=sequence({point(0,1),point(.24,1-opacity*.45),
+        point(.5,1-opacity),point(.76,1-opacity*.55),point(1,1)})
+    currents[#currents+1]={a=a,e=e,x=x,z=z,phase=#currents*2.4,
+        nextTime=(#currents%5)*.16,interval=life*.5}
+end
+current(-37,-31,35,19,1,.37)
+current(-16,-20,31,31,3,.35)
+current(-33,-11,28,9,1,.28)
+current(17,-33,36,-15,2,.38)
+current(36,-19,34,-27,2,.32)
+current(-27,6,36,-21,2,.43)
+current(-46,18,31,-8,2,.28)
+current(14,-4,29,24,1,.41)
+current(33,7,34,11,3,.33)
+current(48,17,36,26,1,.28)
+current(-15,22,38,14,1,.4)
+current(1,16,28,27,3,.28)
+current(-35,35,32,33,1,.32)
+current(15,39,40,-9,2,.39)
+current(0,-54,41,8,1,.31)
+local nextTint=0
+local function tint(t)
+    if t<nextTint then return end
+    nextTint=t+.067
+    for _,c in ipairs(currents) do
+        c.a.Position=v(c.x+2.5*math.sin(.14*t+c.phase),.038,
+            c.z+3.6*math.sin(.22*t+c.phase))
+        if t>=c.nextTime then
+            c.e:Emit(1)
+            c.nextTime=t+c.interval
+        end
+    end
+end
+
 -- Brief, broken highlights on crests. No bands sliding across the sea.
 local flash = anchor("Crest")
 local shine = emitter(flash,"Sun flecks",specks,rgb(243,255,252),rgb(117,239,255),0.63)
@@ -192,9 +242,11 @@ local function updateEffects(t,eye)
         return
     end
     if submerged then
+        for _,c in ipairs(currents) do c.nextTime=t end
         sides[1].nextTime,sides[2].nextTime=t,t+0.14
     end
     submerged=false
+    tint(t)
     surfaceEffects(t)
     for _,s in ipairs(sides) do if t>=s.nextTime then burst(s,t) end end
     for _,fan in ipairs(fans) do

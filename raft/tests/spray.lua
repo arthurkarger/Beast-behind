@@ -55,6 +55,7 @@ local function new(name)
    local k=self.Name
    assert(k=="Current" or k=="Sun flecks")
    if k=="Current" then
+       assert(self.Squash<-.6 and self.Rotation[2]-self.Rotation[1]<=6)
        assert(self.Parent.Position.Y<0.1 and self.LockedToPart)
    end
    totals[k]=(totals[k] or 0)+n
@@ -131,6 +132,6 @@ for i=1,60*fps do
  maxLive=math.max(#live,maxLive)
  assert(#objs==count and (not under or #live==0))
 end
-assert(clearCount==2 and totals.Current==nil and totals["Sun flecks"]>before and maxLive<55)
+assert(clearCount==32 and totals.Current>150 and totals["Sun flecks"]>before and maxLive<55)
 assert(arcs>900 and shrink>arcs and highest>1.6)
 print(("%d Hz: %d arcs, peak %.2f studs, %d/30 drops visible at peak. No growth in instance count. Two dives OK."):format(fps,arcs,highest,maxVisible))
