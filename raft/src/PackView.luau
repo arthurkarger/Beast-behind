@@ -1,134 +1,173 @@
--- Mouse and touch use the same two-tap move operation, including the hotbar.
+-- Coordinates match the 64-unit orthographic artwork. No 3D inventory cameras.
 local Rep=game:GetService("ReplicatedStorage")
 local UIS=game:GetService("UserInputService")
 local Tween=game:GetService("TweenService")
-local Kit=require(Rep:WaitForChild("Kit"))
 local M=require(Rep:WaitForChild("Scavenge"))
-local rgb,at,px=Color3.fromRGB,UDim2.new,UDim2.fromOffset
-local ink,night,edge,foam,gold,mint=rgb(19,36,49),rgb(12,27,39),rgb(69,104,121),rgb(245,250,237),rgb(255,193,81),rgb(97,235,205)
-local function make(kind,parent,props)
-    local obj=Instance.new(kind)
-    for k,value in pairs(props) do obj[k]=value end
-    obj.Parent=parent
-    return obj
+local art=require(Rep:WaitForChild("Icons"))
+local at,px,vec=UDim2.new,UDim2.fromOffset,Vector2.new
+local mid=vec(.5,.5)
+local color=Color3.fromHex
+local ink,dark,sea,blue=color("13253B"),color("103753"),color("17557B"),color("307CA1")
+local cream,aqua,gold,coral=color("FFF9E9"),color("39E4D4"),color("FFCA40"),color("FF604B")
+local bright,orange,peach=color("52BFDC"),color("FFB435"),color("FFD755")
+local function make(class,parent,props)
+    local o=Instance.new(class)
+    for k,v in pairs(props) do o[k]=v end
+    o.Parent=parent
+    return o
 end
-local function rounded(obj,r,c,w)
-    make("UICorner",obj,{CornerRadius=UDim.new(0,r)})
-    return make("UIStroke",obj,{Thickness=w or 2,Color=c or night,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+local function tween(node,seconds,props)
+    Tween:Create(node,TweenInfo.new(seconds,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),props):Play()
 end
-local function frame(parent,pos,size,bg)
-    return make("Frame",parent,{Position=pos,Size=size,BackgroundColor3=bg or ink,BorderSizePixel=0})
+local function round(o,r)
+    if r>0 then make("UICorner",o,{CornerRadius=UDim.new(0,r)}) end
 end
-local function label(parent,txt,pos,size,fontSize,c)
-    return make("TextLabel",parent,{Text=txt,Position=pos,Size=size,BackgroundTransparency=1,
-        TextColor3=c or foam,TextSize=fontSize,Font=Enum.Font.GothamBold,TextStrokeTransparency=.82})
+local function box(p,name,pos,size,bg,r)
+    local o=make("Frame",p,{Name=name,Position=pos,Size=size,BorderSizePixel=0,
+        BackgroundColor3=bg or ink,BackgroundTransparency=bg and 0 or 1})
+    round(o,r or 0)
+    return o
 end
-local function button(parent,txt,pos,size,c)
-    local b=make("TextButton",parent,{Position=pos,Size=size,Text=txt,TextSize=16,Font=Enum.Font.GothamBold,
-        TextColor3=night,BackgroundColor3=c or gold,BorderSizePixel=0})
-    rounded(b,10)
-    return b
+local function scaled(p) return make("UIScale",p,{Scale=1}) end
+local function text(p,name,str,x,y,w,h,sz,c,outline)
+    local o=make("TextLabel",p,{Name=name,BackgroundTransparency=1,Position=px(x,y),Size=px(w,h),
+        Font=Enum.Font.FredokaOne,TextSize=sz,TextColor3=c or cream,Text=str})
+    if outline then make("UIStroke",o,{Color=ink,Thickness=outline,LineJoinMode=Enum.LineJoinMode.Round}) end
+    return o
 end
-local function scale(parent)
-    return make("UIScale",parent,{Scale=1})
+local function edge(p,d,r,shade)
+    return box(p,"Outline",px(-d,-d),at(1,2*d,1,2*d+(shade or 0)),ink,r+d)
+end
+-- Draw each icon only when its key changes. Reuse recently released layers.
+local cache={}
+local function picture(p,x,y,w,key)
+    local host=box(p,"Picture",px(x,y),px(w,w))
+    local current,image
+    local function set(k)
+        if k==current then return end
+        if image then
+            image.Parent=nil
+            local pool=cache[current]
+            if #pool<5 then table.insert(pool,image) else image:Destroy() end
+            image=nil
+        end
+        current=k
+        if not k then return end
+        cache[k]=cache[k] or {}
+        image=table.remove(cache[k])
+        if not image then
+            image=box(nil,k,px(0,0),at(1,0,1,0))
+            for i,v in ipairs(art[k]) do
+                local layer=box(image,"Layer"..i,at(v[2]/64,0,v[3]/64,0),
+                    at(v[4]/64,0,v[5]/64,0),color(v[1]))
+                layer.AnchorPoint=mid
+                layer.Rotation=v[7]
+                layer.ZIndex=i
+                if v[6]>0 then
+                    make("UICorner",layer,{CornerRadius=UDim.new(v[6]/math.min(v[4],v[5]),0)})
+                end
+            end
+        end
+        image.Parent=host
+    end
+    set(key)
+    return set,host
+end
+local function input(p,name,pos,w,h)
+    local b=make("TextButton",p,{Name=name,Text="",AutoButtonColor=false,Position=pos,
+        Size=px(w,h),BackgroundTransparency=1,BorderSizePixel=0})
+    local artboard=box(b,"Face",at(.5,0,.5,0),px(w,h))
+    artboard.AnchorPoint=mid
+    local zoom=scaled(artboard)
+    local over,down=false,false
+    local function press()
+        tween(zoom,.085,{Scale=down and .91 or (over and 1.05 or 1)})
+    end
+    b.MouseEnter:Connect(function() if not UIS.TouchEnabled then over=true press() end end)
+    b.MouseLeave:Connect(function() over=false down=false press() end)
+    b.MouseButton1Down:Connect(function() down=true press() end)
+    b.MouseButton1Up:Connect(function() down=false press() end)
+    return b,artboard,zoom
 end
 local function build(remote)
-    local ui={open=false,selected=1,mobile=UIS.TouchEnabled}
     local player=game:GetService("Players").LocalPlayer
-    local screen=make("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Salvage",ResetOnSpawn=false,DisplayOrder=4})
-    local bar=frame(screen,at(.5,0,1,-10),px(410,54))
-    bar.BackgroundTransparency=1
-    bar.AnchorPoint=Vector2.new(.5,1)
-    local barScale=scale(bar)
-    local pack=frame(screen,at(.5,0,.5,-28),px(414,362),night)
-    pack.AnchorPoint=Vector2.new(.5,.5)
+    local ui={open=false,selected=1,mobile=UIS.TouchEnabled}
+    local screen=make("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Salvage",ResetOnSpawn=false,
+        DisplayOrder=4,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets})
+    local veil=box(screen,"Shade",px(0,0),at(1,0,1,0),ink)
+    veil.Visible=false
+    veil.ZIndex=4
+    local bar=box(screen,"Hotbar",at(.5,0,1,-15),px(480,60))
+    bar.AnchorPoint=vec(.5,1)
+    bar.ZIndex=6
+    local barScale=scaled(bar)
+    local toggle,bagFace=input(bar,"Backpack",px(420,0),60,60)
+    edge(bagFace,3,15,4)
+    box(bagFace,"Seafoam",px(0,0),px(60,60),aqua,15)
+    picture(bagFace,2,1,56,"Pack")
+    if not ui.mobile then text(bagFace,"Key","B",-3,-5,20,21,16,cream,2) end
+    local pack=box(screen,"Inventory",at(.5,0,.5,0),px(606,352))
+    pack.AnchorPoint=mid
+    pack.ZIndex=5
     pack.Active=true
-    rounded(pack,16,edge,3)
-    local packScale=scale(pack)
     pack.Visible=false
-    label(pack,"MOCHILA",px(17,7),px(142,34),23,foam).TextXAlignment=Enum.TextXAlignment.Left
-    local count=label(pack,"",px(249,9),px(100,30),16,mint)
-    local close=button(pack,"×",px(365,7),px(35,33),foam)
-    local toggle=button(bar,"B",px(361,0),px(49,54),mint)
-    -- Draw a small pack with a flap and clasp using UI geometry.
-    toggle.Text=""
-    local handle=frame(toggle,px(18,9),px(13,12),ink)
-    rounded(handle,4,ink,1)
-    local bag=frame(toggle,px(11,15),px(27,28),ink)
-    rounded(bag,6,ink,1)
-    local pocket=frame(bag,px(4,14),px(19,10),mint)
-    rounded(pocket,3,ink,1)
-    frame(bag,px(11,6),px(5,6),gold)
-    local description=label(pack,"",px(12,304),px(390,51),15,foam)
-    description.TextWrapped=true
-    local toast=label(screen,"",at(.5,0,.12,0),px(344,34),17,foam)
-    toast.TextScaled=true
-    make("UITextSizeConstraint",toast,{MaxTextSize=17})
-    toast.AnchorPoint=Vector2.new(.5,0)
-    toast.BackgroundColor3=night
-    toast.BackgroundTransparency=.12
-    rounded(toast,10,edge)
-    toast.Visible=false
-    local tip=label(screen,"",at(.5,0,1,-76),px(353,27),15,foam)
-    tip.AnchorPoint=Vector2.new(.5,1)
-    tip.TextStrokeTransparency=.17
-    local action=button(screen,"LANÇAR",at(1,-17,.42,0),px(100,51),gold)
-    action.AnchorPoint=Vector2.new(1,.5)
-    local cancel=button(screen,"×",at(1,-128,.42,0),px(43,43),foam)
-    cancel.AnchorPoint=Vector2.new(1,.5)
-    local pickup=button(screen,"PEGAR",at(1,-17,.21,0),px(167,44),mint)
-    pickup.AnchorPoint=Vector2.new(1,.5)
-    local gauge=frame(screen,at(.5,0,.56,0),px(144,12),night)
-    gauge.AnchorPoint=Vector2.new(.5,0)
-    rounded(gauge,6,night)
-    local fill=frame(gauge,px(2,2),px(4,8),mint)
-    rounded(fill,4,ink,1)
-    local distance=label(gauge,"",px(0,13),px(144,23),16)
-    distance.TextStrokeTransparency=.1
-    local dot=frame(screen,at(.5,0,.5,0),px(7,7),foam)
-    dot.AnchorPoint=Vector2.new(.5,.5)
-    rounded(dot,5,ink,1.5)
-    local scales={scale(action),scale(cancel),scale(pickup),scale(tip),scale(toast)}
+    local packScale=scaled(pack)
+    edge(pack,5,24,7)
+    box(pack,"Lining",px(0,0),at(1,0,1,0),blue,24)
+    box(pack,"Inside",px(3,3),at(1,-6,1,-6),dark,21)
+    picture(pack,15,-9,72,"Pack")
+    local heading=text(pack,"Title","Mochila",96,2,180,52,36,cream,3)
+    heading.TextXAlignment=Enum.TextXAlignment.Left
+    local capacity=box(pack,"Capacity",px(414,13),px(116,34),ink,17)
+    local count=text(capacity,"Used","",0,0,116,34,20)
+    local close,closeFace=input(pack,"Close",px(548,6),44,44)
+    edge(closeFace,3,13,3)
+    box(closeFace,"Coral",px(0,0),px(44,44),coral,13)
+    picture(closeFace,3,3,38,"Close")
+    local detail=box(pack,"Details",px(437,67),px(151,269),ink,16)
+    local medallion=box(detail,"Medallion",px(22,12),px(107,107),sea,54)
+    local preview=picture(medallion,4,4,99,"Pack")
+    local name=text(detail,"Item","",1,121,149,32,25)
+    local info=text(detail,"Stack","",2,153,147,24,16,aqua)
+    local line=box(detail,"Divider",px(16,185),px(119,2),sea,1)
+    local hint=text(detail,"Hint","",6,191,139,69,15)
+    hint.TextWrapped=true
     local cells={}
     local moving,slots
-    local hasCast=false
-    local function resize()
-        local size=screen.AbsoluteSize
-        local s=math.clamp(math.min(size.X/675,size.Y/442),.63,1.13)
-        local ps=math.min(1.13,(size.Y-25-60*s)/362,(size.X-24)/414)
-        barScale.Scale=s
-        packScale.Scale=math.max(.38,ps)
-        pack.Position=at(.5,0,.5,-30*s)
-        tip.Position=at(.5,0,1,-14-57*s)
-        for _,obj in ipairs(scales) do obj.Scale=math.min(s, size.X/362) end
-        cancel.Position=at(1,-26-100*s,.42,0)
-    end
-    screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-    resize()
     local function paint()
         local used=0
         for i,c in ipairs(cells) do
             local slot=slots and slots[i]
             local key=slot and slot.k or nil
-            if i>6 and key then used=used+1 end
-            if key~=c.key then
-                c.view:ClearAllChildren()
-                if key then Kit.icon(c.view,key) end
-                c.key=key
+            local n=slot and slot.n or 0
+            if i>M.hotbar and key then used=used+1 end
+            if key~=c.key then c.set(key) end
+            if c.n~=n then
+                c.qty.Text=(n>0 and key~="Hook") and tostring(n) or ""
+                if slots and c.n and n>c.n and (i<=M.hotbar or ui.open) then
+                    c.zoom.Scale=1.12
+                    tween(c.zoom,.19,{Scale=1})
+                end
             end
-            c.n.Text=slot and slot.n>1 and tostring(slot.n) or ""
-            local active=moving==i or (not moving and i==ui.selected)
-            c.stroke.Color=moving==i and mint or (active and gold or edge)
-            c.stroke.Thickness=active and 3 or 1.5
-            c.b.BackgroundColor3=active and rgb(83,72,56) or ink
+            c.key,c.n=key,n
+            local active=(moving or ui.selected)==i
+            if active~=c.active then
+                c.active=active
+                c.rim.BackgroundColor3=active and peach or blue
+                c.face.BackgroundColor3=active and orange or sea
+                tween(c.root,.12,{Position=at(.5,0,.5,active and -4 or 0)})
+            end
         end
         count.Text=used.." / 24"
-        local item=moving and slots[moving]
-        if item then
-            local info=M.items[item.k]
-            description.Text=info.name.."  ·  "..info.type.."\n"..info.desc
+        local slot=slots and slots[moving or ui.selected]
+        local item=slot and M.items[slot.k]
+        preview(item and slot.k or "Pack")
+        name.Text=item and item.name or "Mochila"
+        info.Text=item and (item.type.."  ×"..slot.n) or "24 espaços"
+        if moving then
+            hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else
-            description.Text="Toque em um item e depois no destino para mover ou juntar."
+            hint.Text=ui.mobile and "Toque em um item para mover ou juntar." or "Clique em um item para mover ou juntar."
         end
     end
     function ui:setBag(data,index)
@@ -138,53 +177,209 @@ local function build(remote)
         moving=nil
         paint()
     end
-    function ui:toggle()
-        if not slots then return end
-        if not self.open and self.busy then remote:FireServer("cancel") end
-        self.open=not self.open
-        moving=nil
-        pack.Visible=self.open
-        paint()
-    end
     function ui:choose(i)
         if not slots then return end
         if not self.open then
+            if i>M.hotbar then return end
             if self.busy then remote:FireServer("cancel") end
             remote:FireServer("select",i)
         elseif moving then
             if moving~=i then remote:FireServer("move",moving,i) end
             moving=nil
             paint()
-        elseif slots[i] then moving=i paint() end
+        elseif slots[i] then
+            moving=i
+            paint()
+        end
     end
     for i=1,M.slots do
-        local hot=i<=6
-        local n=i-7
-        local pos=hot and px((i-1)*60,0) or px(15+(n%6)*65,50+math.floor(n/6)*64)
-        local size=hot and 53 or 58
-        local b=button(hot and bar or pack,"",pos,px(size,size),ink)
-        b.BackgroundTransparency=hot and .11 or 0
-        local view=make("ViewportFrame",b,{Position=px(2,2),Size=at(1,-4,1,-4),BackgroundTransparency=1})
-        if hot then label(b,tostring(i),px(2,1),px(14,16),12,foam) end
-        local amount=label(b,"",at(1,-32,1,-19),px(29,17),15)
-        amount.TextXAlignment=Enum.TextXAlignment.Right
-        amount.TextStrokeTransparency=.1
-        cells[i]={b=b,n=amount,stroke=b:FindFirstChildOfClass("UIStroke"),view=view}
+        local hot=i<=M.hotbar
+        local j=i-M.hotbar-1
+        local pos=hot and px((i-1)*70,0) or px(18+(j%6)*69,68+math.floor(j/6)*69)
+        local b,face,zoom=input(hot and bar or pack,"Slot"..i,pos,60,60)
+        edge(face,3,13,4)
+        local rim=box(face,"Rim",px(0,0),px(60,60),blue,13)
+        local inside=box(face,"Tile",px(4,5),px(52,51),sea,9)
+        local set=picture(face,3,3,54)
+        if hot and not ui.mobile then text(face,"Key",tostring(i),-3,-5,19,21,15,cream,2) end
+        local qty=text(face,"Quantity","",18,39,42,23,19,cream,2)
+        qty.TextXAlignment=Enum.TextXAlignment.Right
+        cells[i]={root=face,rim=rim,face=inside,set=set,qty=qty,zoom=zoom}
         b.Activated:Connect(function() ui:choose(i) end)
+        b.MouseEnter:Connect(function()
+            if not ui.mobile and not cells[i].active then inside.BackgroundColor3=blue end
+        end)
+        b.MouseLeave:Connect(function()
+            if not cells[i].active then inside.BackgroundColor3=sea end
+        end)
+    end
+    -- These footprints only appear while the corresponding operation is legal.
+    local action,face=input(screen,"Cast",at(1,-28,.43,0),72,72)
+    action.AnchorPoint=vec(1,.5)
+    edge(face,4,36,5)
+    local base=box(face,"Surface",px(0,0),px(72,72),gold,36)
+    box(face,"Ring",px(3,3),px(66,66),cream,33)
+    local actionFill=box(face,"Fill",px(5,5),px(62,62),gold,31)
+    local actionIcon=picture(face,12,3,48,"Cast")
+    local caption=text(face,"Action","Lançar",0,42,72,26,17,cream,2)
+    local cancel,cancelFace=input(screen,"Cancel",at(1,-116,.43,0),52,52)
+    cancel.AnchorPoint=vec(1,.5)
+    picture(cancelFace,0,0,52,"Cancel")
+    local pickup,takeFace=input(screen,"Take",at(1,-116,.43,0),68,68)
+    pickup.AnchorPoint=vec(1,.5)
+    edge(takeFace,3,34,4)
+    box(takeFace,"Button",px(0,0),px(68,68),color("86EF69"),34)
+    picture(takeFace,11,0,46,"Take")
+    text(takeFace,"Collect",ui.mobile and "Pegar" or "E  Pegar",0,39,68,24,16,cream,2)
+    local tag=box(takeFace,"Resource",px(-20,-38),px(108,31),ink,14)
+    local nearIcon=picture(tag,0,-1,33)
+    local kind=text(tag,"Material","",32,1,73,29,15,cream)
+    local gauge=box(screen,"Charge",at(.5,0,.5,31),px(146,16),ink,9)
+    gauge.AnchorPoint=vec(.5,0)
+    local fill=box(gauge,"Power",px(3,3),px(4,10),gold,5)
+    local distance=text(gauge,"Distance","",0,19,146,25,17,cream,2)
+    local dot=box(screen,"Aim",at(.5,0,.5,0),px(12,12),ink,6)
+    dot.AnchorPoint=mid
+    box(dot,"Dot",px(2,2),px(8,8),cream,4)
+    local tip=text(screen,"Hint","",0,0,410,28,18,cream,2)
+    tip.AnchorPoint=vec(.5,1)
+    local toast=text(screen,"Notice","",0,0,280,35,21,cream,2)
+    toast.AnchorPoint=vec(.5,0)
+    toast.Visible=false
+    toast.ZIndex=7
+    local notices=box(screen,"Loot",px(18,28),px(174,196))
+    local entries={}
+    local keys={"Wood","Leaf","Plastic","Scrap"}
+    for _,k in ipairs(keys) do
+        local root=box(notices,k,px(0,0),px(174,42))
+        edge(root,2,16,3)
+        box(root,"Pill",px(0,0),px(174,42),dark,16)
+        picture(root,1,-1,44,k)
+        local amount=text(root,"Added","",42,0,43,42,20,aqua)
+        local title=text(root,"Name",M.items[k].name,86,0,86,42,18)
+        title.TextXAlignment=Enum.TextXAlignment.Left
+        root.Visible=false
+        entries[k]={root=root,amount=amount,total=0}
+    end
+    local function stack()
+        local offset=0
+        for _,k in ipairs(keys) do
+            local e=entries[k]
+            if e.total>0 then
+                if not e.root.Visible then
+                    e.root.Position=px(-48,offset)
+                    e.root.Visible=true
+                end
+                tween(e.root,.15,{Position=px(0,offset)})
+                offset=offset+51
+            end
+        end
     end
     local serial=0
-    function ui:note(text)
+    function ui:received(loot)
         serial=serial+1
-        local id=serial
-        toast.Text=text
+        local ticket=serial
+        for key,n in pairs(loot) do
+            local e=entries[key]
+            if e then
+                e.total=e.total+n
+                e.amount.Text="+"..e.total
+                e.amount.TextSize=e.total>=100 and 15 or 20
+            end
+        end
+        stack()
+        task.delay(2.25,function()
+            if ticket~=serial then return end
+            for _,e in pairs(entries) do
+                if e.total>0 then
+                    tween(e.root,.14,{Position=e.root.Position+px(-215,0)})
+                end
+            end
+            task.delay(.15,function()
+                if ticket~=serial then return end
+                for _,e in pairs(entries) do e.root.Visible=false e.total=0 end
+            end)
+        end)
+    end
+    local warning=0
+    function ui:note(message)
+        warning=warning+1
+        local ticket=warning
+        toast.Text=message
         toast.Visible=true
-        toast.Position=at(.5,0,.12,9)
-        Tween:Create(toast,TweenInfo.new(.16),{Position=at(.5,0,.12,0)}):Play()
-        task.delay(2,function() if id==serial then toast.Visible=false end end)
+        toast.Position=at(.5,0,0,17)
+        tween(toast,.13,{Position=at(.5,0,0,8)})
+        task.delay(1.9,function() if ticket==warning then toast.Visible=false end end)
+    end
+    local aScale,cScale,tScale=scaled(action),scaled(cancel),scaled(pickup)
+    local lootScale,tipScale=scaled(notices),scaled(tip)
+    local panelTarget=1
+    local function resize()
+        local size=screen.AbsoluteSize
+        local w,h=math.max(1,size.X),math.max(1,size.Y)
+        local compact=ui.mobile and w<510 and h>480
+        local bottom=compact and 141 or 15
+        local safeWidth=ui.mobile and not compact and math.max(w*.56,w-260) or w-30
+        local s=math.clamp(math.min(safeWidth/480,h/415),.48,ui.mobile and .95 or 1.12)
+        barScale.Scale=s
+        bar.Position=at(.5,0,1,-bottom)
+        tip.Position=at(.5,0,1,-bottom-60*s-12)
+        tipScale.Scale=math.min(1,(w-24)/410,math.max(.71,h/435))
+        local free=h-bottom-60*s-12
+        local narrow=w<525 and h>w
+        local pw,ph=narrow and 444 or 606,narrow and 488 or 352
+        panelTarget=math.max(.25,math.min(1.16,(w-28)/pw,(free-24)/ph))
+        pack.Size=px(pw,ph)
+        pack.Position=at(.5,0,0,math.floor(free*.5))
+        packScale.Scale=panelTarget
+        close.Position=px(pw-58,6)
+        capacity.Position=px(pw-192,13)
+        detail.Position=narrow and px(18,354) or px(437,67)
+        detail.Size=narrow and px(408,117) or px(151,269)
+        medallion.Position=narrow and px(6,5) or px(22,12)
+        name.Position=narrow and px(117,5) or px(1,121)
+        info.Position=narrow and px(117,36) or px(2,153)
+        hint.Position=narrow and px(115,61) or px(6,191)
+        hint.Size=narrow and px(281,48) or px(139,69)
+        line.Visible=not narrow
+        local a=math.clamp(math.min(h/355,w/550),.8,1.12)
+        aScale.Scale,cScale.Scale,tScale.Scale=a,a,a
+        local right=math.min(30,w*.043)
+        local y=math.min(h*.43,math.max(68,h-125-38*a))
+        action.Position=at(1,-right,0,y)
+        cancel.Position=at(1,-right-85*a,0,y)
+        pickup.Position=at(1,-right-(ui.mobile and 94*a or 0),0,y)
+        if w<500 and ui.mobile then
+            pickup.Position=at(1,-right,0,math.max(65,y-112*a))
+            if h<360 then pickup.Position=at(0,85*a,0,65*a) end
+        end
+        lootScale.Scale=math.clamp(math.min(w/760,h/375),.65,1)
+        notices.Position=px(17,math.max(8,math.min(52,h*.55-196*lootScale.Scale)))
+        toast.TextSize=math.min(21,math.max(16,math.floor(w/22)))
+    end
+    screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+    resize()
+    function ui:toggle()
+        if not slots then return end
+        if not self.open and self.busy then remote:FireServer("cancel") end
+        self.open=not self.open
+        moving=nil
+        pack.Visible=self.open
+        veil.Visible=self.open
+        notices.Visible=not self.open
+        if self.open then
+            packScale.Scale=panelTarget*.9
+            tween(packScale,.155,{Scale=panelTarget})
+            veil.BackgroundTransparency=1
+            tween(veil,.14,{BackgroundTransparency=.48})
+        end
+        paint()
     end
     close.Activated:Connect(function() ui:toggle() end)
     toggle.Activated:Connect(function() ui:toggle() end)
     ui.action,ui.cancel,ui.pickup,ui.dot=action,cancel,pickup,dot
+    local hasCast=false
+    local previousPhase,previousNear,previousRange
     function ui:update(phase,canCast,held,range,near)
         self.busy=phase~="idle"
         local ready=not self.open and self.hook==true and canCast==true
@@ -192,22 +387,37 @@ local function build(remote)
         local pull=phase=="fly" or phase=="float"
         local idle=phase=="idle"
         pickup.Visible=not self.open and idle and near~=nil
-        if pickup.Visible then pickup.Text=(self.mobile and "" or "E · ").."Pegar "..M.items[near.k].name end
+        if near and previousNear~=near.k then
+            kind.Text=M.items[near.k].name
+            nearIcon(near.k)
+            previousNear=near.k
+        end
         action.Visible=self.mobile and ready and phase~="reel"
-        action.Text=charging and "SOLTAR" or (pull and "PUXAR" or "LANÇAR")
         cancel.Visible=self.mobile and self.busy and not self.open
         gauge.Visible=ready and charging
         dot.Visible=ready and self.mobile and (idle or charging)
         if charging then
-            fill.Size=px(math.max(4,140*math.clamp(held/M.chargeTime,0,1)),8)
-            distance.Text=math.floor(range+.5).." studs"
+            local progress=math.clamp(held/M.chargeTime,0,1)
+            fill.Size=px(math.max(4,140*progress),10)
+            fill.BackgroundColor3=progress>=1 and aqua or gold
+            local meters=math.floor(range+.5)
+            if previousRange~=meters then distance.Text=meters.." studs" previousRange=meters end
         end
-        if phase=="fly" then hasCast=true end
-        tip.Visible=not self.open and ready and (not self.mobile or idle) and (not idle or not hasCast)
-        tip.Text=self.mobile and "Segure para mirar e solte para lançar" or
-            (idle and "Segure o clique para lançar   ·   B  Mochila" or
-            (pull and "Clique para puxar   ·   Q  Cancelar" or
-            (charging and "Solte para lançar   ·   Q  Cancelar" or "Recolhendo   ·   Q  Cancelar")))
+        if phase~=previousPhase then
+            previousPhase=phase
+            if phase=="fly" then hasCast=true end
+            if self.mobile then
+                local tone=charging and color("FF993C") or (pull and aqua or gold)
+                base.BackgroundColor3,actionFill.BackgroundColor3=tone,tone
+                caption.Text=charging and "Soltar" or (pull and "Puxar" or "Lançar")
+                actionIcon(pull and "Pull" or "Cast")
+            end
+            tip.Text=self.mobile and "Segure para mirar e solte para lançar" or
+                (idle and "Segure o clique para lançar    •    B  Mochila" or
+                (pull and "Clique para puxar    •    Q  Cancelar" or
+                (charging and "Solte para lançar    •    Q  Cancelar" or "Recolhendo    •    Q  Cancelar")))
+        end
+        tip.Visible=ready and (not self.mobile or idle) and (not idle or not hasCast)
     end
     ui:update("idle",false,0,0,nil)
     return ui

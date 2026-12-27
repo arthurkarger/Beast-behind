@@ -27,44 +27,51 @@ local function reward(k)
     end
     return result
 end
-local function spawnResource(t,z,lead,offset)
-    if total>=M.limit then return end
-    local lane=lead and (lead.x<center.X and -1 or 1) or (nextID%2==0 and -1 or 1)
-    local speed=lead and lead.speed or rng:NextNumber(4.32,5.12)
-    local x
-    for i=1,(lead and 1 or 10) do
-        local distance=i==1 and rng:NextNumber(11.25,14) or rng:NextNumber(11.25,29)
-        local test=lead and lead.x+offset*lane or center.X+distance*lane
-        local ok=true
-        for id,f in pairs(resources) do
-            if not claims[id] and math.abs(f.x-test)<4.6 then
-                local gap=M.drift(f,t).Z-z
-                if math.abs(gap)<4 or (gap>0 and gap+(f.speed-speed)*26<4) then ok=false break end
+local function random(a,b) return rng:NextNumber(a,b) end
+local lastBarrel=-math.huge
+local function clearPath(candidate,t,skip)
+    -- Only computed at spawn. Slow objects cannot be overtaken at close range.
+    for id,f in pairs(resources) do
+        if id~=skip and not claims[id] then
+            local endZ=math.max(M.drift(f,t).Z,candidate.z)
+            local duration=math.max(0,(center.Z+62-endZ)/4.18)
+            for dt=0,duration,.75 do
+                local d=M.drift(f,t+dt)-M.drift(candidate,t+dt)
+                if d:Dot(d)<36 then return false end
             end
         end
-        if ok then x=test break end
     end
-    if not x then return end
-    nextID=nextID+1
+    return true
+end
+local function path(t,z,skip)
+    local balance=0
+    for _,f in pairs(resources) do balance=balance+f.sign end
+    for _=1,18 do
+        local sign=random(0,1)<math.clamp(.5-.075*balance,.18,.82) and 1 or -1
+        -- Some items skim the raft, most require aiming further out.
+        local x=random(0,1)<.27 and random(12.2,15.9) or random(16,34)
+        local f={t=t,x=x,z=z,origin=center.Z,mid=center.X,sign=sign,
+            speed=random(4.18,5.24),slope=random(-.19,.19),seed=random(0,6.283),
+            swing=random(1.05,3.55),rate=random(.22,.48)}
+        if clearPath(f,t,skip) then return f end
+    end
+end
+local function spawnResource(t,z)
+    if total>=M.limit then return end
+    local f=path(t,z)
+    if not f then return end
     local roll=rng:NextInteger(1,100)
-    local k=roll<=32 and "Wood" or roll<=54 and "Leaf" or roll<=76 and "Plastic" or roll<=91 and "Scrap" or "Barrel"
-    if nextID==7 then k="Barrel" end
-    if lead and k=="Barrel" then k="Wood" end
-    local f={id=nextID,k=k,variant=rng:NextInteger(1,2),t=t,x=x,z=z,speed=speed,seed=rng:NextNumber(0,6.28)}
+    local k=roll<=35 and "Wood" or roll<=59 and "Leaf" or roll<=82 and "Plastic" or "Scrap"
+    if roll>95 and t-lastBarrel>=M.barrelGap then
+        k="Barrel"
+        lastBarrel=t
+    end
+    nextID=nextID+1
+    f.id,f.k,f.variant=nextID,k,rng:NextInteger(1,2)
     resources[f.id]=f
     rewards[f.id]=reward(k)
     total=total+1
     all("add",f)
-    return f
-end
-local function wave(t,z)
-    local f=spawnResource(t,z)
-    if f and f.k~="Barrel" and math.abs(f.x-center.X)<15 and total<=M.limit-2
-        and (f.id==10 or rng:NextNumber(0,1)<0.12) then
-        -- Occasional rows: a single well-aimed sweep can reach all three.
-        spawnResource(t,z+1.15,f,5.8)
-        spawnResource(t,z+2.3,f,11.6)
-    end
 end
 local function remove(id)
     if not resources[id] then return end
@@ -80,17 +87,13 @@ local function release(id,t,restore)
         all("add",f)
         return
     end
-    local sign=f.x<center.X and -1 or 1
-    local point
-    for lane=0,15 do
-        point=center+Vector3.new(sign*(12+5*(lane%4)),0,math.floor(lane/4)*6-9)
-        local clear=true
-        for other,item in pairs(resources) do
-            if other~=id and not claims[other] and (M.drift(item,t)-point).Magnitude<4.25 then clear=false break end
-        end
-        if clear then break end
+    -- Keep the same ID, variant and rolled contents when a haul cannot fit.
+    local fresh=path(t,center.Z+random(-14,2),id) or path(t,center.Z-62,id)
+    if fresh then
+        for k,value in pairs(fresh) do f[k]=value end
+    else
+        f.t,f.z=t,center.Z-66
     end
-    f.t,f.z,f.x=t,point.Z,point.X
     all("add",f)
 end
 local function rootOf(p)
@@ -270,8 +273,8 @@ local function stepPlayer(p,s,t,dt)
 end
 
 local t0=now()
-for index=0,14 do wave(t0,center.Z+52-index*7.55) end
-local nextSpawn=t0+M.interval
+for i=0,8 do spawnResource(t0,center.Z-55+i*13+random(-5,5)) end
+local nextSpawn=t0+random(1.2,3.1)
 local last=t0
 Run.Heartbeat:Connect(function()
     local t=now()
@@ -280,9 +283,11 @@ Run.Heartbeat:Connect(function()
     for id,f in pairs(resources) do
         if not claims[id] and M.drift(f,t).Z-center.Z>62 then remove(id) end
     end
-    if t>=nextSpawn then
-        wave(t,center.Z-61)
-        nextSpawn=t+M.interval
+    if total<M.floor or (total<M.limit and t>=nextSpawn) then
+        spawnResource(t,center.Z-random(56,68))
+        -- An occasional short gap gives pairs without fixed rows or lanes.
+        local gap=random(0,1)<.14 and random(.7,1.48) or random(M.interval-.9,M.interval+1.5)
+        nextSpawn=t+gap
     end
     last=t
 end)

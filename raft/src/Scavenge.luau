@@ -1,9 +1,9 @@
 -- Shared constants, kinematics and inventory operations. World coordinates.
 local M = {
     range=40, chargeTime=1.05, reelSpeed=24, reach=7.5, maxCargo=3,
-    radius=2.35, slots=30, hotbar=6, interval=1.58, limit=19,
+    radius=2.35, slots=30, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
     items={
-        Hook={name="Wooden Hook",type="Ferramenta",desc="Segure, solte para lançar e aperte de novo para puxar.",max=1},
+        Hook={name="Gancho",type="Ferramenta",desc="Segure, solte para lançar e aperte de novo para puxar.",max=1},
         Wood={name="Madeira",type="Material",desc="Tábua de madeira recuperada do mar.",max=50},
         Leaf={name="Folha",type="Material",desc="Folha de palmeira de fibras longas.",max=50},
         Plastic={name="Plástico",type="Material",desc="Plástico leve de garrafas e galões.",max=50},
@@ -15,7 +15,16 @@ local v=Vector3.new
 function M.flat(a) return v(a.X,0,a.Z) end
 function M.drift(f,t)
     local age=t-f.t
-    return v(f.x+0.46*math.sin(f.seed+age*0.77),0,f.z+age*f.speed)
+    local z=f.z+age*f.speed
+    local front=z-f.origin
+    -- Distinct crossing angles and long curves. Give the hull a smooth berth
+    -- only where it is needed, leaving open water ahead and behind unrestricted.
+    local side=f.x+f.slope*front+f.swing*math.sin(f.seed+age*f.rate)
+        +.34*math.sin(age*1.04+2*f.seed)
+    local blend=math.clamp((math.abs(front)-11)/28,0,1)
+    local clearance=11.2*(1-blend*blend*(3-2*blend))
+    if side<clearance+1 then side=clearance+math.exp(side-clearance-1) end
+    return v(f.mid+f.sign*side,0,z)
 end
 function M.target(root,dir,held,center)
     local start=M.flat(root)

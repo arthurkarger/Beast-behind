@@ -89,14 +89,67 @@ local request=event.OnServerEvent.fire
 local function step(seconds)
     for i=1,math.ceil(60*seconds) do t=t+1/60 run.Heartbeat.fire() end
 end
+if arg[1]=="profile" then
+    local n,low,hi,barrels,seen=0,100,0,0,{}
+    local j,samples,near,swings,peak=0,0,0,0,0
+    local lastBarrel=-math.huge
+    local minGap=1000
+    local tight=1000
+    local seconds=1800
+    for i=1,seconds*10 do
+        t=t+.1 run.Heartbeat.fire()
+        local count=0
+        local points={}
+        for id,f in pairs(items) do
+            count=count+1
+            local p=M.drift(f,t)
+            if not seen[id] then
+                seen[id]=p.X j=j+1
+                if f.k=="Barrel" then
+                    barrels=barrels+1
+                    minGap=math.min(minGap,t-lastBarrel)
+                    lastBarrel=t
+                end
+            end
+            if math.abs(p.Z-center.Z)<11 then
+                assert(math.abs(p.X)>11)
+            end
+            if math.abs(p.Z-center.Z)<8 then
+                samples=samples+1
+                if math.abs(p.X)<15 then near=near+1 end
+                if math.abs(p.X-seen[id])>3 then swings=swings+1 end
+                peak=math.max(peak,math.abs(p.X))
+            end
+            for _,a in ipairs(points) do tight=math.min(tight,(a-p).Magnitude) end
+            points[#points+1]=p
+        end
+        low=math.min(low,count) hi=math.max(hi,count) n=n+count
+    end
+    print(string.format("mean %.3f min %d max %d | barrels %d/%d, gap %.2f s | under 15 studs %.2f%% | >3 lateral %.2f%% | farthest %.2f | closest pair %.2f",n/(seconds*10),low,hi,barrels,j,minGap,100*near/samples,100*swings/samples,peak,tight))
+    assert(low>=8 and hi<=11 and n/(seconds*10)<10)
+    assert(barrels>0 and minGap>=M.barrelGap-.01 and barrels/j<.075)
+    assert(near/samples<.4 and near/samples>.08 and swings/samples>.38)
+    assert(peak<40 and tight>4.5)
+    return
+end
 request(a,"sync") request(b,"sync")
-assert(bags[a]~=bags[b] and items[7].k=="Barrel")
-request(a,"take",7)
+assert(bags[a]~=bags[b])
+-- Choose a real, distant record. Barrels no longer have a fixed ID.
+local id
+for _=1,2400 do
+    for key,f in pairs(items) do
+        if f.k=="Barrel" and (M.drift(f,t)-deck).Magnitude>8 then id=key break end
+    end
+    if id then break end
+    step(.25)
+end
+assert(id,"missing barrel")
+request(a,"take",id)
 assert(not won[a],"too far")
-local bx=M.drift(items[7],t)
+local bx=M.drift(items[id],t)
 a.hum.RootPart.Position=bx b.hum.RootPart.Position=bx
-request(a,"take",7) request(b,"take",7)
-assert(won[a] and not won[b] and not items[7],"single owner on race")
+request(a,"take",id) request(b,"take",id)
+assert(won[a] and not won[b] and not items[id],"single owner on race")
 a.hum.RootPart.Position=deck b.hum.RootPart.Position=deck
 request(a,"move",1,31) request(a,"move",1,1.5)
 request(a,"move",1,8)
@@ -114,9 +167,9 @@ assert(rigs[a].phase=="float")
 local function arrange()
     local row={}
     for id,f in pairs(items) do
-        f.x=-24
+        f.x,f.sign,f.slope,f.swing=24,-1,0,0
         if #row<4 and f.k~="Barrel" then
-            f.t,f.seed,f.z,f.speed,f.x=t,0,4.5,0,34-6*#row
+            f.sign,f.t,f.seed,f.z,f.speed,f.x=1,t,0,4.5,0,34-6*#row
             table.insert(row,id)
         end
     end
@@ -150,7 +203,8 @@ for i=1,100 do
     local n=0
     for _,f in pairs(items) do
         n=n+1
-        assert(math.abs(M.drift(f,t).X)>10.7)
+        local pos=M.drift(f,t)
+        assert(math.abs(pos.Z-center.Z)>11 or math.abs(pos.X)>11)
     end
     assert(n<=M.limit)
 end

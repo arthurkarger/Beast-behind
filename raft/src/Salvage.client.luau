@@ -78,22 +78,6 @@ ui.cancel.Activated:Connect(cancel)
 ui.pickup.Activated:Connect(take)
 player.CharacterRemoving:Connect(function() holding=nil end)
 Players.PlayerRemoving:Connect(view.leave)
-local batch={}
-local pending=false
-local function received(loot)
-    for key,n in pairs(loot) do batch[key]=(batch[key] or 0)+n end
-    if pending then return end
-    pending=true
-    task.delay(.085,function()
-        local parts={}
-        for _,k in ipairs({"Wood","Leaf","Plastic","Scrap"}) do
-            if batch[k] then table.insert(parts,"+"..batch[k].." "..M.items[k].name) end
-        end
-        ui:note(table.concat(parts,"  "))
-        pending=false
-        batch={}
-    end)
-end
 remote.OnClientEvent:Connect(function(op,a,b,c,d)
     if op=="bag" then ui:setBag(a,b)
     elseif op=="rig" then
@@ -103,7 +87,7 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d)
     elseif op=="gone" then view.gone(a)
     elseif op=="earned" then
         view.earned(a,b,d)
-        if a==player then received(c) end
+        if a==player then ui:received(c) end
     elseif op=="note" then ui:note(a) end
 end)
 remote:FireServer("sync")

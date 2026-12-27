@@ -1,17 +1,24 @@
-# 4 Weeks on a Raft · 0.2.0
+# 4 Weeks on a Raft · 0.2.1
 
-O arquivo publicado é [4WeeksOnARaft_0.2.0.rbxlx](../4WeeksOnARaft_0.2.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+O arquivo publicado é [4WeeksOnARaft_0.2.1.rbxlx](../4WeeksOnARaft_0.2.1.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
 
-## Ocean Scavenging
+## O que mudou na 0.2.1
 
-Cada jogador entra com um Wooden Hook no primeiro atalho. Os recursos são compartilhados no oceano. A mochila é individual e dura até sair do servidor, inclusive ao renascer.
+- A distribuição no mar tem como alvo 8 a 11 objetos. A reposição começa longe da jangada. O intervalo, o lado, a velocidade, a distância, o ângulo e a curva variam. O servidor estima a separação durante o percurso antes de criar cada objeto. Barris têm chance de 5% por tentativa válida e um intervalo mínimo de 34 segundos. A carga e o alcance do gancho continuam iguais.
+- A mochila tem 24 espaços, seleção de origem e destino, capacidade e quantidade por pilha. A barra de seis atalhos destaca o item selecionado. Os avisos somam as coletas por material e somem após uma pausa. No celular, os botões mudam conforme a fase do arremesso. Quem está nadando ainda pode recolher itens próximos.
+- O [projeto editável no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=2-2) contém as telas, os componentes e as variantes. O fundo simplificado das telas serve para conferir o contraste. O oceano do jogo foi mantido.
+- Em uma simulação de 30 minutos por versão, sem coletas, a média caiu de 17,08 para 9,30 itens. Na 0.2.1 apareceram 23 barris em 633 objetos. Esses resultados dependem da sequência aleatória. A simulação usa Lua 5.3, semente 24, com 10 atualizações por segundo.
+
+## Coleta no mar
+
+Cada jogador entra com um gancho de madeira no primeiro atalho. Os recursos são compartilhados no oceano. A mochila é individual e dura até sair do servidor, inclusive ao renascer.
 
 | Ação | PC | Celular |
 | --- | --- | --- |
 | Mirar e carregar | Segure o clique esquerdo, mova o cursor | Aponte a câmera e segure Lançar |
 | Arremessar | Solte o clique | Solte o botão |
 | Recolher | Clique de novo | Toque em Puxar |
-| Cancelar | Q | Toque em × |
+| Cancelar | Q | Toque no símbolo vermelho de cancelar |
 | Pegar de perto, inclusive nadando | E | Toque em Pegar |
 | Selecionar | 1 a 6 | Toque no atalho |
 | Abrir a mochila | B | Toque na mochila |
@@ -24,7 +31,9 @@ O gancho alcança até 40 studs, carrega em 1,05 s e captura materiais na volta.
 
 O arquivo [Scavenging.blend](art/Scavenging.blend) contém as duas peças do gancho e dez variantes de recursos. [Scavenging.glb](art/Scavenging.glb) contém a exportação de referência. Para reconstruir a arte, rode `blender -b -t 3 --python-exit-code 1 -P art/kit.py` a partir de raft. Isso recria os dois arquivos e a tabela `src/Forms.luau` a partir das transformações do Blender. Salve edições manuais em outra cópia.
 
-O jogo usa peças nativas montadas a partir dessa tabela e reutiliza os mesmos modelos nos ícones dos atalhos e da mochila. Não requer permissões de meshes privadas. O braço direito R6 recebe poses procedurais por cima do Animator. A corda é um Beam somente do gancho. Os novos efeitos sonoros usam arquivos internos do cliente Roblox.
+O jogo monta os objetos do mundo com peças nativas a partir da tabela. Os 12 ícones são ilustrações separadas com contorno e fundo transparente. [Icons.blend](art/Icons.blend) contém as camadas em projeção ortográfica. [Icons.json](art/Icons.json) guarda as formas finais do Figma em coordenadas de 64 unidades. Para regerar a cena de ícones e a tabela de execução, rode `blender -b -t 3 --python-exit-code 1 -P art/icons.py` na pasta raft. Isso substitui a cena de ícones e `src/Icons.luau`. A interface usa camadas 2D nativas reaproveitadas, sem câmeras por espaço ou uploads de imagens.
+
+O braço direito R6 recebe poses procedurais por cima do Animator. A corda é um Beam somente do gancho. Os novos efeitos sonoros usam arquivos internos do cliente Roblox.
 
 ## Reconstrução
 
@@ -38,7 +47,11 @@ lua tests/ocean.lua
 lua tests/current.lua
 lua tests/spray.lua 30
 lua tests/harvest.lua
+lua tests/harvest.lua profile
+lua tests/pack.lua
 ```
+
+Os testes de interface usam eventos e medidas simulados. Verifique fontes, recortes de tela, toque e desempenho em um cliente Roblox.
 
 ## Mar e movimento
 
@@ -55,7 +68,7 @@ O casco responde a quatro pontos da água com uma pequena defasagem. O piso de c
 - Entre num servidor novo e confira o mar com gráficos baixos e altos. A prévia do Studio é substituída pelo Terrain ao iniciar.
 - Com a câmera baixa e depois vista de cima, observe o arco das gotas brancas e azuis junto aos barris dos dois lados. Afaste a câmera e confira se os grupos continuam visíveis sem formar linhas contínuas. Mergulhe e confira se a cor de superfície e os respingos somem, se o mar está livre de terreno sólido e se os efeitos voltam ao emergir.
 - Aguarde um minuto. As gaivotas devem cruzar o céu e sumir por um tempo. Confira o horizonte dando uma volta completa com a câmera.
-- Confira se os materiais passam pelos dois lados sem atravessar o convés. Tente alcançar uma fileira de três objetos. Puxe um barril e confira o total recebido.
+- Confira se os materiais passam pelos dois lados sem atravessar o convés. Teste um lançamento curto e outro longo, inclusive quando dois objetos passarem próximos. Puxe um barril e confira o total recebido.
 - Teste com dois jogadores tentando pegar o mesmo item. Verifique o cancelamento no ar, o recolhimento vazio, a saída de um jogador durante a captura e a recuperação de uma carga que não coube na mochila.
 - Em PC e celular, confira o braço R6, a corda, os sons, os atalhos, a área de toque perto do salto e o tempo de quadro com o inventário aberto e fechado.
 - Pule da lateral, solte os controles por três segundos e observe a jangada se afastar. Nade de volta e pule na borda. Confira se o personagem fica parado no convés ao soltar os controles.

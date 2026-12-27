@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.2.0.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.2.1.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -282,7 +282,7 @@ server=item(root,'ServerScriptService')
 script(server,'Ocean','Script','Ocean.server.luau')
 script(server,'Harvest','Script','Harvest.server.luau')
 rep=item(root,'ReplicatedStorage')
-for module in ['Motion','Scavenge','Forms','Kit','PackView','HaulView']:
+for module in ['Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons']:
     script(rep,module,'ModuleScript',module+'.luau')
 if __name__ == '__main__':
     file = Path(sys.argv[1]) if len(sys.argv)>1 else DEFAULT

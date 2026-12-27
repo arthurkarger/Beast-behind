@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '4WeeksOnARaft_0.2.0.rbxlx'
+      - '4WeeksOnARaft_0.2.1.rbxlx'
       - '.github/workflows/publish.yml'
   workflow_dispatch:
 
@@ -28,16 +28,16 @@ jobs:
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
-          root = ET.parse('4WeeksOnARaft_0.2.0.rbxlx').getroot()
+          root = ET.parse('4WeeksOnARaft_0.2.1.rbxlx').getroot()
           assert root.tag == 'roblox' and root.get('version') == '4'
           scripts = {p.findtext('Properties/string[@name="Name"]') for p in root.iter('Item') if p.get('class','').endswith('Script')}
-          assert scripts == {'Sailing', 'Ambience', 'Motion', 'Ocean', 'SeaLife', 'Current', 'Harvest', 'Salvage', 'Scavenge', 'Forms', 'Kit', 'PackView', 'HaulView'}, scripts
+          assert scripts == {'Sailing', 'Ambience', 'Motion', 'Ocean', 'SeaLife', 'Current', 'Harvest', 'Salvage', 'Scavenge', 'Forms', 'Kit', 'PackView', 'HaulView', 'Icons'}, scripts
           PY
       - name: Save compiled place
         uses: actions/upload-artifact@v4
         with:
           name: Raft-${{ github.sha }}
-          path: 4WeeksOnARaft_0.2.0.rbxlx
+          path: 4WeeksOnARaft_0.2.1.rbxlx
           if-no-files-found: error
           retention-days: 30
       - name: Publish new version via Roblox Open Cloud
@@ -55,7 +55,7 @@ jobs:
             --request POST \
             --header "x-api-key: $ROBLOX_API_KEY" \
             --header "Content-Type: application/xml" \
-            --data-binary @4WeeksOnARaft_0.2.0.rbxlx \
+            --data-binary @4WeeksOnARaft_0.2.1.rbxlx \
             'https://apis.roblox.com/universes/v1/10795128460/places/114663547468277/versions?versionType=Published')"
           if [[ "$status" != 2* ]]; then
             echo "::error::Roblox rejected the publish (HTTP $status)"

@@ -1,4 +1,4 @@
--- One Blender export drives world props, equipment and inventory renders.
+-- Blender models for world props and equipment. Icons use their own 2D layers.
 local forms=require(script.Parent:WaitForChild("Forms"))
 local Kit={}
 local cf,v=CFrame.new,Vector3.new
@@ -38,28 +38,5 @@ function Kit.recycle(model)
     if #spares[name]>=4 then model:Destroy() return end
     model.Parent=nil
     table.insert(spares[name],model)
-end
-function Kit.icon(frame,key)
-    local model
-    if key=="Hook" then
-        model=copy("Grip")
-        local hook=copy("Hook")
-        hook:PivotTo(cf(0,.62,0))
-        hook.Parent=model
-        model:PivotTo(CFrame.Angles(0,0,math.rad(-33)))
-    else
-        model=copy(key.."1")
-        model:PivotTo(CFrame.Angles(0,math.rad(30),0))
-    end
-    local box,size=model:GetBoundingBox()
-    local cam=Instance.new("Camera")
-    cam.FieldOfView=34
-    local direction=key=="Hook" and v(.22,.24,1) or v(.15,1.12,1)
-    cam.CFrame=CFrame.lookAt(box.Position+direction.Unit*(size.Magnitude*1.64),box.Position)
-    cam.Parent=frame
-    frame.Ambient=Color3.fromRGB(196,207,225)
-    frame.LightDirection=v(-1,-2,-1)
-    frame.CurrentCamera=cam
-    model.Parent=frame
 end
 return Kit
