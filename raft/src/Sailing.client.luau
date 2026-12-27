@@ -27,7 +27,6 @@ local rgb,v = Color3.fromRGB,Vector3.new
 local point,sequence = NumberSequenceKeypoint.new,NumberSequence.new
 local rng = Random.new()
 local function random(a,b) return rng:NextNumber(a,b) end
-local mist = "rbxasset://textures/particles/smoke_main.dds"
 local specks = "rbxasset://textures/particles/fire_sparks_main.dds"
 local origin = Instance.new("Part")
 origin.Name = "SprayOrigin"
@@ -65,45 +64,6 @@ local function emitter(a,name,texture,first,last,life)
     return e
 end
 
--- Asymmetric, overlapping color washes. The blue between them is
--- native water. Vary both the tint and the envelope in each area.
-local colors = {
-    {rgb(15,218,208),rgb(14,193,220)}, -- turquoise
-    {rgb(10,70,163),rgb(10,89,190)},  -- deeper blue
-    {rgb(52,236,215),rgb(22,209,213)}, -- sunlit aqua
-}
-local washes = {}
-local function wash(x,z,width,tone,alpha)
-    local a = anchor("Water tint")
-    local life = random(5.3,7.4)
-    local palette = colors[tone]
-    local e = emitter(a,"Current",mist,palette[1],palette[2],life)
-    e.Size = sequence({point(0,width*0.83),point(0.62,width),point(1,width*1.08)})
-    e.Transparency = sequence({
-        point(0,1),point(0.23,1-alpha*0.53),point(0.5,1-alpha),
-        point(0.73,1-alpha*0.51),point(1,1),
-    })
-    e.RotSpeed = NumberRange.new(-3,3)
-    washes[#washes+1]={x=x,z=z,a=a,e=e,interval=life/2,
-        nextTime=random(0,0.74),phase=random(0,6.28)}
-end
-wash(-28,-18,39,1,0.54)
-wash(-10,-13,32,3,0.54)
-wash( 12,-21,38,2,0.48)
-wash( 26,-12,34,2,0.41)
-wash(-22,  3,30,2,0.41)
-wash( 13, -2,29,1,0.56)
-wash( 25,  9,37,1,0.48)
-wash(-10, 17,40,1,0.52)
-wash(  7, 14,29,3,0.49)
-wash(-41, 26,42,2,0.49)
-wash( 14, 39,44,2,0.51)
-wash(-34,-53,47,2,0.42)
-wash(  6,-49,39,1,0.40)
-wash( 46,-29,46,1,0.39)
-wash( 50, 17,48,2,0.44)
-wash(-55, -3,48,1,0.38)
-
 -- Brief, broken highlights on crests. No bands sliding across the sea.
 local flash = anchor("Crest")
 local shine = emitter(flash,"Sun flecks",specks,rgb(243,255,252),rgb(117,239,255),0.63)
@@ -112,20 +72,8 @@ shine.Rotation = NumberRange.new(-18,18)
 shine.Squash = sequence(-0.56)
 shine.Size = sequence({point(0,1.2),point(0.38,2.3,0.54),point(1,1.35)})
 shine.Transparency = sequence({point(0,1),point(0.26,0.25),point(0.55,0.42),point(1,1)})
-local nextShine,nextWash = 0,0
+local nextShine = 0
 local function surfaceEffects(t)
-    if t>=nextWash then
-        nextWash=t+1/15
-        for _,w in ipairs(washes) do
-            local x = w.x+3.5*math.sin(0.34*t+w.phase)
-            local z = w.z+4.6*math.sin(0.25*t-w.phase)
-            w.a.Position=v(x,0.085,z)
-            if t>=w.nextTime then
-                w.e:Emit(1)
-                w.nextTime=t+w.interval
-            end
-        end
-    end
     if t<nextShine then return end
     nextShine=t+random(0.07,0.16)
     for _=1,6 do
@@ -244,7 +192,6 @@ local function updateEffects(t,eye)
         return
     end
     if submerged then
-        for _,w in ipairs(washes) do w.nextTime=t+random(0,0.65) end
         sides[1].nextTime,sides[2].nextTime=t,t+0.14
     end
     submerged=false

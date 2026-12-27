@@ -97,7 +97,7 @@ local before
 for i=1,60*fps do
  second=i/fps
  under=second>=15 and second<19 or second>=32 and second<34
- if second==32 then before=totals.Current end
+ if second==32 then before=totals["Sun flecks"] or 0 end
  workspace.CurrentCamera.CFrame=tr(sin(second)*28,under and -4 or 6,cos(second)*27)*rot(0,second,0)
  step(1/fps)
  local visible=0
@@ -131,6 +131,6 @@ for i=1,60*fps do
  maxLive=math.max(#live,maxLive)
  assert(#objs==count and (not under or #live==0))
 end
-assert(clearCount==34 and totals.Current>before and maxLive<55)
+assert(clearCount==2 and totals.Current==nil and totals["Sun flecks"]>before and maxLive<55)
 assert(arcs>900 and shrink>arcs and highest>1.6)
 print(("%d Hz: %d arcs, peak %.2f studs, %d/30 drops visible at peak. No growth in instance count. Two dives OK."):format(fps,arcs,highest,maxVisible))
