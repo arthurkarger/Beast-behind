@@ -2,7 +2,7 @@ local UIS=game:GetService("UserInputService")
 local GuiService=game:GetService("GuiService")
 local M=require(game.ReplicatedStorage.Movement.Motion)
 local View={}
-local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
+local rot=CFrame.Angles
 local cast=RaycastParams.new()
 cast.FilterType=Enum.RaycastFilterType.Include
 cast.FilterDescendantsInstances={workspace:WaitForChild("Oficina")}
@@ -15,7 +15,7 @@ function View.new(char)
     end
     for _,obj in char:GetDescendants() do track(obj) end
     return {char=char,yaw=0,pitch=-0.15,back=0,radius=8.6,height=1.6,fov=70,
-        look=V.zero,parts=parts,added=char.DescendantAdded:Connect(track)}
+        look=Vector3.zero,parts=parts,added=char.DescendantAdded:Connect(track)}
 end
 function View.remove(v)
     v.added:Disconnect()
@@ -47,9 +47,9 @@ function View.render(v,input,root,actor,dt)
     v.height+=(height-v.height)*M.alpha(17,dt)
     v.fov+=((hunter and 76 or 70)+run*4-v.fov)*M.alpha(8,dt)
     local orientation=rot(0,v.yaw+v.back,0)*rot(v.pitch,0,0)
-    local offset=V(0,v.height+bob*(hunter and 0.047 or 0.026)-land*0.14,0)
+    local offset=Vector3.new(0,v.height+bob*(hunter and 0.047 or 0.026)-land*0.14,0)
     local base=root.Position
-    local headHit=workspace:Spherecast(base,0.21,offset.Magnitude>0.001 and offset or V.yAxis*0.001,cast)
+    local headHit=workspace:Spherecast(base,0.21,offset.Magnitude>0.001 and offset or Vector3.yAxis*0.001,cast)
     local focus=base+(headHit and offset.Unit*math.max(0,headHit.Distance-0.05) or offset)
     local wanted=hunter and 0 or 8.6
     v.radius+=(wanted-v.radius)*M.alpha(hunter and 23 or 11,dt)
@@ -65,10 +65,10 @@ function View.render(v,input,root,actor,dt)
         else v.parts[part]=nil end
     end
     local eye=focus-orientation.LookVector*v.radius
-    camera.CFrame=CF(eye)*orientation
-    camera.Focus=CF(eye+orientation.LookVector*math.max(v.radius,5))
+    camera.CFrame=CFrame.new(eye)*orientation
+    camera.Focus=CFrame.new(eye+orientation.LookVector*math.max(v.radius,5))
     camera.FieldOfView=v.fov
     local rel=root.CFrame:VectorToObjectSpace(orientation.LookVector)
-    v.look=V(math.clamp(math.atan2(-rel.X,-rel.Z)/1.65,-1,1),v.pitch/1.15,0)
+    v.look=Vector3.new(math.clamp(math.atan2(-rel.X,-rel.Z)/1.65,-1,1),v.pitch/1.15,0)
 end
 return View

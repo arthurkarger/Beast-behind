@@ -51,6 +51,7 @@ function Controls.new(send)
     local sprint=button("CORRER",-16,-27,93)
     local crouch=button("AGACHAR",-118,-27,100)
     local vault=button("TRANSPOR",-16,-86,93)
+    vault.Visible=false
     local rear=button("OLHAR",-118,-86,100)
     local function run(value)
         if input.sprint==value then return end

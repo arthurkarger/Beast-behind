@@ -1,4 +1,4 @@
-# BEAST BEHIND 0.1.0 — Advanced Movement
+# BEAST BEHIND 0.1.1 — Advanced Movement
 
 Treino multiplayer privado. Entre em um servidor novo e use a placa **NORMAL** no canto superior direito para alternar entre os dois perfis, sem trocar de avatar. Na primeira pessoa do PC, segure Alt esquerdo para liberar o cursor ou pressione T para alternar. Cada pessoa escolhe seu próprio modo.
 

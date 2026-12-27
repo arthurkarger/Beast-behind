@@ -1,13 +1,13 @@
 -- The R6 shoulders/hips use mirrored joint frames. Compose offsets in the
 -- parent part's axes before expressing them in each Motor6D's own frame.
 local M=require(game.ReplicatedStorage.Movement.Motion)
-local Foley=require(script.Parent.Foley)
+local Foley=require(script.Parent:WaitForChild("Foley"))
 local Poses={}
-local V,CF,rot=Vector3.new,CFrame.new,CFrame.Angles
+local rot=CFrame.Angles
 local sin,cos,rad,clamp=math.sin,math.cos,math.rad,math.clamp
 local names={"RootJoint","Neck","Right Shoulder","Left Shoulder","Right Hip","Left Hip"}
 local function pose(x,y,z,dx,dy,dz)
-    return CF(dx or 0,dy or 0,dz or 0)*rot(rad(x),rad(y),rad(z))
+    return CFrame.new(dx or 0,dy or 0,dz or 0)*rot(rad(x),rad(y),rad(z))
 end
 
 function Poses.bind(char)
@@ -20,7 +20,7 @@ function Poses.bind(char)
         local motor=(i==1 and root or torso):FindFirstChild(name)
         if not motor or not motor:IsA("Motor6D") then return end
         local basis=motor.C0.Rotation
-        joints[i]={motor=motor,basis=basis,inverse=basis:Inverse(),value=CF.identity}
+        joints[i]={motor=motor,basis=basis,inverse=basis:Inverse(),value=CFrame.identity}
     end
     local animate=char:FindFirstChild("Animate")
     if animate and animate:IsA("LocalScript") then animate.Enabled=false end
@@ -30,7 +30,7 @@ function Poses.bind(char)
     end
     return {root=root,char=char,hum=hum,joints=joints,phase=0,clock=0,speed=0,run=0,
         turn=0,drive=0,forward=root.CFrame.LookVector,audio=Foley.new(root),breath=0,
-        impact=0,look=V.zero,bob=0,elapsed=0,landed=char:GetAttribute("Landed")}
+        impact=0,look=Vector3.zero,bob=0,elapsed=0,landed=char:GetAttribute("Landed")}
 end
 
 local function apply(a,index,target,weight)
@@ -92,7 +92,7 @@ function Poses.step(a,dt,localLook,predicted)
     a.forward=forward
     a.turn+=(turn-a.turn)*M.alpha(9,dt)
     a.drive+=(clamp((a.speed-last)/math.max(dt,0.001)/43,-1,1)-a.drive)*M.alpha(11,dt)
-    a.look=a.look:Lerp(localLook or char:GetAttribute("Look") or V.zero,M.alpha(9,dt))
+    a.look=a.look:Lerp(localLook or char:GetAttribute("Look") or Vector3.zero,M.alpha(9,dt))
     a.clock+=dt
     local moving=clamp(a.speed/3,0,1)
     local blend=clamp((a.speed-p.walk+0.5)/(p.run-p.walk),0,1)

@@ -3,27 +3,27 @@ local Run=game:GetService("RunService")
 local RS=game:GetService("ReplicatedStorage")
 local me=Players.LocalPlayer
 local M=require(RS:WaitForChild("Movement"):WaitForChild("Motion"))
-local Space=require(RS.Movement.Space)
 local event=RS:WaitForChild("MovementIntent")
-local Controls=require(script.Parent.Controls)
-local Poses=require(script.Parent.Poses)
-local View=require(script.Parent.View)
-local V=Vector3.new
+local Controls=require(script.Parent:WaitForChild("Controls"))
 local actors,connections={},{}
 local current,view,hum,root
-local velocity=V.zero
+local velocity=Vector3.zero
 local clientState="Idle"
 local function send(op,arg,pitch)
     if current and current.Parent and hum.Health>0 then event:FireServer(current,op,arg,pitch) end
 end
+-- Mount touch controls independently of map streaming and animation setup.
 local input=Controls.new(send)
+local Space=require(RS.Movement:WaitForChild("Space"))
+local View=require(script.Parent:WaitForChild("View"))
+local Poses=require(script.Parent:WaitForChild("Poses"))
 
 local function unbind(char)
     actors[char]=nil
     if current~=char then return end
     View.remove(view)
     current,view,hum,root=nil,nil,nil,nil
-    velocity=V.zero
+    velocity=Vector3.zero
     input:reset()
 end
 
@@ -82,7 +82,7 @@ Run.PreSimulation:Connect(function(dt)
 end)
 
 local nextUI,nextLook=0,0
-local sent=V.zero
+local sent=Vector3.zero
 Run:BindToRenderStep("BeastMovement",Enum.RenderPriority.Camera.Value+2,function(dt)
     if not current or not root.Parent or hum.Health<=0 then return end
     dt=math.min(dt,0.1)
@@ -99,8 +99,8 @@ Run:BindToRenderStep("BeastMovement",Enum.RenderPriority.Camera.Value+2,function
     hum.Jump=false
     hum.AutoRotate=false
     if action=="Vaulting" or root.Anchored then
-        velocity=V.zero
-        hum:Move(V.zero)
+        velocity=Vector3.zero
+        hum:Move(Vector3.zero)
     elseif action=="Sliding" then
         local dir=current:GetAttribute("SlideDir") or root.CFrame.LookVector
         local progress=(time-(current:GetAttribute("Started") or time))/M.SlideTime
@@ -121,7 +121,7 @@ Run:BindToRenderStep("BeastMovement",Enum.RenderPriority.Camera.Value+2,function
         local rate=change:Dot(velocity)<0 and profile.brake or profile.accel
         velocity+=change.Magnitude>rate*dt and change.Unit*rate*dt or change
         hum.WalkSpeed=velocity.Magnitude
-        hum:Move(velocity.Magnitude>0.01 and velocity.Unit or V.zero,false)
+        hum:Move(velocity.Magnitude>0.01 and velocity.Unit or Vector3.zero,false)
         if hunter or dir.Magnitude>0.06 then
             local facing=hunter and forward.LookVector or dir.Unit
             local cf=root.CFrame

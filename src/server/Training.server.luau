@@ -7,7 +7,6 @@ local Motion=require(RS.Movement.Motion)
 local buildYard=require(script.Parent.Yard)
 buildYard()
 local Space=require(RS.Movement.Space)
-local V=Vector3.new
 local sessions={}
 local profiles={}
 local function now() return workspace:GetServerTimeNow() end
@@ -57,7 +56,7 @@ local function validate(s,limit,dt)
     local distance=Space.flat(delta).Magnitude
     if distance>s.allowance or delta.Y>2.6 or Space.crossedWall(last,root.Position,s.low) then
         root.CFrame=s.safe
-        root.AssemblyLinearVelocity=V.zero
+        root.AssemblyLinearVelocity=Vector3.zero
         return false
     end
     s.allowance-=distance
@@ -69,12 +68,12 @@ local function finish(s)
     if s.action=="Vaulting" then
         s.root.Anchored=false
         s.hum.AutoRotate=true
-        s.root.AssemblyLinearVelocity=V.zero
+        s.root.AssemblyLinearVelocity=Vector3.zero
     elseif s.action=="Sliding" then
         posture(s,not Space.canStand(s.root.Position))
         s.hum.AutoRotate=true
-        s.root.AssemblyLinearVelocity=V.zero
-        s.hum:Move(V.zero)
+        s.root.AssemblyLinearVelocity=Vector3.zero
+        s.hum:Move(Vector3.zero)
     end
     s.action=nil
     s.char:SetAttribute("Action",nil)
@@ -126,7 +125,7 @@ event.OnServerEvent:Connect(function(player,char,op,arg,pitch)
     if op=="Look" then
         if typeof(arg)=="number" and typeof(pitch)=="number" and math.abs(arg)<=1 and math.abs(pitch)<=1 and now()>=s.nextLook then
             s.nextLook=now()+0.115
-            char:SetAttribute("Look",V(arg,pitch,0))
+            char:SetAttribute("Look",Vector3.new(arg,pitch,0))
         end
     elseif op=="Sprint" and typeof(arg)=="boolean" then
         s.sprint=arg
@@ -155,8 +154,8 @@ local function step(s,dt)
         if s.action=="Vaulting" then
             local u,h=Motion.vaultCurve(t)
             local pos=s.start:Lerp(s.dest,u)
-            pos=pos+V(0,(s.high-pos.Y)*h,0)
-            if Space.blocked(pos,V(2,5.55,2),s.bar) then
+            pos=pos+Vector3.new(0,(s.high-pos.Y)*h,0)
+            if Space.blocked(pos,Vector3.new(2,5.55,2),s.bar) then
                 root.CFrame=CFrame.lookAt(s.start,s.start+s.dir)
                 finish(s)
                 return
@@ -233,7 +232,7 @@ local function spawnR6(player)
     -- tagged overhead beams even when the tall R6 parts ignore those beams.
     local clearance=Instance.new("Part")
     clearance.Name="Clearance"
-    clearance.Size=V(1.85,2.65,1.85)
+    clearance.Size=Vector3.new(1.85,2.65,1.85)
     clearance.Transparency=1
     clearance.Massless=true
     clearance.CanTouch=false

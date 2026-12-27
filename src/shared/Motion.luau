@@ -1,5 +1,5 @@
 local Motion = {
-    Version = "0.1.0",
+    Version = "0.1.1",
     Normal = {walk=8, run=16, crouch=4.5, accel=48, brake=60, slow=1.2, fast=0.65, stride=8.1},
     Hunter = {walk=10, run=18.4, accel=34, brake=47, slow=1.8, fast=1.8, stride=9.8},
     SlideTime = 0.82, SlideCooldown = 2.1, MinSlide = 11,
