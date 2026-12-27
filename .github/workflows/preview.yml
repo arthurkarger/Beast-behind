@@ -1,0 +1,41 @@
+name: Check preview (no deployment)
+on:
+  push:
+    branches: ['feature/0.2.0-hacking-animation']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Luau syntax and movement rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/luau"
+          mkdir -p "$bin"
+          curl -fsSL --retry 2 https://github.com/luau-lang/luau/releases/download/0.744/luau-ubuntu.zip -o "$bin/cli.zip"
+          unzip -qo "$bin/cli.zip" -d "$bin"
+          chmod +x "$bin/luau" "$bin/luau-compile"
+          find src tests -name '*.luau' -print0 | xargs -0 -n1 "$bin/luau-compile" --binary > /dev/null
+          "$bin/luau" tests/motion.luau
+          bash tests/mobile.sh > "$bin/mobile.luau"
+          "$bin/luau" "$bin/mobile.luau"
+      - name: Install pinned Rojo
+        uses: paradoxum-games/setup-rokit@v3
+      - name: Build Roblox place
+        run: |
+          rojo --version
+          rojo build default.project.json --output BeastBehind.rbxl
+          test -s BeastBehind.rbxl
+      - name: Save compiled place
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeastBehind-${{ github.sha }}
+          path: BeastBehind.rbxl
+          if-no-files-found: error
+          retention-days: 30
