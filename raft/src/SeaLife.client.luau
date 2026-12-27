@@ -4,6 +4,8 @@ local RunService = game:GetService("RunService")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
 local cf,rot,v,rgb = CFrame.new,CFrame.Angles,Vector3.new,Color3.fromRGB
 local sin = math.sin
+local center = workspace:WaitForChild("Raft"):WaitForChild("Deck").Position
+local start = Motion.start(workspace.Terrain)
 local art = Instance.new("Folder")
 art.Name = "SeaLife"
 local parts,frames = {},{}
@@ -23,10 +25,17 @@ local function piece(name, size, tint)
 end
 
 local ivory, silver, ink = rgb(255,249,225),rgb(176,196,212),rgb(54,69,89)
+local function fade(first,last,alpha)
+    local tr = math.floor((1-math.clamp(alpha,0,1))*48+0.5)/48
+    for id=first,last do
+        if parts[id].Transparency~=tr then parts[id].Transparency=tr end
+    end
+end
+
 local birds = {}
-local function gull(phase,radius,altitude,seed)
+for i=1,3 do
     local bird = {
-        phase=phase,radius=radius,altitude=altitude,seed=seed,
+        first=#parts+1,
         body=piece("Gull",v(0.43,0.39,1.19),ivory),
         head=piece("Head",v(0.39,0.4,0.44),ivory),
         bill=piece("Bill",v(0.22,0.15,0.35),rgb(252,166,51)),
@@ -40,20 +49,15 @@ local function gull(phase,radius,altitude,seed)
             tip=piece("Wingtips",v(0.45,0.12,0.32),ink),
         }
     end
-    birds[#birds+1]=bird
+    bird.last=#parts
+    birds[i]=bird
 end
 
--- A loose trio, a lower pair and a lone bird rather than a uniform ring.
-gull(0,53,16,0)
-gull(-0.14,58,17.7,0.95)
-gull(-0.30,51,14.4,2.5)
-gull(2.01,47,10.8,3.8)
-gull(2.24,54,12.7,5.3)
-gull(4.14,60,18.5,1.4)
-
-local function fly(t,b)
-    local x,y,z,yaw,bank,lift,tip = Motion.gull(t,b.phase,b.radius,b.altitude,b.seed)
-    local base = cf(x,y,z)*rot(0,yaw,0)*rot(0.065*sin(0.48*t+b.seed+1.57),0,bank)
+local function fly(t,i,b,eye)
+    local x,y,z,yaw,pitch,bank,lift,tip,alpha = Motion.gull(t,i)
+    local base = cf(center.X+x,y,center.Z+z)*rot(0,yaw,0)*rot(pitch,0,bank)
+    -- Avoid slicing distant wings through the painted sky when swimming.
+    fade(b.first,b.last,alpha*math.clamp((146-(base.Position-eye).Magnitude)/22,0,1))
     frames[b.body] = base
     frames[b.head] = base*cf(0,0.16,-0.56)
     frames[b.bill] = base*cf(0,0.11,-0.9)
@@ -100,28 +104,74 @@ local function scrap(kind)
     end
     debris[#debris+1]=chunk
 end
-for _,kind in ipairs({"panel","short","fork","long","short","panel","long","fork","short"}) do
+for _,kind in ipairs({"panel","short","fork","long"}) do
     scrap(kind)
 end
 
-local function drift(t,i,chunk)
-    local x,y,z,yaw,alpha = Motion.flotsam(t,i,#debris)
-    local base = cf(x,y,z)*rot(0,yaw,0)*rot(0.1*sin(t*2+i),0,0.065*sin(t*2.5-i))
-    local tr = math.floor((1-alpha)*32+0.5)/32
-    for _,p in ipairs(chunk) do
-        frames[p.id]=base*p.offset
-        if parts[p.id].Transparency~=tr then parts[p.id].Transparency=tr end
+local function drift(t,clock,i,chunk)
+    local dx,dz,yaw,alpha = Motion.flotsam(clock,i)
+    local x,z = center.X+dx,center.Z+dz
+    local y,pitch,roll = Motion.float(t-0.055,x,z,1.1)
+    local base = cf(x,y+0.042,z)*rot(pitch,0,roll)*rot(0,yaw,0)
+    fade(chunk[1].id,chunk[#chunk].id,alpha)
+    for _,p in ipairs(chunk) do frames[p.id]=base*p.offset end
+end
+
+-- The school lives below the native surface. Its depth and the viewing
+-- angle determine how much of each silhouette is visible through the water.
+local school = {}
+for i,scale in ipairs({1.05,0.84,0.93,0.70}) do
+    local function fishPart(name,x,y,z,tint)
+        return piece(name,v(x,y,z)*scale,tint)
+    end
+    local back,fin = rgb(17,68,85),rgb(21,88,103)
+    local f = {
+        scale=scale,
+        body=fishPart("Fish",1.68,0.51,0.65,back),
+        tail=fishPart("Tail base",0.66,0.23,0.32,back),
+    }
+    local oval=Instance.new("SpecialMesh")
+    oval.MeshType=Enum.MeshType.Sphere
+    oval.Parent=parts[f.body]
+    for side=-1,1,2 do
+        f[side]={
+            blade=fishPart("Fin",0.5,0.08,0.19,fin),
+            fork=fishPart("Fork",0.57,0.12,0.22,back),
+        }
+    end
+    f.last=#parts
+    school[i]=f
+end
+
+local function swim(t,clock,i,f)
+    local dx,dz,yaw,depth,alpha = Motion.school(clock,i)
+    local x,z = center.X+dx,center.Z+dz
+    local y = Motion.surface(t,x,z)-depth
+    local scale=f.scale
+    local beat = sin(clock*7.4/scale+i)
+    local base = cf(x,y,z)*rot(0,yaw+0.065*beat,0)
+    local tail = base*cf(-0.58*scale,0,0)*rot(0,0.37*beat,0)
+    fade(f.body,f.last,alpha)
+    frames[f.body]=base
+    frames[f.tail]=tail*cf(-0.29*scale,0,0)
+    for side=-1,1,2 do
+        frames[f[side].blade]=base*cf(0.08*scale,0,side*0.37*scale)*rot(0,side*0.65,0)
+        frames[f[side].fork]=tail*cf(-0.56*scale,0,0)*rot(0,side*0.55,0)*cf(-0.22*scale,0,0)
     end
 end
 
 local elapsed = 0
 local function update(dt)
-    elapsed = elapsed+dt
+    elapsed=elapsed+dt
     if elapsed<1/30-0.0001 then return end
-    elapsed = math.max(0,elapsed-1/30)%(1/30)
-    local t = workspace:GetServerTimeNow()-1767225600
-    for _,b in ipairs(birds) do fly(t,b) end
-    for i,chunk in ipairs(debris) do drift(t,i,chunk) end
+    elapsed=math.max(0,elapsed-1/30)%(1/30)
+    local t = time()-start
+    local clock = workspace:GetServerTimeNow()-1767225600
+    local camera = workspace.CurrentCamera
+    local eye = camera and camera.CFrame.Position or center
+    for i,b in ipairs(birds) do fly(t,i,b,eye) end
+    for i,chunk in ipairs(debris) do drift(t,clock,i,chunk) end
+    for i,f in ipairs(school) do swim(t,clock,i,f) end
     workspace:BulkMoveTo(parts,frames,Enum.BulkMoveMode.FireCFrameChanged)
 end
 art.Parent = workspace

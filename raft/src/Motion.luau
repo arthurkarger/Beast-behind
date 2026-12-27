@@ -1,82 +1,121 @@
--- Pure functions, in studs / seconds. Travel is towards -Z.
-local Motion = {}
-local sin, pi = math.sin, math.pi
+-- Distances in studs. The bow points towards -Z.
+local Motion = {size=0.215, speed=8.6}
+local sin,cos,pi = math.sin,math.cos,math.pi
+local clamp = math.clamp
+local tau = 2*pi
 
-function Motion.heave(t)
-    local swell, cross = t * 1.34, t * 1.91 + 0.87
-    return 0.056 * sin(swell) + 0.019 * sin(cross),
-        0.0048 * sin(swell + 1.2), 0.0054 * sin(cross - 1.6)
+-- Roblox doesn't expose the rendered wave phase. Start the local wave
+-- speed and the sampler together, once for both client scripts.
+local startTime
+function Motion.start(terrain)
+    if not startTime then
+        terrain.WaterWaveSize = Motion.size
+        terrain.WaterWaveSpeed = Motion.speed
+        startTime = time()
+    end
+    return startTime
 end
 
--- Flow past the pontoons before the wake fans out astern. A quiet
--- interval at each end hides recycling, even with a low mobile frame rate.
-function Motion.wake(t, phase, side, lane)
-    local u = (phase + t / 4.2) % 1
-    local bow = math.min(1, 4*u)
-    local tail = math.max(0, (u-0.56)/0.44)
-    local curl = sin(2*t + phase*29 + side)
-    local x = 8.18 + 0.65*bow*(2-bow) + (0.38 + 1.1*tail)*lane
-        + (0.16 + 0.55*tail)*curl + 3.4*tail^1.45
-    local opacity = math.min(1, u*10, (1-u)*4) * (1-0.93*tail)
-    local angle = 0.12*curl + 0.24*(1-bow) + 0.37*tail^0.45
-    return side*x, 0.086 + 0.020*curl, -9.4 + 28*u, side*angle, opacity
+-- Approximate native Terrain wave dimensions, based on observations in
+-- https://devforum.roblox.com/t/sampling-terrain-water-height-at-any-position/1239132
+-- Used only for visual buoyancy, never for collision or swimming.
+local frequency = tau/(85*math.sqrt(Motion.size))
+local amplitude = 1.94*Motion.size
+function Motion.surface(t,x,z)
+    local phase = frequency*(x+t*Motion.speed)
+    return amplitude*sin(frequency*z)*cos(phase)
 end
 
--- Short arcs of reflected sky travel with the same current as the foam.
-function Motion.crest(t, phase, lane, speed)
-    local life = (phase + t * speed / 144) % 1
-    local z = -72 + life*144
-    local x = lane + 1.45 * sin(2*pi*life + phase*28)
-    local swell = 0.5 + 0.5 * sin(2.15*t + phase*119 + lane)
-    local fade = math.min(1,life*9,(1-life)*9)
-    return x, 0.068 + 0.038*swell, z, fade*(0.28+0.72*swell), fade
+-- Sample the water across the footprint. Positive pitch raises the bow,
+-- positive roll raises starboard. Small objects respond faster than the raft.
+function Motion.float(t,x,z,span)
+    local left = Motion.surface(t,x-span,z)
+    local right = Motion.surface(t,x+span,z)
+    local bow = Motion.surface(t,x,z-span)
+    local stern = Motion.surface(t,x,z+span)
+    return (left+right+bow+stern)/4, math.atan((bow-stern)/(2*span)),
+        math.atan((right-left)/(2*span))
 end
 
--- The field drifts towards +Z. Keep distance between successive pieces
--- even when their side, lane and angle change behind the fade.
-function Motion.flotsam(t, index, count)
-    local progress = t/30 + (index-1)/count
-    local pass = math.floor(progress)
-    local u = progress-pass
-    local key = 2.41*index + 4.61*pass
-    local side = index%2==0 and 1 or -1
-    local lane = 14 + 22*(0.5+0.5*sin(key))^2
-    local x = side*(lane + 1.3*sin(t*0.28+key))
-    local z = 200*u - 100 + 4*sin(key*3)
-    local bob = 0.075 + 0.09*sin(2.5*t+key) + 0.033*sin(4.1*t-key)
-    local alpha = math.clamp((94-math.abs(z))/22,0,1)
-    return x,bob,z,key + 0.36*sin(t*0.38+key),alpha
+function Motion.heave(t,x,z)
+    local h,p,r = Motion.float(t-0.24,x,z,6.4)
+    -- Allow a small, slower cross swell and damp the response of the hull.
+    -- Keep the walkable plane stable, including when a player jumps.
+    local long = t*0.83 + 0.39*sin(0.37*t)
+    local weight = 0.335 + 0.03*sin(t*0.47)
+    return 0.48*h + 0.029*sin(long),
+        weight*p + 0.0021*sin(long+0.7),
+        weight*r + 0.0025*cos(0.71*t)
 end
 
--- Fly tangent to an elliptical orbit. The outer wing lags the inner
--- wing during short bursts of flapping followed by longer glides.
-function Motion.gull(t, phase, radius, altitude, seed)
-    local a = 0.153*t + phase + 0.075*sin(t*0.41+seed)
-    local x,z = radius*sin(a), -0.82*radius*math.cos(a)
-    local y = altitude + 1.65*sin(t*0.48+seed) + 0.69*sin(2*a)
-    local yaw = -math.atan2(0.82*sin(a),math.cos(a)) - pi/2
-    local bank = -0.24 + 0.19*sin(t*0.76+seed)
-    local burst = math.clamp(2.4*sin(t*1.34+seed)-0.63,0,1)
-    local beat = t*10.4+seed
-    local lift = 0.29 + 0.08*sin(a*4) + 0.56*burst*sin(beat)
-    local tip = -0.53 + 0.32*burst*sin(beat-1.23)
-    return x,y,z,yaw,bank,lift,tip
+-- Stateless pass variations. The same floating wood follows the same path
+-- for all players, independent of their frame rates.
+local function sample(pass, salt)
+    return (sin((pass%65521)*37.137 + salt*73.91)*13941.71)%1
+end
+local function smooth(u)
+    u = clamp(u,0,1)
+    return u*u*(3-2*u)
 end
 
--- Fish move across the current in loose groups. The darkening follows
--- a short ascent to the surface, then fades as the group dives.
-function Motion.school(t, group, lag, offset)
-    local pass = (t-lag)/18 + 0.5*(group-1)
-    local cycle = math.floor(pass)
-    local u = math.min(1,(pass-cycle)*2)
-    local side = (cycle+group)%2==0 and 1 or -1
-    local x = side*(u-0.5)*72
-    local band = group==1 and -18 or 15
-    local a = 2*pi*u + cycle*1.8 + group
-    local z = band + 3.5*sin(2.31*cycle+group) + 13*(u-0.5) + 2.2*sin(a) + offset
-    local yaw = -math.atan2(13 + 4.4*pi*math.cos(a),side*72)
-    local strength = math.min(1,u*4,(1-u)*4)*(0.78+0.22*sin(2*a))
-    return x,z,yaw,strength
+local offsets = {0, 10.6, 22.9, 36.2}
+function Motion.flotsam(t,index)
+    local clock = t+offsets[index]
+    local key = math.floor(clock/48)*4+index
+    local age = clock%48 - 24 + 4.36*(sample(key,1)-0.5)
+    local u = clamp(0.5+age/(28+9*sample(key,2)),0,1)
+    local sign = sample(key,3)<0.5 and -1 or 1
+    local phase = tau*sample(key,4)
+    local z = (u-0.5)*158 + 0.98*sin(phase+u*9)
+    local lane = 13 + 18*sample(key,5) + 6*(u-0.5)*(2*sample(key,6)-1)
+    local swing = 2.7*sin(phase+u*5.4) + 0.68*sin(phase+u*14)
+    -- Current splits around the bow. Avoid the corners even at full yaw.
+    local x = sign*(math.max(11.9,lane+swing) + 1.45*math.exp(-(z*z)/250))
+    local yaw = phase + u*(sample(key,7)-0.5)*5.6 + 0.26*sin(phase+u*12)
+    return x,z,yaw,smooth(u*6)*smooth((1-u)*6)
 end
 
+-- A short flight across the view, then a quiet interval. Bank and pitch
+-- follow the path, with the primaries trailing the shoulder on the upstroke.
+function Motion.gull(t,i)
+    local pass = math.floor(t/47)
+    local delay = 1.4+sample(pass,1)*6 + (i-1)*0.76
+    local age = t%47-delay
+    local u = clamp(age/(18+sample(pass,2)*7),0,1)
+    local count = pass==0 and 2 or 1+math.floor(sample(pass,3)*3)
+    local alpha = i<=count and smooth(u*6)*smooth((1-u)*6) or 0
+    local dir = sample(pass,4)<0.5 and 1 or -1
+    local sweep = pass==0 and 0 or tau*sample(pass,5)
+    local a = pi*u
+    local s = i*1.74 + pass
+    local x = dir*(u-0.5)*192
+    local z = -81 + 37*sin(a) + 6*sin(2*a+s*0.16) + (i-2)*5.7
+    local y = 14 + 2.1*(i-2) + 4*cos(2*a+0.7) + 1.25*sin(4*a+s)
+    local dz = pi*(37*cos(a)+12*cos(2*a+s*0.16))
+    local dy = pi*(-8*sin(2*a+0.7)+5*cos(4*a+s))
+    local yaw = math.atan2(-dir*192,-dz)+sweep
+    local pitch = math.atan(dy/math.sqrt(192^2+dz^2))
+    local bank = dir*(0.28*sin(a)+0.14*sin(a*5+s))
+    local beat = age*11.3+s+0.52*sin(3*age)
+    local effort = smooth((sin(age*1.23+s)+0.35*sin(age*2.05)-0.32)*1.7)
+    local lift = 0.22+0.09*cos(3*a+s)+effort*0.62*sin(beat)
+    local tip = -0.4+0.31*effort*sin(beat-1.16)
+    return x*cos(sweep)+z*sin(sweep),y,z*cos(sweep)-x*sin(sweep),
+        yaw,pitch,bank,lift,tip,alpha
+end
+
+-- A group briefly comes close enough to show through the surface.
+function Motion.school(t,i)
+    local pass = math.floor(t/26)
+    local age = t%26 - 2.2 - (i-1)*0.49 - 3*sample(pass,8)
+    local u = clamp(age/(9+3*sample(pass,9)),0,1)
+    local side = sample(pass,10)<0.5 and -1 or 1
+    local a = tau*u + pass*1.8
+    local x = side*(u-0.5)*64
+    local z = (pass%3==2 and 17 or -16) + 11*(u-0.5) + 2.6*sin(a) + (i-2)*2.08
+    local yaw = -math.atan2(11+2.6*tau*cos(a),side*64)
+    local near = smooth(u*3.5)*smooth((1-u)*3.5)
+    local depth = 0.79+0.22*sin(a*2+i) + (1-near)*4
+    return x,z,yaw,depth,near
+end
 return Motion

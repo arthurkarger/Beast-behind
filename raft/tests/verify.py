@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.3.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.4.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -78,3 +78,12 @@ for i in range(8):
     assert value(obj.find('Item'),'Face')=='5'
     assert list(map(float,seq[-4:-1]))==haze
 print('OK: painted sky inside FogStart, horizon behind FogEnd, cloudless, round sun, studs')
+xz = vec(deck,'CFrame')[:3:2]
+assert xz == vec(spawn,'CFrame')[:3:2] == vec(find('Waterline'),'CFrame')[:3:2]
+assert xz == vec(find('Camera'),'Focus')[:3:2] == [0,4.5]
+assert root.find(".//Item[@class='Beam']") is None
+assert all('Instance.new("Beam")' not in script for script in embedded)
+assert 'Instance.new("ParticleEmitter")' in value(find('Sailing'),'Source')
+assert find('Sun') in list(find('Sky panel 4').find("Item[@class='SurfaceGui']"))
+assert find("SeaLife").get('class')=='LocalScript'
+print("OK: spawn, deck, hull and camera aligned. Terrain and contact particles only.")

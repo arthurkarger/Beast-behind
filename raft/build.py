@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.3.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.4.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -92,8 +92,11 @@ flags(ws,StreamingEnabled=False)
 prop(ws,'Vector3','GlobalWind',(5,0,8))
 cam = item(ws,'Camera')
 # Open Studio looking across the starboard quarter.
-eye = (16.7,12.8,21.4)
-focus = (0,1,0)
+# Sample the swell off its stationary Z=0 line. Keep the spawn, hull,
+# invisible deck and Studio camera in the same relative positions.
+raft_z = 4.5
+eye = (16.7,12.8,21.4+raft_z)
+focus = (0,1,raft_z)
 dx,dy,dz = (x-y for x,y in zip(eye,focus))
 dist = math.hypot(dx,dy,dz)
 xz = math.hypot(dx,dz)
@@ -179,6 +182,10 @@ for sign in (-1,1):
         part(frame,'Rivet',(4.72*sign,0.355,8.295*end),(0.083,0.225,0.225),'E0A055',
              rot=yaw(90),cyl=True,shade=False)
 
+for transform in raft.iter('CoordinateFrame'):
+    z = transform.find('Z')
+    z.text = number(float(z.text)+raft_z)
+
 # A closed, unlit panoramic backdrop. Each panel has identical gradient
 # coordinates. The sun is painted on just one panel. No texture uploads.
 def rect(parent, name, color, x=0, y=0, w=1, h=1, layer=1, alpha=0):
@@ -207,9 +214,9 @@ def surface(p,face):
 skybox = item(ws,'Model','BlueHour')
 # Keep the painted sky inside FogStart, and the distant skirt past FogEnd.
 # Both meet at the same pale blue, even with the camera at maximum zoom.
-radius, height = 110, 94
+radius, height = 152, 130
 fog_start, fog_end, skirt = 235, 462, 502
-haze, blue = '9AD8EF', '337DDE'
+haze, blue = 'B2DEED', '347BD3'
 def span(r):
     return 2*r*math.tan(math.pi/8)+0.32
 
@@ -224,36 +231,36 @@ for n in range(8):
     fill=rect(ui,'Clear sky','FFFFFF')
     gradient=item(fill,'UIGradient','Sky tones')
     floats(gradient,Rotation=90)
-    colors=((0,blue),(0.12,blue),(0.48,'429FF0'),(0.78,'6AC6F7'),
-            (0.96,'96D7F2'),(1,haze))
+    colors=((0,blue),(0.12,blue),(0.48,'4899E7'),(0.78,'75C5F2'),
+            (0.96,'A5D9ED'),(1,haze))
     prop(gradient,'ColorSequence','Color',' '.join(
         number(t)+' '+' '.join(number(k/255) for k in bytes.fromhex(col))+' 0'
         for t,col in colors)+' ')
     if n==4:
         # One flat, warm disc. Equal dimensions in world space.
-        w,h=8.6/span(radius),8.6/height
-        sun=rect(ui,'Sun','FFF4C4',0.30-w/2,0.69-h/2,w,h,2)
+        w,h=10.9/span(radius),10.9/height
+        sun=rect(ui,'Sun','FFF4C4',0.5-w/2,0.45-h/2,w,h,2)
         corner=item(sun,'UICorner','Round')
         field=ET.SubElement(corner[0],'UDim',name='CornerRadius')
         ET.SubElement(field,'S').text='0.5'
         ET.SubElement(field,'O').text='0'
-cap=part(skybox,'Zenith',(0,height-0.25,0),(243,0.2,243),blue,shade=False)
+cap=part(skybox,'Zenith',(0,height-0.25,0),(334,0.2,334),blue,shade=False)
 rect(surface(cap,4),'Top',blue)
 prop(skybox,'Ref','PrimaryPart',cap)
 
 # An edit-mode surface so opening the place doesn't show a raft in the void.
 # The server swaps this whole model for real, swimmable water at startup.
 preview = item(ws,'Model','StudioSea')
-part(preview,'Preview',(0,-1,0),(1280,2,1280),'0E80A7',shade=False)
+part(preview,'Preview',(0,-1,0),(1280,2,1280),'107397',shade=False)
 light = item(root,'Lighting')
-prop(light,'string','TimeOfDay','15:00:00')
+prop(light,'string','TimeOfDay','16:05:00')
 prop(light,'token','LightingStyle',1)
 flags(light, GlobalShadows=True,PrioritizeLightingQuality=False)
-floats(light, Brightness=2.03, GeographicLatitude=24, ExposureCompensation=-0.09,
-       EnvironmentDiffuseScale=0.15, EnvironmentSpecularScale=0.025,
-       ShadowSoftness=0.26, FogStart=fog_start, FogEnd=fog_end)
-for key, color in [('Ambient','505E7A'),('OutdoorAmbient','8193AA'),
-                   ('ColorShift_Top','24140A'),('FogColor',haze)]:
+floats(light, Brightness=2.25, GeographicLatitude=18, ExposureCompensation=-0.055,
+       EnvironmentDiffuseScale=0.22, EnvironmentSpecularScale=0.08,
+       ShadowSoftness=0.36, FogStart=fog_start, FogEnd=fog_end)
+for key, color in [('Ambient','465574'),('OutdoorAmbient','788FA9'),
+                   ('ColorShift_Top','311909'),('FogColor',haze)]:
     prop(light,'Color3',key,color)
 sky = item(light,'Sky','Cloudless')
 flags(sky,CelestialBodiesShown=False)

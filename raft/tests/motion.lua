@@ -1,72 +1,73 @@
--- Run from the raft directory with a Lua 5.3+ interpreter.
-math.clamp = math.clamp or function(n,lo,hi) return math.min(math.max(n,lo),hi) end
+-- Run from raft with Lua 5.3+. Pure motion tests, independent of Studio.
+math.clamp = math.clamp or function(x,a,b) return math.min(b,math.max(a,x)) end
 math.atan2 = math.atan2 or math.atan
 local M = dofile("src/Motion.luau")
-local high, low, minRoll, maxRoll = 0,0,0,0
-for i=0,60*300 do
-    local t = 31073558.123 + i/60
-    local y,p,r = M.heave(t)
-    local edge = 8*(math.abs(p)+math.abs(r))
-    high, low = math.max(high, y+edge), math.min(low, y-edge)
-    minRoll,maxRoll=math.min(minRoll,r),math.max(maxRoll,r)
-    assert(math.abs(y)+edge < 0.16, "deck deviated too far")
-    local x,h,z,a,op = M.wake(t,0.33,-1,0.25)
-    local x2,h2,z2,a2,op2 = M.wake(t+1/60,0.33,-1,0.25)
-    assert(x < -8 and h >= 0 and math.abs(a)<0.5 and op>=0 and op<=1)
-    if z2 < z then
-        assert(op < 0.02 and op2 < 0.06, "wake popped into existence")
-    else
-        assert(math.abs((z2-z)*60-28/4.2)<0.0001)
-    end
-    local _,_,z3,b = M.crest(t,0.5,15,7)
-    local _,_,z4,c = M.crest(t+1/60,0.5,15,7)
-    assert(b>=0 and b<=1 and math.abs(z3)<=72)
-    if z4 < z3 then assert(b < 0.01 and c < 0.01) end
-end
-assert(minRoll<0 and maxRoll>0)
-print(("5 minutes / 60 Hz. Worst corner displacement %.3f to %.3f studs"):format(low,high))
-for _,side in ipairs({-1,1}) do
-    for _,lane in ipairs({-0.38,0.74}) do
-        for i=0,420 do
-            local x,h,z,yaw,k=M.wake(i/100,0,side,lane)
-            assert(k>=0 and k<=1 and h>0.065 and h<0.107)
-            if math.abs(z)<6.8 then assert(side*x>8.2) end
-            if z>15 then assert(side*x>9.25 and yaw*side>0) end
-            if i==0 or i==420 then assert(k==0) end
+local abs, sin, cos = math.abs,math.sin,math.cos
+local peak,lo,hi,closest = 0,0,0,math.huge
+local sky,clear,fish,silent,slow,fast = 0,0,0,0,math.huge,0
+local dt=1/30
+local last={}
+for frame=0,30*600 do
+    local t=frame*dt
+    local clock=31073558.123+t
+    local h,p,r=M.heave(t,0,4.5)
+    peak=math.max(peak,abs(h)+8.2*(abs(p)+abs(r)))
+    lo,hi=math.min(lo,h),math.max(hi,h)
+    assert(peak<0.27 and abs(p)<0.02 and abs(r)<0.02)
+    local flock=0
+    for i=1,3 do
+        local x,y,z,yaw,pitch,bank,_,_,alpha=M.gull(t,i)
+        assert(alpha>=0 and alpha<=1 and y>6)
+        local nx,_,nz,_,_,_,_,_,na=M.gull(t+dt,i)
+        assert(abs(na-alpha)<0.025,"bird popped in or out")
+        if alpha>0 then
+            assert(-(nx-x)*sin(yaw)-(nz-z)*cos(yaw)>0,"backward flight")
+            assert(abs(pitch)<0.27 and abs(bank)<0.44)
+            flock=flock+1
         end
     end
-end
-print("Wake clears both sides of the deck, opens astern and fades before wrapping")
-
-local seen={0,0}
-for i=0,30*180 do
-    local t=31073558.123 + i/30
-    for j=1,9 do
-        local x,y,z,_,alpha=M.flotsam(t,j,9)
-        local _,_,nextZ,_,nextAlpha=M.flotsam(t+1/30,j,9)
-        assert(math.abs(x)>12.6 and math.abs(y)<0.2)
-        assert(alpha>=0 and alpha<=1)
-        if nextZ<z then
-            assert(alpha==0 and nextAlpha==0, "visible flotsam wrap")
-        else
-            assert(math.abs(nextZ-z-200/900)<1e-5)
+    if flock>0 then sky=sky+1 else clear=clear+1 end
+    local visible=0
+    for i=1,4 do
+        local dx,dz,yaw,k=M.flotsam(clock,i)
+        assert(abs(dx)>11.8 and k>=0 and k<=1)
+        local a,b,c=M.float(t-0.055,dx,dz+4.5,1.1)
+        assert(abs(a-M.surface(t,dx,dz+4.5))<0.05)
+        assert(abs(b)<0.07 and abs(c)<0.07)
+        local prev=last[i]
+        if prev then
+            assert(abs(k-prev.k)<0.015,"debris popped")
+            if k>0 and prev.k>0 then
+                local speed=(dz-prev.z)/dt
+                assert(speed>3.8 and speed<6.1 and abs(dx-prev.x)<0.06)
+                slow,fast=math.min(slow,speed),math.max(fast,speed)
+            end
         end
-    end
-    local x,y,z,yaw,bank,lift,tip=M.gull(t,0,53,16,0)
-    local nx,_,nz=M.gull(t+1/30,0,53,16,0)
-    assert(y>13 and y<19 and math.abs(bank)<0.44)
-    assert(lift<1 and lift>-0.4 and tip<0)
-    assert(-(nx-x)*math.sin(yaw)-(nz-z)*math.cos(yaw)>0, "gull facing backwards")
-    for g=1,2 do
-        local x,z,heading,k=M.school(t,g,0,0)
-        local nx,nz,_,nk=M.school(t+1/30,g,0,0)
-        assert(k>=0 and k<=1)
+        last[i]={x=dx,z=dz,k=k}
         if k>0 then
-            assert((nx-x)*math.cos(heading)-(nz-z)*math.sin(heading)>0)
-            seen[g]=seen[g]+1
+            visible=visible+1
+            for j=1,i-1 do
+                local other=last[j]
+                if other.k>0 then
+                    local d=math.sqrt((dx-other.x)^2+(dz-other.z)^2)
+                    closest=math.min(closest,d)
+                    assert(d>5,"debris intersects")
+                end
+            end
         end
-        if math.abs(nx-x)>1 then assert(k==0 and nk<0.02) end
+        local x,z,axis,depth,f=M.school(clock,i)
+        assert(depth>0.54 and f>=0 and f<=1)
+        if f>0.1 then
+            local x2,z2=M.school(clock+dt,i)
+            assert((x2-x)*cos(axis)-(z2-z)*sin(axis)>0)
+            fish=fish+1
+        end
     end
+    if visible<3 then silent=silent+1 end
 end
-for _,ticks in ipairs(seen) do assert(ticks>2600 and ticks<2800) end
-print("3 minutes / 30 Hz. Drift lanes, gull heading and both school passes OK")
+assert(lo< -0.08 and hi>0.08 and peak>0.18)
+assert(sky>0 and clear>sky*0.65 and fish>0 and silent>0)
+assert(fast-slow>1)
+print(("10 min: hull center %.3f..%.3f, corner max %.3f studs"):format(lo,hi,peak))
+print(("Drift %.2f..%.2f studs/s, closest pair %.1f studs, empty sky %.1f%%"):format(
+    slow,fast,closest,100*clear/(clear+sky)))
