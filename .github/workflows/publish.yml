@@ -1,0 +1,68 @@
+name: Build and publish private test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'default.project.json'
+      - 'rokit.toml'
+      - 'src/**'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beast-behind-private-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Rojo
+        uses: paradoxum-games/setup-rokit@v3
+      - name: Build Roblox place
+        run: |
+          rojo --version
+          rojo build default.project.json --output BeastBehind.rbxl
+          test -s BeastBehind.rbxl
+      - name: Save compiled place
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeastBehind-${{ github.sha }}
+          path: BeastBehind.rbxl
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish new version via Roblox Open Cloud
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ROBLOX_API_KEY" ]]; then
+            echo "::error::Missing ROBLOX_API_KEY repository secret"
+            exit 1
+          fi
+          status="$(curl --silent --show-error --max-time 120 \
+            --output roblox-response.json --write-out '%{http_code}' \
+            --request POST \
+            --header "x-api-key: $ROBLOX_API_KEY" \
+            --header "Content-Type: application/octet-stream" \
+            --data-binary @BeastBehind.rbxl \
+            'https://apis.roblox.com/universes/v1/10795128460/places/114663547468277/versions?versionType=Published')"
+          if [[ "$status" != 2* ]]; then
+            echo "::error::Roblox rejected the publish (HTTP $status)"
+            jq -c '{code, message}' roblox-response.json || true
+            exit 1
+          fi
+          version="$(jq -er '.versionNumber | select(type == "number" and . > 0)' roblox-response.json)"
+          echo "Roblox published place 114663547468277, version $version"
+          echo "Published Roblox place version: $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "Previous place versions remain in Roblox version history." >> "$GITHUB_STEP_SUMMARY"
