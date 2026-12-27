@@ -8,33 +8,28 @@ function Motion.heave(t)
         0.0048 * sin(swell + 1.2), 0.0054 * sin(cross - 1.6)
 end
 
--- A dense curl at the bow splits into uneven bubbles in the stern wake.
+-- Flow past the pontoons before the wake fans out astern. A quiet
+-- interval at each end hides recycling, even with a low mobile frame rate.
 function Motion.wake(t, phase, side, lane)
-    local u = (phase + t / 4.1) % 1
-    local z = -8.9 + 29.6 * u
-    local wave = sin(18 * phase + 1.9 * t)
-    local x = 8.27 + 0.34 * sin(5.2 * u) + 3.9 * u ^ 3
-        + (0.22 + u ^ 2) * wave + lane * (0.3 + u * 1.3)
-    local swell = 0.03 * sin(4 * t + 22 * phase)
-    local opacity = math.min(1,u*11) * (1-u^2.2)
-    return side*x, 0.152 + swell, z, side*(0.04 + 0.36*u^2), opacity
+    local u = (phase + t / 4.2) % 1
+    local bow = math.min(1, 4*u)
+    local tail = math.max(0, (u-0.56)/0.44)
+    local curl = sin(2*t + phase*29 + side)
+    local x = 8.18 + 0.65*bow*(2-bow) + (0.38 + 1.1*tail)*lane
+        + (0.11 + 0.39*tail)*curl + 3.4*tail^1.45
+    local opacity = math.min(1, u*10, (1-u)*4) * (1-0.84*tail)
+    local angle = 0.07*curl + 0.24*(1-bow) + 0.37*tail^0.45
+    return side*x, 0.066 + 0.014*curl, -9.4 + 28*u, side*angle, opacity
 end
 
+-- Short arcs of reflected sky travel with the same current as the foam.
 function Motion.crest(t, phase, lane, speed)
-    local life = (phase + t * speed / 168) % 1
-    local z = -84 + life*168
+    local life = (phase + t * speed / 144) % 1
+    local z = -72 + life*144
     local x = lane + 1.45 * sin(2*pi*life + phase*28)
     local swell = 0.5 + 0.5 * sin(2.15*t + phase*119 + lane)
-    local strength = math.min(1,life*8,(1-life)*8)
-    return x, 0.1 + 0.127*swell, z, strength*(0.25+0.75*swell)
+    local fade = math.min(1,life*9,(1-life)*9)
+    return x, 0.05 + 0.022*swell, z, fade*swell*swell
 end
 
-function Motion.row(t, index)
-    return ((index-1)*18 + t*5.85) % 144 - 72
-end
-
-function Motion.tint(x,z)
-    local r = math.sqrt((x*0.63)^2 + z^2)
-    return math.clamp((68-r)/58,0,1)
-end
 return Motion

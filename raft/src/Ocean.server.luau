@@ -1,4 +1,4 @@
--- 4 Weeks on a Raft | 0.1.1
+-- 4 Weeks on a Raft | 0.1.2
 -- One shared water volume. All movement is cosmetic, local to each viewer.
 local Players = game:GetService("Players")
 local sea = workspace.Terrain
@@ -6,11 +6,12 @@ local scene = workspace:WaitForChild("Raft")
 local deck = scene:WaitForChild("Deck")
 local preview = workspace:FindFirstChild("StudioSea")
 
-sea.WaterColor = Color3.fromRGB(10, 120, 163)
-sea.WaterTransparency = 0.27
-sea.WaterReflectance = 0.015
-sea.WaterWaveSize = 0.04
-sea.WaterWaveSpeed = 10
+-- Matte, saturated blue. Keep the animated silhouette but very little mirror.
+sea.WaterColor = Color3.fromRGB(14, 128, 167)
+sea.WaterTransparency = 0.19
+sea.WaterReflectance = 0.025
+sea.WaterWaveSize = 0.065
+sea.WaterWaveSpeed = 8
 -- Both faces of the volume line up with the 4-stud voxel grid.
 sea:FillBlock(CFrame.new(0, -12, 0), Vector3.new(1280, 24, 1280), Enum.Material.Water)
 if preview then preview:Destroy() end

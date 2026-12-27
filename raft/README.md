@@ -1,17 +1,20 @@
-# 4 Weeks on a Raft · 0.1.1
+# 4 Weeks on a Raft · 0.1.2
 
-O arquivo publicado é [4WeeksOnARaft_0.1.1.rbxlx](../4WeeksOnARaft_0.1.1.rbxlx). Esta pasta é a fonte do mapa. Os scripts do jogo anterior na raiz do repositório não entram na compilação.
+O arquivo publicado é [4WeeksOnARaft_0.1.2.rbxlx](../4WeeksOnARaft_0.1.2.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
 
-Para reconstruir a partir desta pasta, execute com Python 3.9 ou mais recente
+## Reconstrução
+
+Execute dentro da pasta raft com Python 3.9+ e Lua 5.3+. O gerador sobrescreve o arquivo na raiz do repositório. Guarde edições manuais do Studio separadamente.
 
 ```sh
-python3 build.py ../4WeeksOnARaft_0.1.1.rbxlx
-python3 tests/verify.py ../4WeeksOnARaft_0.1.1.rbxlx
+python3 build.py
+python3 tests/verify.py
 lua tests/motion.lua
 ```
 
-O último teste usa Lua 5.3+. O gerador substitui o destino. Salve mudanças manuais do Studio separadamente. Um push na main com alterações no arquivo de lugar ou no fluxo de publicação envia o mapa ao Place 114663547468277.
+## Teste no Roblox
 
-## Teste visual
-
-Ao pressionar Play, a superfície de prévia dá lugar ao oceano animado. Os painéis do céu usam gradientes locais e acompanham a posição da câmera. Gire 360° e confira as junções, o sol quadrado e o horizonte. Compare a espuma vista do deck e com o zoom afastado. Pule na água e suba de volta. O deck, o suporte a R6, o limite de nado e os sons permanecem como na versão anterior.
+- No modo Play, a prévia do Studio dá lugar à água do Terrain. Confira o tom azul, a ondulação baixa e os reflexos com gráficos baixos e altos.
+- Gire a câmera e afaste o zoom. O céu deve se misturar à névoa sem revelar os cantos do mapa.
+- Observe a espuma junto aos barris. As faixas devem se abrir e desaparecer atrás da jangada. Os reflexos curtos devem passar no mesmo sentido.
+- Mergulhe e volte à superfície. A espuma deve desaparecer sob a água e retornar quando a câmera emergir. Confira o retorno à jangada e a colisão do deck.

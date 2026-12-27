@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p / '4WeeksOnARaft_0.1.1.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / '4WeeksOnARaft_0.1.2.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -52,11 +52,29 @@ assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'
 assert value(find('BlueHour'),'PrimaryPart')==find('Zenith').get('referent')
+assert len([o for o in items if value(o,'Name').startswith('Plank_') and value(o,'TopSurface')=='3'])==14
+sun = find('Sun')
+assert sun.find("Item[@class='UICorner']/Properties/UDim/S").text=='0.5'
+assert not any(obj.get('class')=='WedgePart' for obj in items)
+light=find('Lighting')
+start,end=float(value(light,'FogStart')),float(value(light,'FogEnd'))
+assert 95 < start < end < 640-56-38
+haze=vec(light,'FogColor')
 for i in range(8):
     obj=find('Sky panel '+str(i))
     v=vec(obj,'CFrame')
-    assert v[0]*v[5]+v[2]*v[11]>323
+    radius=v[0]*v[5]+v[2]*v[11]
+    width,height,depth=vec(obj,'size')
+    assert radius>95 and math.isclose(v[1],height/2)
+    assert math.hypot(radius+depth/2, width/2, height)<start
+    assert width>2*radius*math.tan(math.pi/8)
+    skirt=find('Mist '+str(i))
+    x,y,z,*_=vec(skirt,'CFrame')
+    w,h,d=vec(skirt,'size')
+    assert math.hypot(x,z)-d/2 > end and y+h/2>0 and y-h/2 < -42
+    assert w>2*math.hypot(x,z)*math.tan(math.pi/8)
     seq=obj.find(".//ColorSequence").text.split()
     assert len(seq)%5==0 and seq[0]=='0' and seq[-5]=='1'
     assert value(obj.find('Item'),'Face')=='5'
-print('OK: eight inward sky faces and lid, no clouds')
+    assert list(map(float,seq[-4:-1]))==haze
+print('OK: painted sky inside FogStart, horizon behind FogEnd, cloudless, round sun, studs')
