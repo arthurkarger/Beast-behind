@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.2.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.1.3.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -208,8 +208,8 @@ skybox = item(ws,'Model','BlueHour')
 # Keep the painted sky inside FogStart, and the distant skirt past FogEnd.
 # Both meet at the same pale blue, even with the camera at maximum zoom.
 radius, height = 110, 94
-fog_start, fog_end, skirt = 160, 385, 440
-haze, blue = 'ACDFF1', '337DDE'
+fog_start, fog_end, skirt = 235, 462, 502
+haze, blue = '9AD8EF', '337DDE'
 def span(r):
     return 2*r*math.tan(math.pi/8)+0.32
 
@@ -225,7 +225,7 @@ for n in range(8):
     gradient=item(fill,'UIGradient','Sky tones')
     floats(gradient,Rotation=90)
     colors=((0,blue),(0.12,blue),(0.48,'429FF0'),(0.78,'6AC6F7'),
-            (0.96,'A2DCF2'),(1,haze))
+            (0.96,'96D7F2'),(1,haze))
     prop(gradient,'ColorSequence','Color',' '.join(
         number(t)+' '+' '.join(number(k/255) for k in bytes.fromhex(col))+' 0'
         for t,col in colors)+' ')
@@ -267,6 +267,7 @@ flags(starter,LoadCharacterAppearance=True)
 floats(starter,CameraMaxZoomDistance=38,CameraMinZoomDistance=0.5)
 scripts = item(starter,'StarterPlayerScripts')
 script(scripts,'Sailing','LocalScript','Sailing.client.luau')
+script(scripts,'SeaLife','LocalScript','SeaLife.client.luau')
 script(scripts,'Ambience','LocalScript','Ambience.client.luau')
 script(item(root,'ServerScriptService'),'Ocean','Script','Ocean.server.luau')
 script(item(root,'ReplicatedStorage'),'Motion','ModuleScript','Motion.luau')
