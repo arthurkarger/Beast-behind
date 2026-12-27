@@ -1,4 +1,4 @@
--- Small, non-interactive silhouettes for the horizon and drifting wood.
+-- Small, non-interactive silhouettes for the horizon and the water below.
 -- Reuse the same anchored parts for all passes. Nothing is replicated.
 local RunService = game:GetService("RunService")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
@@ -72,51 +72,6 @@ local function fly(t,i,b,eye)
     end
 end
 
-local pine, faded, wet = rgb(184,103,55),rgb(227,163,88),rgb(101,59,42)
-local debris = {}
-local function scrap(kind)
-    local chunk = {}
-    local function wood(name,size,color,offset,studs)
-        local id = piece(name,size,color)
-        if studs then
-            parts[id].Material = Enum.Material.Plastic
-            parts[id].TopSurface = Enum.SurfaceType.Studs
-        end
-        chunk[#chunk+1]={id=id,offset=offset}
-    end
-    if kind=="panel" then
-        -- A corner torn off a shipping crate.
-        for j=-1,1 do
-            wood("Slat",v(2.63-0.28*j,0.33,0.75),j==0 and pine or faded,
-                cf(-0.14*j,0,0.8*j),true)
-        end
-        wood("Cross brace",v(3.12,0.17,0.35),wet,cf(0,0.22,0)*rot(0,0.63,0))
-    elseif kind=="fork" then
-        wood("Driftwood",v(3.3,0.42,0.5),wet,cf(0,0,0))
-        wood("Branch",v(1.55,0.31,0.32),pine,cf(0.5,0.09,-0.66)*rot(0,0.81,0))
-        wood("Split end",v(0.39,0.34,0.39),faded,cf(-1.75,0,0))
-    else
-        local length = kind=="short" and 2.48 or 3.92
-        local paint = kind=="short" and rgb(213,76,40) or rgb(248,221,164)
-        wood("Board",v(length,0.34,0.96),pine,cf(0,0,0),true)
-        wood("Broken end",v(0.45,0.31,0.38),faded,cf(length/2+0.16,0,-0.26))
-        wood("Old paint",v(0.36,0.36,0.99),paint,cf(0.54-length/2,0,0))
-    end
-    debris[#debris+1]=chunk
-end
-for _,kind in ipairs({"panel","short","fork","long"}) do
-    scrap(kind)
-end
-
-local function drift(t,clock,i,chunk)
-    local dx,dz,yaw,alpha = Motion.flotsam(clock,i)
-    local x,z = center.X+dx,center.Z+dz
-    local y,pitch,roll = Motion.float(t-0.055,x,z,1.1)
-    local base = cf(x,y+0.042,z)*rot(pitch,0,roll)*rot(0,yaw,0)
-    fade(chunk[1].id,chunk[#chunk].id,alpha)
-    for _,p in ipairs(chunk) do frames[p.id]=base*p.offset end
-end
-
 -- The school lives below the native surface. Its depth and the viewing
 -- angle determine how much of each silhouette is visible through the water.
 local school = {}
@@ -170,7 +125,6 @@ local function update(dt)
     local camera = workspace.CurrentCamera
     local eye = camera and camera.CFrame.Position or center
     for i,b in ipairs(birds) do fly(t,i,b,eye) end
-    for i,chunk in ipairs(debris) do drift(t,clock,i,chunk) end
     for i,f in ipairs(school) do swim(t,clock,i,f) end
     workspace:BulkMoveTo(parts,frames,Enum.BulkMoveMode.FireCFrameChanged)
 end

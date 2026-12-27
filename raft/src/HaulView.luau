@@ -1,0 +1,278 @@
+-- Client-only equipment, animation overlays and feedback. No hit decisions.
+local Rep=game:GetService("ReplicatedStorage")
+local Run=game:GetService("RunService")
+local player=game:GetService("Players").LocalPlayer
+local M=require(Rep:WaitForChild("Scavenge"))
+local Kit=require(Rep:WaitForChild("Kit"))
+local Motion=require(Rep:WaitForChild("Motion"))
+local cf,rot,v,rgb=CFrame.new,CFrame.Angles,Vector3.new,Color3.fromRGB
+local sin,pi=math.sin,math.pi
+local function clock() return workspace:GetServerTimeNow() end
+local function clamp(n) return math.clamp(n,0,1) end
+local function ease(n) n=clamp(n) return n*n*(3-2*n) end
+local folder=Instance.new("Folder")
+folder.Name="SalvageProps"
+folder.Parent=workspace
+local center=M.flat(workspace:WaitForChild("Raft"):WaitForChild("Deck").Position)
+local start=Motion.start(workspace.Terrain)
+local view={rigs={},floats={}}
+local gear,applied,openings={},{},{}
+local function sound(file,speed,gain,duration)
+    local s=Instance.new("Sound")
+    s.SoundId="rbxasset://sounds/"..file
+    s.PlaybackSpeed,s.Volume=speed,gain
+    s.Parent=game:GetService("SoundService")
+    s:Play()
+    game:GetService("Debris"):AddItem(s,duration or 1.2)
+    return s
+end
+local function ball(size,col)
+    local p=Instance.new("Part")
+    p.Shape=Enum.PartType.Ball
+    p.Size=v(size,size,size)
+    p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow=true,false,false,false,false
+    p.Color,p.Material,p.Transparency=col,Enum.Material.Neon,1
+    p.Parent=folder
+    return p
+end
+local pool,index={},0
+for i=1,36 do pool[i]={p=ball(.2,rgb(255,255,255))} end
+local function splash(pos,count,gold)
+    for i=1,count do
+        index=index%#pool+1
+        local d=pool[index]
+        local a=i*2.4+math.random()
+        d.t,d.pos,d.speed=clock(),pos,v(sin(a)*3,4+math.random()*4,math.cos(a)*3)
+        d.life=gold and .46 or .37
+        d.p.Color=gold and rgb(255,198,70) or (i%2==0 and rgb(112,237,255) or rgb(255,255,255))
+        d.p.Transparency=0
+    end
+end
+local trail={}
+for i=1,11 do trail[i]=ball(i==11 and .58 or .135,i==11 and rgb(255,189,55) or rgb(255,255,245)) end
+function view.aim(from,to)
+    for i,p in ipairs(trail) do
+        if from then
+            local u=i/#trail
+            p.Position=from:Lerp(to,u)+v(0,4*(2.8+(M.flat(from)-to).Magnitude*.116)*u*(1-u)+.13,0)
+            p.Transparency=.08
+        elseif p.Transparency~=1 then p.Transparency=1 end
+    end
+end
+function view.add(f)
+    local old=view.floats[f.id]
+    if old then old.f=f return end
+    local prop=Kit.prop(f.k..f.variant,folder)
+    prop:PivotTo(cf(M.drift(f,clock())))
+    view.floats[f.id]={f=f,m=prop}
+end
+function view.gone(id)
+    local entry=view.floats[id]
+    if entry then Kit.recycle(entry.m) view.floats[id]=nil end
+end
+local function dropGear(p)
+    local g=gear[p]
+    if not g then return end
+    g.grip:Destroy()
+    g.hook:Destroy()
+    gear[p]=nil
+end
+function view.leave(p)
+    view.rigs[p]=nil
+    dropGear(p)
+end
+local function equip(p)
+    local grip=Kit.prop("Grip",folder)
+    local hook=Kit.prop("Hook",folder)
+    local a=Instance.new("Attachment")
+    a.Parent=grip.Axle
+    local b=Instance.new("Attachment")
+    b.Parent=hook.Shank
+    local rope=Instance.new("Beam")
+    rope.Attachment0,rope.Attachment1=a,b
+    rope.Width0,rope.Width1=.085,.07
+    rope.FaceCamera=true
+    rope.Segments=8
+    rope.Color=ColorSequence.new(rgb(255,209,129),rgb(201,138,63))
+    rope.Enabled=false
+    rope.Parent=a
+    gear[p]={grip=grip,hook=hook,rope=rope}
+    return gear[p]
+end
+local charging,reeling
+function view.rig(p,r)
+    if not p then return end
+    local prev=view.rigs[p]
+    view.rigs[p]=r
+    if r.phase=="float" and prev and prev.phase=="fly" then splash(r.to,10,false) end
+    if p~=player or (prev and prev.phase==r.phase and r.action~="equip") then return end
+    if charging then charging:Stop() charging=nil end
+    if reeling then reeling:Stop() reeling=nil end
+    if r.phase=="charge" then
+        charging=sound("action_footsteps_plastic.mp3",1.45,.16,1.05)
+    elseif r.phase=="fly" then sound("action_falling.ogg",2.42,.27,.35)
+    elseif r.phase=="float" then sound("impact_water.mp3",1.37,.4)
+    elseif r.phase=="reel" then reeling=sound("action_swim.mp3",1.54,.22,3.1)
+    elseif r.action=="equip" and r.equipped then sound("action_jump_land.mp3",1.86,.27) end
+end
+function view.earned(p,key,variant)
+    local root=p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    local base=root.CFrame*cf(1.65,-.75,-2.1)
+    if key=="Barrel" then
+        local barrel=Kit.prop("Barrel"..variant,folder)
+        barrel:PivotTo(base)
+        local lid={}
+        for _,part in ipairs(barrel:GetChildren()) do
+            part.Transparency=0
+            if part.Name:sub(1,3)=="Lid" then lid[part]=base:ToObjectSpace(part.CFrame) end
+        end
+        table.insert(openings,{t=clock(),m=barrel,lid=lid,cf=base})
+        if p==player then sound("action_jump_land.mp3",.73,.5) end
+    end
+    splash(base.Position,7,true)
+    if p==player then sound("volume_slider.ogg",key=="Barrel" and 1.18 or 1.6,.32) end
+end
+-- Undo only the overlay before Animator evaluates the next frame. Apply
+-- an upper-arm pose after Animator, leaving locomotion and swimming intact.
+Run.PreAnimation:Connect(function()
+    for motor,base in pairs(applied) do
+        if motor.Parent then motor.Transform=base end
+        applied[motor]=nil
+    end
+end)
+Run.PreSimulation:Connect(function()
+    local t=clock()
+    for p,r in pairs(view.rigs) do
+        local ch=p.Character
+        local torso=ch and ch:FindFirstChild("Torso")
+        local motor=torso and torso:FindFirstChild("Right Shoulder")
+        local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+        if r.equipped and motor and hum and hum.Health>0 and hum:GetState()~=Enum.HumanoidStateType.Swimming then
+            local age=math.max(0,t-r.t)
+            local angle=.44+.024*sin(3*t)
+            if r.phase=="charge" then angle=.44+1.95*ease(age/.42)
+            elseif r.phase=="fly" then angle=2.39-1.37*ease(age/.22)+.19*ease((age-.22)/.3)
+            elseif r.phase=="float" then angle=1.21+.04*sin(t*4)
+            elseif r.phase=="reel" then angle=1.12+.32*sin(age*13)
+            elseif r.action=="equip" then angle=angle*ease(age/.24)
+            elseif r.action=="finish" then angle=angle+(.69+.24*sin(9*age))*(1-ease(age/.44)) end
+            local base=motor.Transform
+            applied[motor]=base
+            local axis=motor.C0.Rotation
+            local pose=axis:Inverse()*rot(angle,0,.15)*axis
+            motor.Transform=base:Lerp(pose,r.phase=="idle" and .75 or .98)
+        end
+    end
+end)
+local function water(t,pos)
+    return v(pos.X,Motion.surface(t,pos.X,pos.Z)+.1,pos.Z)
+end
+local function drawGear(p,r,t,wave,dt,cargo)
+    local ch=p.Character
+    local arm=ch and (ch:FindFirstChild("Right Arm") or ch:FindFirstChild("RightHand"))
+    local root=ch and ch:FindFirstChild("HumanoidRootPart")
+    local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+    if not arm or not root or not hum or hum.Health<=0 or not r.equipped
+        or hum:GetState()==Enum.HumanoidStateType.Swimming then dropGear(p) return end
+    local g=gear[p] or equip(p)
+    local hand=arm.CFrame*cf(0,-arm.Size.Y*.41,-.18)*rot(-1.23,.22,0)
+    g.grip:PivotTo(hand)
+    local socket=hand*cf(0,.615,0)
+    local phase=r.phase
+    g.rope.Enabled=(phase=="fly" or phase=="float" or phase=="reel")
+    if not g.rope.Enabled then
+        g.hook:PivotTo(socket)
+        g.pos,g.origin=nil,nil
+        return
+    end
+    local point
+    if phase=="fly" then
+        local u=clamp((t-r.t)/r.duration)
+        if not g.origin then g.origin=socket.Position end
+        point=M.flight(r,t)+(g.origin-r.from)*(1-u)
+    elseif phase=="float" then
+        point=water(wave,M.float(r,t))
+    else
+        local dest=M.flat(root.Position)
+        local target=r.point
+        local delta=dest-target
+        if delta.Magnitude>.01 then
+            target=target+delta.Unit*math.min(delta.Magnitude,M.reelSpeed*math.clamp(t-(r.sample or t),0,.16))
+        end
+        local d=target-center
+        local lip=1-ease((math.max(math.abs(d.X),math.abs(d.Z))-9)/2)
+        local reach=1-ease((target-dest).Magnitude/3)
+        point=water(wave,target):Lerp(target+v(0,2,0),lip):Lerp(socket.Position,reach)
+        if lip<.1 and t>(g.spray or 0) then
+            g.spray=t+.11
+            splash(point,3,false)
+        end
+    end
+    if phase~="fly" then g.origin=nil end
+    if phase=="reel" and g.pos then point=g.pos:Lerp(point,1-math.exp(-26*dt)) end
+    g.pos=point
+    local spin=phase=="fly" and (t-r.t)*8 or .16*sin(t*4)
+    g.hook:PivotTo(cf(point)*rot(.21,spin,-1.24))
+    local sag=math.min(1.8,(hand.Position-point).Magnitude*.055)
+    if phase=="reel" then sag=sag*.25 end
+    g.rope.Attachment0.Axis=g.grip.Axle.CFrame:VectorToObjectSpace(v(0,-1,0))
+    g.rope.Attachment1.Axis=g.hook.Shank.CFrame:VectorToObjectSpace(v(0,1,0))
+    g.rope.CurveSize0,g.rope.CurveSize1=sag,sag
+    for i,id in ipairs(r.cargo or {}) do
+        cargo[id]=point+v((i-1)*.48,.12+(i-1)*.21,(i-1)*.58)
+    end
+end
+local accumulator=0
+local cargo={}
+function view.update(t,dt)
+    local wave=time()-start
+    table.clear(cargo)
+    for p,r in pairs(view.rigs) do drawGear(p,r,t,wave,dt,cargo) end
+    accumulator=accumulator+dt
+    local tickProps=accumulator>=1/30-.0002
+    if tickProps then accumulator=math.max(0,accumulator-1/30)%(1/30) end
+    for id,entry in pairs(view.floats) do
+        if tickProps or cargo[id] then
+            local f=entry.f
+            local pos=cargo[id] or water(wave,M.drift(f,t))
+            if f.k=="Barrel" then pos=pos+v(0,.44,0) end
+            if cargo[id] and entry.pos then
+                pos=entry.pos:Lerp(pos,1-math.exp(-18*dt))
+            end
+            entry.pos=pos
+            local yaw=f.seed+sin(wave*.66+f.seed)*.22+wave*.054
+            local base=cf(pos)*rot(.09*sin(wave*1.6+f.seed),yaw,.1*sin(wave*1.3-f.seed))
+            entry.m:PivotTo(base)
+            local fade=cargo[id] and 0 or clamp((math.abs(pos.Z-center.Z)-53)/8)
+            if fade~=entry.fade then
+                for _,part in ipairs(entry.m:GetChildren()) do part.Transparency=fade end
+                entry.fade=fade
+            end
+        end
+    end
+    for i=#openings,1,-1 do
+        local a=openings[i]
+        local u=clamp((t-a.t)/.68)
+        local base=a.cf*cf(0,.37*sin(u*pi),0)
+        a.m:PivotTo(base)
+        local hinge=base*cf(0,1.14,-.8)*rot(-2.08*ease(u*2.6),0,0)*cf(0,-1.14,.8)
+        for part,offset in pairs(a.lid) do part.CFrame=hinge*offset end
+        if u>.67 then
+            for _,part in ipairs(a.m:GetChildren()) do part.Transparency=ease((u-.67)/.33) end
+        end
+        if u>=1 then a.m:Destroy() table.remove(openings,i) end
+    end
+    for _,d in ipairs(pool) do
+        if d.t then
+            local age=math.max(0,t-d.t)
+            if age>=d.life then d.p.Transparency=1 d.t=nil
+            else
+                d.p.Position=d.pos+d.speed*age-v(0,17*age*age,0)
+                local size=.22*(1-(age/d.life)^2)
+                d.p.Size=v(size,size,size)
+            end
+        end
+    end
+end
+return view

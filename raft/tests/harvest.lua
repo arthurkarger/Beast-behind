@@ -1,0 +1,157 @@
+-- Run the real server callbacks against two players and an artificial clock.
+-- The event recorder retains the resource references so we can arrange a test row.
+math.clamp=function(x,a,b) return math.min(b,math.max(x,a)) end
+local V={}
+function V.__index(a,k)
+    if k=="Magnitude" then return math.sqrt(a:Dot(a)) end
+    if k=="Unit" then return a*(1/a.Magnitude) end
+    return V[k]
+end
+local function v(x,y,z) return setmetatable({X=x,Y=y,Z=z},V) end
+function V.__add(a,b) return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+function V.__sub(a,b) return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
+function V.__mul(a,b) return v(a.X*b,a.Y*b,a.Z*b) end
+function V:Dot(b) return self.X*b.X+self.Y*b.Y+self.Z*b.Z end
+function V:Lerp(b,n) return self+(b-self)*n end
+Vector3={new=v}
+function typeof(x) return getmetatable(x)==V and "Vector3" or type(x) end
+local M=dofile("src/Scavenge.luau")
+local forms=dofile("src/Forms.luau")
+for name,parts in pairs(forms) do
+    for _,part in ipairs(parts) do
+        assert(#part==18 and #part[3]==6 and part[7]>0 and part[8]>0 and part[9]>0,name)
+        for i=10,16,3 do
+            for j=i,16,3 do
+                local dot=part[i]*part[j]+part[i+1]*part[j+1]+part[i+2]*part[j+2]
+                assert(math.abs(dot-(i==j and 1 or 0))<.0001)
+            end
+        end
+    end
+end
+for key in pairs(M.items) do
+    if key~="Hook" then assert(forms[key.."1"] and forms[key.."2"]) end
+end
+local initial=M.bag()
+local bag=M.deposit(initial,{Wood=51,Plastic=5})
+assert(not initial[2] and bag[1].k=="Hook")
+local full=M.bag()
+for i=2,M.slots do full[i]={k="Scrap",n=50} end
+full[2].n=49
+assert(not M.deposit(full,{Scrap=1,Wood=1}) and full[2].n==49)
+full[3].n=16
+M.move(full,3,2)
+assert(full[3].n==15 and full[2].n==50)
+M.move(full,1,30)
+assert(full[30].k=="Hook")
+local function signal()
+    return {Connect=function(self,fn) self.fire=fn end}
+end
+local center=v(0,0,4.5)
+local deck=center+v(0,4.35,0)
+local function newPlayer()
+    local hum={RootPart={Position=deck},Health=100}
+    return {hum=hum,Character={FindFirstChildOfClass=function() return hum end},CharacterRemoving=signal()}
+end
+local a,b=newPlayer(),newPlayer()
+local players={GetPlayers=function() return {a,b} end, PlayerAdded=signal(),PlayerRemoving=signal()}
+local run={Heartbeat=signal()}
+local event={OnServerEvent=signal()}
+local items,rigs,bags,won={},{},{},{}
+function event:FireAllClients(op,p,x,y)
+    if op=="add" then items[p.id]=p
+    elseif op=="gone" then items[p]=nil
+    elseif op=="rig" then rigs[p]=x
+    elseif op=="earned" then
+        local n=0
+        for _,inc in pairs(y) do n=n+inc end
+        if x=="Barrel" then assert(n>=3 and n<=6) else assert(n==1) end
+        won[p]=(won[p] or 0)+n
+    end
+end
+function event:FireClient(p,op,x)
+    if op=="bag" then bags[p]=x end
+end
+math.randomseed(24)
+Random={new=function()
+    return {NextInteger=function(_,i,j) return math.random(i,j) end,
+        NextNumber=function(_,i,j) return i+(j-i)*math.random() end}
+end}
+local t=1000
+local services={Players=players,RunService=run,ReplicatedStorage={WaitForChild=function() return M end}}
+local env=setmetatable({
+    game={GetService=function(_,name) return services[name] end},
+    require=function(m) return m end,
+    workspace={GetServerTimeNow=function() return t end,WaitForChild=function() return {WaitForChild=function() return {Position=deck} end} end},
+    Instance={new=function(name) assert(name=="RemoteEvent") return event end}
+},{__index=_G})
+assert(loadfile("src/Harvest.server.luau","t",env))()
+local request=event.OnServerEvent.fire
+local function step(seconds)
+    for i=1,math.ceil(60*seconds) do t=t+1/60 run.Heartbeat.fire() end
+end
+request(a,"sync") request(b,"sync")
+assert(bags[a]~=bags[b] and items[7].k=="Barrel")
+request(a,"take",7)
+assert(not won[a],"too far")
+local bx=M.drift(items[7],t)
+a.hum.RootPart.Position=bx b.hum.RootPart.Position=bx
+request(a,"take",7) request(b,"take",7)
+assert(won[a] and not won[b] and not items[7],"single owner on race")
+a.hum.RootPart.Position=deck b.hum.RootPart.Position=deck
+request(a,"move",1,31) request(a,"move",1,1.5)
+request(a,"move",1,8)
+request(a,"charge")
+assert(rigs[a].phase=="idle")
+request(a,"move",8,1)
+request(a,"charge") request(a,"cast",v(0/0,0,0)) request(a,"cast",v(math.huge,0,0))
+assert(rigs[a].phase=="charge")
+step(1.2)
+request(a,"cast",v(1,0,0)) request(a,"cast",v(-1,0,0))
+local r=rigs[a]
+assert(r.phase=="fly" and r.to.X==40 and M.flight(r,r.t+r.duration/2).Y>7)
+step(1)
+assert(rigs[a].phase=="float")
+local function arrange()
+    local row={}
+    for id,f in pairs(items) do
+        f.x=-24
+        if #row<4 and f.k~="Barrel" then
+            f.t,f.seed,f.z,f.speed,f.x=t,0,4.5,0,34-6*#row
+            table.insert(row,id)
+        end
+    end
+    assert(#row==4)
+    return row
+end
+local row=arrange()
+local before=won[a]
+request(a,"reel")
+step(.44)
+assert(#rigs[a].cargo>=1 and won[a]==before)
+b.hum.RootPart.Position=M.drift(items[row[1]],t)
+request(b,"take",row[1])
+assert(not won[b],"reserved on reel")
+step(1.6)
+assert(rigs[a].phase=="idle" and won[a]==before+3 and items[row[4]])
+request(a,"charge") step(1.1) request(a,"cast",v(1,0,0)) step(1.01)
+row=arrange()
+request(a,"reel") step(.44)
+assert(#rigs[a].cargo>=1)
+request(a,"cancel")
+assert(items[row[1]] and rigs[a].phase=="idle" and won[a]==before+3)
+b.hum.RootPart.Position=M.drift(items[row[1]],t)
+request(b,"take",row[1])
+assert(won[b]==1)
+assert(M.fits({},"Barrel",false) and not M.fits({1},"Barrel",false) and not M.fits({1},"Wood",true))
+request(a,"charge") step(.2) request(a,"cast",v(1,0,0))
+a.hum.Health=0 step(.1) assert(rigs[a].phase=="idle")
+for i=1,100 do
+    step(.2)
+    local n=0
+    for _,f in pairs(items) do
+        n=n+1
+        assert(math.abs(M.drift(f,t).X)>10.7)
+    end
+    assert(n<=M.limit)
+end
+print("OK: two players, distance, single claim, barrel, full bag, 40-stud flight, triple catch, cancel, death, drift and art")

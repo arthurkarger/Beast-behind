@@ -1,0 +1,97 @@
+-- Shared constants, kinematics and inventory operations. World coordinates.
+local M = {
+    range=40, chargeTime=1.05, reelSpeed=24, reach=7.5, maxCargo=3,
+    radius=2.35, slots=30, hotbar=6, interval=1.58, limit=19,
+    items={
+        Hook={name="Wooden Hook",type="Ferramenta",desc="Segure, solte para lançar e aperte de novo para puxar.",max=1},
+        Wood={name="Madeira",type="Material",desc="Tábua de madeira recuperada do mar.",max=50},
+        Leaf={name="Folha",type="Material",desc="Folha de palmeira de fibras longas.",max=50},
+        Plastic={name="Plástico",type="Material",desc="Plástico leve de garrafas e galões.",max=50},
+        Scrap={name="Sucata",type="Material",desc="Metal aproveitável encontrado à deriva.",max=50},
+        Barrel={name="Barril",type="Suprimentos",desc="Contém de 3 a 6 materiais."},
+    },
+}
+local v=Vector3.new
+function M.flat(a) return v(a.X,0,a.Z) end
+function M.drift(f,t)
+    local age=t-f.t
+    return v(f.x+0.46*math.sin(f.seed+age*0.77),0,f.z+age*f.speed)
+end
+function M.target(root,dir,held,center)
+    local start=M.flat(root)
+    local length=8+(M.range-8)*math.clamp(held/M.chargeTime,0,1)
+    -- Even a light toss clears the far rim when thrown across the deck.
+    local function exit(p,d)
+        if math.abs(d)<0.00001 then return math.huge end
+        return ((d>0 and 10.4 or -10.4)-p)/d
+    end
+    local delta=start-center
+    local edge=math.min(exit(delta.X,dir.X),exit(delta.Z,dir.Z))
+    return start+dir*math.min(M.range,math.max(length,edge))
+end
+function M.flight(r,t)
+    local u=math.clamp((t-r.t)/r.duration,0,1)
+    return r.from:Lerp(r.to,u)+v(0,4*r.height*u*(1-u),0)
+end
+function M.float(r,t)
+    return r.to+v(0,0,math.min(r.drift or 2.8,math.max(0,t-r.t)*0.67))
+end
+function M.onDeck(pos,center)
+    local d=pos-center
+    return math.abs(d.X)<8.75 and math.abs(d.Z)<8.75 and pos.Y>=2 and pos.Y<=11
+end
+function M.closeToSegment(point,a,b)
+    local d=b-a
+    local fraction=math.clamp((point-a):Dot(d)/math.max(0.0001,d:Dot(d)),0,1)
+    return (point-(a+d*fraction)).Magnitude
+end
+function M.bag()
+    local bag={}
+    for i=1,M.slots do bag[i]=false end
+    bag[1]={k="Hook",n=1}
+    return bag
+end
+-- Transactional, including mixed barrels. Never consume a partial reward.
+function M.deposit(bag,loot)
+    local out={}
+    for i=1,M.slots do
+        local slot=bag[i]
+        out[i]=slot and {k=slot.k,n=slot.n} or false
+    end
+    for key,n in pairs(loot) do
+        local limit=M.items[key].max
+        for pass=1,2 do
+            for i=1,M.slots do
+                local slot=out[i]
+                if pass==2 and not slot then
+                    slot={k=key,n=0}
+                    out[i]=slot
+                end
+                if slot and slot.k==key then
+                    local take=math.min(n,limit-slot.n)
+                    slot.n=slot.n+take
+                    n=n-take
+                    if n==0 then break end
+                end
+            end
+            if n==0 then break end
+        end
+        if n>0 then return nil end
+    end
+    return out
+end
+function M.move(bag,i,j)
+    local a,b=bag[i],bag[j]
+    if not a or i==j then return end
+    if b and a.k==b.k then
+        local n=math.min(a.n,M.items[b.k].max-b.n)
+        b.n,a.n=b.n+n,a.n-n
+        if a.n==0 then bag[i]=false end
+    else
+        bag[i],bag[j]=b,a
+    end
+end
+function M.fits(cargo,key,isBarrel)
+    return #cargo==0 or (key~="Barrel" and not isBarrel and #cargo<M.maxCargo)
+end
+return M
