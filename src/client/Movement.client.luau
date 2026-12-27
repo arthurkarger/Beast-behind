@@ -25,6 +25,7 @@ local function unbind(char)
     View.remove(view)
     current,view,hum,root=nil,nil,nil,nil
     velocity=Vector3.zero
+    if input.terminal then input.terminal:leave() end
     input:reset()
 end
 
@@ -45,7 +46,8 @@ local function bind(player,char)
             h:SetStateEnabled(Enum.HumanoidStateType.Jumping,true)
             h:SetStateEnabled(Enum.HumanoidStateType.Climbing,false)
             if workspace.CurrentCamera then workspace.CurrentCamera.CameraSubject=h end
-            input:reset()
+            if input.terminal then input.terminal:leave() end
+    input:reset()
         end
         while actors[char]==false and player.Character==char do
             local rig=Poses.bind(char)
@@ -107,6 +109,25 @@ Run:BindToRenderStep("BeastMovement",Enum.RenderPriority.Camera.Value+2,function
     local forward=CFrame.Angles(0,view.yaw,0)
     local dir=forward:VectorToWorldSpace(raw)
     local pressed=input:takeJump()
+    local terminal=input.terminal
+    if terminal and terminal.token then
+        if hunter or low or raw.Magnitude>0.12 or not grounded then
+            terminal:leave()
+        else
+            if pressed then terminal:answer() end
+            local goal=terminal.goal
+            local delta=Space.flat(goal.Position-root.Position)
+            velocity=Vector3.zero
+            hum.Jump=false
+            hum.WalkSpeed=math.min(profile.walk,delta.Magnitude*12)
+            hum:Move(delta.Magnitude>0.025 and delta.Unit or Vector3.zero,false)
+            local cf=root.CFrame
+            root.CFrame=cf:Lerp(CFrame.lookAt(cf.Position,cf.Position+goal.LookVector),M.alpha(18,dt))
+            clientState=planar.Magnitude>0.6 and "Walking" or "Idle"
+            input:display(false,false,false)
+            return
+        end
+    end
     local jump=pressed and M.canJump(grounded,latch,low,not low or Space.canStand(root.Position))
     if not jump and hum.Jump then hum.Jump=false end
     if jump then
@@ -147,4 +168,9 @@ Run:BindToRenderStep("BeastMovement",Enum.RenderPriority.Camera.Value+2,function
         nextLook=time+0.16
         send("Look",sent.X,sent.Y)
     end
+end)
+
+-- Keep touch movement usable even while terminal assets are replicating.
+task.spawn(function()
+    require(script.Parent:WaitForChild("TerminalUI")).mount(input)
 end)

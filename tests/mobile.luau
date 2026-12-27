@@ -90,6 +90,23 @@ end)()
 script.Parent.View=(function()
 -- INSERT VIEW
 end)()
+script.Parent.Rig=(function()
+-- INSERT RIG
+end)()
+script.Parent.Clips={WaitForChild=child}
+script.Parent.TerminalUI={mount=noop}
+script.Parent.Clips.Survivor=(function()
+-- INSERT SURVIVOR
+end)()
+script.Parent.Clips.Hunter=(function()
+-- INSERT HUNTER
+end)()
+script.Parent.Clips.Air=(function()
+-- INSERT AIR
+end)()
+script.Parent.Clips.Console=(function()
+-- INSERT CONSOLE
+end)()
 script.Parent.Poses=(function()
 -- INSERT POSES
 end)()
@@ -207,3 +224,52 @@ workspace.Blockcast=noop
 floor.Distance=12
 assert(not Space.route(root.Position,approach))
 print("Traversal clearance tests passed")
+
+local answers=0
+local leaves=0
+input.terminal={token=1,goal=cf,answer=function() answers+=1 end,
+    leave=function(self) self.token=nil leaves+=1 end}
+touch.InputEnded.fire(finger)
+game.ContextActionService.press(nil,"Begin")
+frame()
+assert(not hum.Jump and not get("PULAR").Visible and answers==1)
+get("Direcao").InputBegan.fire(finger)
+frame()
+assert(leaves==1 and hum.dir.X>0)
+for i=1,6 do frame() end
+assert(get("PULAR").Visible)
+print("Input capture and immediate exit passed")
+local clips=script.Parent.Clips
+local rig=script.Parent.Rig
+for _,group in ipairs({clips.Survivor,clips.Hunter,clips.Air,clips.Console}) do
+    for id,clip in pairs(group) do
+        local last=-1
+        for _,key in ipairs(clip.keys) do
+            assert(#key==17 and key[1]>last,id)
+            last=key[1]
+        end
+        assert(last==1 and clip.keys[1][1]==0)
+        if clip.loop then
+            for i=2,17 do assert(clip.keys[1][i]==clip.keys[#clip.keys][i],id) end
+        end
+        for step=0,100 do
+            local row={}
+            rig.sample(clip,step/100,row)
+            for _,side in ipairs({1,-1}) do
+                local x,y,z,angle=rig.leg(row,side,clip.air,clip.low)
+                assert(x*side>0 and math.abs(z)<2.5 and math.abs(angle)<1.55,id)
+                if not clip.air then
+                    assert(y+3-math.cos(angle)-0.5*math.abs(math.sin(angle))> -0.001,id)
+                end
+                if clip.low then
+                    local p,h=math.rad(row[2]),math.rad(row[3])
+                    local by,bz=-math.sin(p)*math.cos(h),math.cos(p)*math.cos(h)
+                    local edge=math.sin(h)*(x-row[17])+by*(y+math.cos(angle)-row[5])+bz*(z+math.sin(angle)-row[6])
+                    edge+=.5*(math.abs(math.sin(h))+math.abs(bz*math.cos(angle)-by*math.sin(angle)))
+                    assert(edge<=0.43,id)
+                end
+            end
+        end
+    end
+end
+print("R6 tracks, looping, floor and crouch clearance passed")

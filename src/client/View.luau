@@ -5,7 +5,7 @@ local View={}
 local rot=CFrame.Angles
 local cast=RaycastParams.new()
 cast.FilterType=Enum.RaycastFilterType.Include
-cast.FilterDescendantsInstances={workspace:WaitForChild("Oficina")}
+cast.FilterDescendantsInstances={workspace:WaitForChild("TestFloor")}
 cast.RespectCanCollide=true
 
 function View.new(char)

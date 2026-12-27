@@ -4,8 +4,9 @@ local Run=game:GetService("RunService")
 local RS=game:GetService("ReplicatedStorage")
 local event=RS.MovementIntent
 local Motion=require(RS.Movement.Motion)
-local buildYard=require(script.Parent.Yard)
-buildYard()
+local build=require(script.Parent.Stations)
+local floor,stations=build()
+local terminals=require(script.Parent.Terminals)(floor,stations)
 local Space=require(RS.Movement.Space)
 local sessions={}
 local profiles={}
@@ -34,6 +35,7 @@ local function switch(s)
     s.pending=false
     s.char:SetAttribute("Pending",false)
     posture(s,false)
+    terminals.cancel(s.player)
     s.mode=s.mode=="Normal" and "Hunter" or "Normal"
     profiles[s.player]=s.mode
     s.char:SetAttribute("Mode",s.mode)
@@ -205,7 +207,7 @@ local function spawnR6(player)
     posture(s,false)
     local animate=model:FindFirstChild("Animate")
     if animate then animate:Destroy() end
-    model:PivotTo(CFrame.new((player.UserId%5-2)*4,3.4,43))
+    model:PivotTo(CFrame.new((player.UserId%5-2)*2.5,3.4,0))
     model.Parent=workspace
     player.Character=model
     resetBudget(s)

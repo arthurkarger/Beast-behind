@@ -1,5 +1,5 @@
 local Motion = {
-    Version = "0.1.2",
+    Version = "0.2.0",
     Normal = {walk=12, run=22, crouch=8, accel=185, brake=230, stride=9.4},
     Hunter = {walk=14, run=25.3, accel=171, brake=213, stride=10.7},
     JumpPower=43,

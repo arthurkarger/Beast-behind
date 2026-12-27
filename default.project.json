@@ -6,6 +6,7 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Movement": {"$path":"src/shared"},
+      "TerminalEvent": {"$className":"RemoteEvent"},
       "MovementIntent": {"$className":"RemoteEvent"}
     },
     "ServerScriptService": {"$className":"ServerScriptService","$path":"src/server"},

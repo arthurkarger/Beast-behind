@@ -83,9 +83,10 @@ function Controls.new(send)
         end
         mode.Text=(hunter and "PERSEGUIDOR" or "NORMAL")..(pending and " …" or "")
         if UIS.TouchEnabled then
-            jump.Visible=true
-            sprint.Visible=true
-            crouch.Visible=not hunter
+            local hacking=self.terminal and self.terminal.token
+            jump.Visible=not hacking
+            sprint.Visible=not hacking
+            crouch.Visible=not hunter and not hacking
             crouch.Text=low and "LEVANTAR" or "AGACHAR"
         end
     end
@@ -152,6 +153,7 @@ function Controls.new(send)
         local code=key.KeyCode
         if code==Enum.KeyCode.LeftShift or code==Enum.KeyCode.RightShift then run(true)
         elseif code==Enum.KeyCode.C then duck()
+        elseif code==Enum.KeyCode.E and input.terminal then input.terminal:interact()
         elseif code==Enum.KeyCode.Q and not input.hunter then input.back=true
         elseif code==Enum.KeyCode.T then send("Mode")
         elseif code==Enum.KeyCode.LeftAlt then input.free=true
