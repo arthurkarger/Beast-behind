@@ -97,7 +97,12 @@ end)()
 assert(runService.render and current==char and actors[char] and view.look==Vector3.zero)
 assert(velocity==Vector3.zero and actors[char].joints[1].value==CFrame.identity)
 assert(get("TrainingControls").Parent==player.PlayerGui)
-for _,name in ipairs({"CORRER","AGACHAR","NORMAL","OLHAR","PULAR"}) do assert(get(name).Visible) end
+for _,name in ipairs({"CORRER","AGACHAR","NORMAL","PULAR"}) do assert(get(name).Visible) end
+for _,button in ipairs(objects) do assert(button.Name~="OLHAR") end
+touch.InputBegan.fire({KeyCode="Q"},false)
+assert(input.back)
+touch.InputEnded.fire({KeyCode="Q"})
+assert(not input.back)
 local finger={UserInputType="Touch",Position=vec2(59,59)}
 get("Direcao").InputBegan.fire(finger)
 finger.Position=vec2(59,10)

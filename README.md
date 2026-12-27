@@ -7,7 +7,7 @@ Treino multiplayer privado. Entre em um servidor novo e use a placa **NORMAL** n
 | Andar | WASD | Joystick esquerdo |
 | Câmera | Arrastar com botão direito, mouse livre em primeira pessoa com Alt | Arrastar à direita |
 | Correr | Segurar Shift | Tocar em CORRER |
-| Olhar para trás | Segurar Q | Tocar em OLHAR e tocar outra vez para voltar |
+| Olhar para trás | Segurar Q | Girar a câmera arrastando na tela |
 | Agachar / levantar | C | AGACHAR / LEVANTAR |
 | Pular e transpor | Espaço | PULAR |
 

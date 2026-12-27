@@ -51,7 +51,6 @@ function Controls.new(send)
     local sprint=button("CORRER",-16,-27,93)
     local crouch=button("AGACHAR",-118,-27,100)
     local jump=button("PULAR",-16,-86,93)
-    local rear=button("OLHAR",-118,-86,100)
     local function run(value)
         if input.sprint==value then return end
         input.sprint=value
@@ -75,7 +74,6 @@ function Controls.new(send)
         self.jump=false
         return pressed
     end
-    rear.Activated:Connect(function() input.back=not input.back end)
     function input:display(hunter,low,pending)
         if self.hunter~=hunter then
             self.hunter=hunter
@@ -89,8 +87,6 @@ function Controls.new(send)
             sprint.Visible=true
             crouch.Visible=not hunter
             crouch.Text=low and "LEVANTAR" or "AGACHAR"
-            rear.Visible=not hunter
-            rear.BackgroundColor3=self.back and green or black
         end
     end
     local stick,knob

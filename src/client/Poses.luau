@@ -110,31 +110,100 @@ local function stridePose(phase,intensity)
         math.max(0,lift+(h-lift)*blend)
 end
 
--- The three beats of a running jump follow vertical speed: split at
--- push-off, pass through at the apex, then reach with the other foot.
-local function leap(a,vertical,moving,hunter,weight)
+-- Keep the leading foot from the last stride. Drive, tuck and extension
+-- overlap. Walking off a ledge skips the launch and arm drive entirely.
+local function leap(a,vertical,p,hunter,weight)
     local up=clamp(vertical/M.JumpPower,-1,1)
-    local rise=smooth((up+0.14)/0.7)
-    local reach=smooth((0.16-up)/0.76)
-    local hang=1-math.abs(up)
-    local effort=(hunter and 0.78 or 1)*moving
+    local progress=0.5-0.5*up
+    if a.launched then
+        -- On the first simulation tick the jump impulse may still be pending.
+        progress=math.min(progress,a.airTime*workspace.Gravity/(2*M.JumpPower)+0.06)
+    else
+        progress=math.max(progress,0.55)
+    end
+    local drive=a.launched and smooth(progress/0.23)*(1-smooth((progress-0.26)/0.39)) or 0
+    local tuck=a.launched and smooth((progress-0.08)/0.39)*(1-smooth((progress-0.48)/0.40)) or 0
+    local follow=a.launched and smooth((progress-0.24)/0.33)*(1-smooth((progress-0.57)/0.34)) or 0
+    local down=smooth((progress-0.50)/0.48)
+    local fall=smooth((-vertical-M.JumpPower)/36)
+    local travel=clamp(a.speed/p.run,0,1)
+    local effort=travel*(hunter and 0.8 or 1)
     local lead=a.lead
-    local split=lead*effort*(56*rise-24*reach)
-    local tuck=5+hang*19+reach*(15*effort-6)
-    local swing=lead*effort*(69*rise-55*reach)
-    local raise=12+18*hang+reach*15
-    local flare=12+hang*29+reach*16
-    local pitch=-6-6*hang-effort*(30*rise+4*reach)
-    local yaw=lead*effort*(-16*rise+12*reach)
-    local roll=lead*effort*(7*rise-9*reach)+a.turn*5
-    local chest=pose(pitch,yaw,roll,0,hang*0.11,-0.24*rise*effort)
+    local push=a.launched and 1-smooth(progress/0.24) or 0
+    local pitch=-4-3*tuck-4*down-effort*(8+10*push+5*drive)
+    local yaw=-lead*(2+effort*(6+5*drive-4*down))
+    local roll=lead*(2*tuck-3*down)*travel+3*a.turn
+    local chest=pose(pitch,yaw,roll,0.04*lead*tuck,-0.07*push+0.035*tuck,-0.14*travel)
     local hips=chest.Rotation:Inverse()
     apply(a,1,chest,weight)
-    apply(a,2,pose(-pitch*0.62+a.look.Y*15,-yaw*0.75+a.look.X*31,-roll*0.6),weight)
-    apply(a,3,pose(raise-swing-pitch,0,flare+lead*reach*12),weight)
-    apply(a,4,pose(raise+swing-pitch,0,-flare+lead*reach*12),weight)
-    apply(a,5,hips*pose(tuck+split,0,5+hang*4),weight)
-    apply(a,6,hips*pose(tuck-split,0,-5-hang*4),weight)
+    apply(a,2,pose(-pitch*0.68+a.look.Y*16-3*follow,-yaw*0.72+a.look.X*32,-roll*0.65),weight)
+
+    -- A standing jump has a shared upswing. At speed the opposite arm
+    -- drives forward, then both hands ease out to balance the landing.
+    local raise=(1-travel)*(36*drive+16*follow-9*push)+8*tuck-6*down
+    local swing=lead*(4+effort*(18+27*drive+7*tuck-9*down))
+    local flare=7+7*drive+12*follow+13*down+14*fall
+    apply(a,3,pose(raise-swing-pitch,0,flare+lead*3),weight)
+    apply(a,4,pose(raise+swing-pitch,0,-flare+lead*3),weight)
+    local front=5+13*tuck+5*down+travel*(13+17*drive+6*tuck-12*down)
+    local rear=-4+12*follow-travel*(18+17*push+9*drive-7*down)
+    local frontLift=0.13*tuck+0.06*drive
+    local rearLift=0.14*follow
+    apply(a,5,hips*pose(lead>0 and front or rear,0,3,0,lead>0 and frontLift or rearLift,0),weight)
+    apply(a,6,hips*pose(lead<0 and front or rear,0,-3,0,lead<0 and frontLift or rearLift,0),weight)
+end
+
+-- R6 has no knees. Place each rigid leg in root space, then convert it
+-- back through the animated torso to the hip. The top of the leg tucks
+-- into the pelvis rather than forcing the bottom through the floor.
+local function lowLeg(a,index,side,phase,amount,previous,torsoInverse,weight)
+    local t=(phase/(2*math.pi))%1
+    local swing=clamp(2*t-1,0,1)
+    local reach=t<0.5 and 1-4*t or 2*smooth(swing)-1
+    local lift=sin(math.pi*swing)^2*0.18*amount
+    local extension=side*0.36*(1-amount)+1.15*reach*amount
+    local angle=math.asin(extension*0.5)
+    -- Support on the lowest corner of a 1 x 2 x 1 leg at any pitch.
+    local halfHeight=cos(angle)+0.5*math.abs(sin(angle))
+    local leg=CFrame.new(side*0.55,halfHeight+lift-3,0.18-extension*0.5)*rot(angle,0,0)
+    local hip=a.joints[index]
+    local c0,c1=hip.motor.C0.Position,hip.motor.C1.Position
+    -- Interpolate in root space, so lowering the chest cannot push a
+    -- planted foot down during the first few frames of the transition.
+    local start=previous*CFrame.new(c0)*hip.value*CFrame.new(-c1)
+    local blended=start:Lerp(leg,weight)
+    local bottom=math.abs(blended.UpVector.Y)
+        +0.5*(math.abs(blended.RightVector.Y)+math.abs(blended.LookVector.Y))
+    local correction=math.max(0,bottom-3-blended.Position.Y)
+    local aligned=CFrame.new(0,correction,0)*blended
+    local joint=CFrame.new(-c0)*torsoInverse*aligned*CFrame.new(c1)
+    apply(a,index,joint,1)
+end
+
+local function crouch(a,dt,actual)
+    local amount=smooth(a.speed/3.5)
+    local breath=sin(a.clock*2.25)
+    local hipShift=sin(a.phase)*amount
+    local swing=cos(a.phase)*amount
+    local step=cos(2*a.phase)*amount
+    local pitch=-33-4*amount-1.6*step+0.85*breath-2*a.drive
+    local yaw=-5*swing+4*(1-amount)+a.turn*4
+    local roll=-2.1*hipShift+4*a.turn*amount
+    local y=-1.19-0.04*amount-0.033*step+0.018*breath-0.10*a.settle
+    local chest=pose(pitch,yaw,roll,0.075*hipShift,y,-0.20)
+    local previous=a.joints[1].value
+    local weight=M.alpha(24,dt)
+    apply(a,1,chest,weight)
+    apply(a,2,pose(-pitch*0.86+15*a.look.Y,-yaw*0.78+31*a.look.X,-roll*0.67),weight)
+    -- Keep one hand ahead of the other even when waiting under a beam.
+    local arms=13*swing+3*hipShift+6*(1-amount)
+    apply(a,3,pose(7-arms-pitch+breath,0,9+2*swing),weight)
+    apply(a,4,pose(7+arms-pitch-breath,0,-9+2*swing),weight)
+    local inverse=a.joints[1].value:Inverse()
+    local feet=M.alpha(42,dt)
+    local phase=a.phase+math.min(0.22,actual*0.022)
+    lowLeg(a,5,1,phase,amount,previous,inverse,feet)
+    lowLeg(a,6,-1,phase+math.pi,amount,previous,inverse,feet)
 end
 
 local function ground(a,dt,vel,p,hunter,moving)
@@ -163,18 +232,19 @@ local function ground(a,dt,vel,p,hunter,moving)
     -- Fold into the landing on the reaching foot. The stride clock keeps
     -- advancing beneath the pose, including during a change of direction.
     local settle=a.settle
-    local recover=1-settle
+    local plant=a.landing and 1-smooth(a.landing/0.105) or 0
+    local recover=1-math.max(settle,plant)
     local twist=(rArm-lArm)*amount*0.105*recover
     local sway=sin(a.phase)*amount
     local idle=1-amount
     local lean=7+19*strength+8*strength^2-(1+8*strength)*beat
     local pitch=-(hunter and 6 or 2)*idle+breath*idle*0.85
-        -lean*amount*forward-5*drive*forward-settle*(hunter and 13 or 19)
+        -lean*amount*forward-5*drive*forward-settle*(hunter and 8 or 11)
     pitch=clamp(pitch,-46,14)
     local yaw=twist*forward+bank*8-side*amount*10+shift*idle*1.8-(hunter and 5 or 0)
     local roll=bank*(hunter and 6 or 10)-side*amount*9+2.6*sway+0.8*shift*idle
     local drop=(1-cos(rad(pitch)))*0.85
-    local y=breath*idle*0.026-drop-amount*(0.055+strength*0.097)*beat-0.25*settle
+    local y=breath*idle*0.026-drop-amount*(0.055+strength*0.097)*beat-0.13*settle
     local chest=pose(pitch,yaw,roll,0.05*sway,y,0.66*sin(rad(pitch)))
     local counter=chest.Rotation:Inverse()
     local weight=M.alpha(21+amount*(10+strength*14),dt)
@@ -196,9 +266,9 @@ local function ground(a,dt,vel,p,hunter,moving)
     -- planted leg behind the body. Sweep across the stance when strafing.
     local stride=amount*forward
     local lateral=amount*side*0.76
-    local step=a.lead*34*settle
-    local rightReach=rLeg*recover-24*settle-step
-    local leftReach=lLeg*recover-24*settle+step
+    local step=-a.lead*20*(1-recover)
+    local rightReach=rLeg*recover-10*(1-recover)-step
+    local leftReach=lLeg*recover-10*(1-recover)+step
     local knee=2*idle*shift
     apply(a,5,CFrame.new(0,rLift*amount*recover,0)*counter*
         pose(rightReach*stride+knee,3*idle,2+rightReach*lateral),weight)
@@ -243,17 +313,30 @@ function Poses.step(a,dt,localLook,predicted)
         a.played=stampLaunch
         a.audio(hunter and "scrape" or "jump",hunter and 0.45 or (0.2+run*0.2),hunter and 0.78 or 1.06)
     end
-    if airborne and not a.flying then
-        -- Arrange for the reaching foot to match the frozen ground phase.
-        a.lead=cos(a.phase)>=0 and -1 or 1
+    if airborne then
+        if not a.flying then
+            a.lead=cos(a.phase+0.55)>=0 and 1 or -1
+            a.launched=state=="Jumping" or state=="Vaulting" or vel.Y>3 or elapsed<0.1
+            a.airTime=elapsed<0.3 and math.max(0,elapsed) or 0
+            a.fallSpeed=0
+            a.landing=nil
+        else
+            a.airTime+=dt
+        end
+        a.fallSpeed=math.max(a.fallSpeed,-vel.Y)
         a.settle=0
-    elseif a.flying and not airborne then
-        a.settle=clamp(-a.lastVertical/M.JumpPower,0.25,1)
     else
-        a.settle*=math.exp(-dt*12)
+        if a.flying then
+            a.landing=0
+            a.force=clamp((a.fallSpeed-5)/46,0,1)
+        end
+        if a.landing then
+            a.landing+=dt
+            a.settle=a.force*smooth(a.landing/0.045)*(1-smooth((a.landing-0.045)/0.135))
+            if a.landing>=0.18 then a.landing=nil end
+        end
     end
     a.flying=airborne
-    a.lastVertical=vel.Y
     if state=="Vaulting" then
         local rail=predicted and a.localRail
         local duration=rail and rail.duration or char:GetAttribute("Flight") or 0.42
@@ -286,18 +369,9 @@ function Poses.step(a,dt,localLook,predicted)
     local bounce=-cos(2*a.phase)*moving
     a.bob=airborne and 0 or bounce*(0.55+0.45*run)
     if airborne then
-        leap(a,vel.Y,moving,hunter,alpha)
+        leap(a,vel.Y,p,hunter,alpha)
     elseif low then
-        local air=sin(a.clock*2.6)
-        local swing=(cos(a.phase)*0.94+cos(a.phase*3)*0.06)*moving
-        local push=sin(a.phase)*moving
-        local pitch,yaw,roll=-42+1.5*air+2*bounce,8*swing,a.turn*moving*5
-        apply(a,1,pose(pitch,yaw,roll,0.035*push,-0.9+bounce*0.055,0.15),alpha)
-        apply(a,2,pose(-pitch*0.68+a.look.Y*19,-yaw*0.6+a.look.X*37,-roll*0.56),alpha)
-        apply(a,3,pose(63-17*swing+air,0,10+a.impact*13),alpha)
-        apply(a,4,pose(55+17*swing,0,-10-a.impact*13),alpha)
-        apply(a,5,pose(6+16*swing,-yaw*0.6,-roll*0.45,0,math.max(0,push)*0.13*run,0),alpha)
-        apply(a,6,pose(7-16*swing,-yaw*0.6,-roll*0.45,0,math.max(0,-push)*0.13*run,0),alpha)
+        crouch(a,dt,actual)
     else
         ground(a,dt,vel,p,hunter,moving)
     end
