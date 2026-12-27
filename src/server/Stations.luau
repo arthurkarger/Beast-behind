@@ -41,11 +41,11 @@ local function station(folder,id,base)
     end
     for slot=1,3 do
         local x=(slot-2)*H.SlotSpacing
-        piece("Keyboard",x,2.36,1.42,3.63,0.08,0.97,dark)
+        piece("Keyboard",x,2.40,1.42,3.63,0.16,0.97,dark)
         for row=0,2 do
-            piece("Keys",x,2.42,1.12+row*0.26,3.34,0.055,0.17,edge)
+            piece("Keys",x,2.50,1.12+row*0.26,3.34,0.055,0.17,edge)
         end
-        piece("Space",x,2.42,1.86,1.24,0.055,0.14,edge)
+        piece("Space",x,2.50,1.86,1.24,0.055,0.14,edge)
         piece("Cable",x,2.35,0.39,0.085,0.06,1.14,dark)
         piece("Lamp"..slot,x,1.92,2,1.35,0.09,0.06,amber).Material=Enum.Material.Neon
     end

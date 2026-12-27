@@ -25,20 +25,29 @@ local function box(parent,kind,size,pos,color,text,radius)
     return o
 end
 local function clock() return workspace:GetServerTimeNow() end
-local function cue(parent,file,vol,rate)
-    local s=make("Sound",parent,{SoundId="rbxasset://sounds/"..file..".wav",Volume=vol,
+local function cue(parent,file,vol,rate,limit)
+    local s=make("Sound",parent,{SoundId="rbxasset://sounds/"..file,Volume=vol,
         PlaybackSpeed=rate,RollOffMinDistance=6,RollOffMaxDistance=55})
-    return function() s:Stop() s:Play() end
+    local generation=0
+    return function()
+        s:Stop()
+        s:Play()
+        if limit then
+            generation+=1
+            local tag=generation
+            task.delay(limit,function() if tag==generation and s.Parent then s:Stop() end end)
+        end
+    end
 end
 local function ping(parent,rate)
-    return cue(parent,"electronicpingshort",0.39,rate)
+    return cue(parent,"volume_slider.ogg",0.39,rate,0.35)
 end
 local function setup(model)
     local screen=model:WaitForChild("Display")
     local text=screen:WaitForChild("Glass"):WaitForChild("Output")
     local sparks=make("Sparkles",screen,{Enabled=false,SparkleColor=rgb(255,154,68)})
     local s={model=model,origin=model:GetAttribute("Origin"),screen=screen,text=text,sparks=sparks,
-        type=cue(screen,"switch",0.11,1.65),process=ping(screen,0.69),fault=ping(screen,0.46),
+        type=cue(screen,"action_footsteps_plastic.mp3",0.13,2.6,0.055),process=ping(screen,0.69),fault=ping(screen,0.46),
         done=ping(screen,1.32),alert=ping(screen,0.8),tap=0,hum=0,occupied={}}
     for i=1,3 do
         local lamp=model:WaitForChild("Lamp"..i)
@@ -195,7 +204,7 @@ local function mount(input)
             action.BackgroundColor3=ui.token and rgb(121,36,39) or rgb(21,76,72)
             local total=area:GetAttribute("Completed") or 0
             count.Text="COMPUTADORES   "..total.." / "..H.Count
-            if total==H.Count and total~=lastCount then flash("TODOS OS COMPUTADORES HACKEADOS",green,4) end
+            if total==H.Count and lastCount>=0 and total~=lastCount then flash("TODOS OS COMPUTADORES HACKEADOS",green,4) end
             lastCount=total
         end
         for _,s in ipairs(stations) do

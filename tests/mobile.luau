@@ -273,3 +273,68 @@ for _,group in ipairs({clips.Survivor,clips.Hunter,clips.Air,clips.Console}) do
     end
 end
 print("R6 tracks, looping, floor and crouch clearance passed")
+
+-- Mount the full terminal HUD against replicated station fixtures.
+local terminalEvent={OnClientEvent=signal(),FireServer=event.FireServer}
+rs.TerminalEvent=terminalEvent
+rs.Movement.Hacking=(function()
+-- HACKING RULES
+end)()
+local function attr(self,k) return self[k] end
+local area={WaitForChild=child,GetAttribute=attr,Completed=0}
+local basisStation=setmetatable({PointToObjectSpace=function() return vec3(0,3,3.32) end},{__mul=function() return cf end})
+for i=1,5 do
+    area["Terminal"..i]={Display={WaitForChild=child,Glass={WaitForChild=child,Output={}}},
+        WaitForChild=child,GetAttribute=attr,Origin=basisStation,State=i==1 and "Ready" or "Done",
+        Progress=0,Users=0,Lamp1={},Lamp2={},Lamp3={}}
+end
+workspace.TestFloor=area
+workspace.WaitForChild=child
+runService.RenderStepped=signal()
+task.delay=noop
+local newObject=Instance.new
+Instance.new=function(kind)
+    local o=newObject(kind)
+    o.Play,o.Stop,o.Destroy=noop,noop,noop
+    return o
+end
+local hud=(function()
+-- TERMINAL HUD
+end)()
+hud.mount(input)
+local function draw()
+    now+=.15
+    runService.RenderStepped.fire(.15)
+end
+local function label(text)
+    for _,o in ipairs(objects) do if o.Text==text then return o end end
+    error("Missing label "..text)
+end
+draw()
+label("HACKEAR").Activated.fire()
+assert(op=="Join")
+terminalEvent.OnClientEvent.fire("Enter",1,10,2)
+area.Terminal1.State="Busy"
+draw()
+local button=label("CANCELAR")
+terminalEvent.OnClientEvent.fire("Check",1,10,{start=now+.1,id=8,angle=93})
+draw()
+label("TOCAR").InputBegan.fire(tap)
+assert(op=="Answer" and not input.terminal.check)
+op=nil
+label("TOCAR").InputBegan.fire(tap)
+assert(not op)
+terminalEvent.OnClientEvent.fire("Result",1,10,"Perfect")
+draw()
+assert(label("PERFEITO   +2%").Visible)
+button.Activated.fire()
+assert(op=="Leave" and not input.terminal.token)
+attrs.Mode="Hunter"
+terminalEvent.OnClientEvent.fire("Alert",1,now)
+draw()
+assert(not button.Visible)
+area.Completed=5
+area.Terminal1.State="Done"
+draw()
+assert(label("TODOS OS COMPUTADORES HACKEADOS").Visible)
+print("Terminal HUD, single tap, feedback, alert and counter passed")

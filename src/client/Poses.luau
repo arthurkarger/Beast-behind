@@ -49,6 +49,7 @@ local function paint(a,id,t,dt,mirror,blendId,blendT,blend)
     local clip=clips[id]
     local row=a.row
     Rig.sample(clip,t,row)
+    if id=="Land" and a.lead<0 then Rig.mirror(row) end
     if blendId then
         Rig.sample(clips[blendId],blendT,a.other)
         Rig.blend(row,a.other,blend)
@@ -116,7 +117,6 @@ function Poses.step(a,dt,localLook,predicted)
     local blend=clamp((a.speed-p.walk+0.5)/(p.run-p.walk),0,1)
     a.run+=(blend-a.run)*M.alpha(10,dt)
     local run=a.run
-    local alpha=M.alpha(airborne and 31 or 23,dt)
     local stamp=char:GetAttribute("Landed")
     if stamp~=a.landed then
         a.landed=stamp

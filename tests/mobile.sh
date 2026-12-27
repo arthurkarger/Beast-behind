@@ -11,4 +11,6 @@ sed -e '/^-- INSERT MOTION/r src/shared/Motion.luau' \
     -e '/^-- INSERT CONSOLE/r src/client/Clips/Console.luau' \
     -e '/^-- INSERT POSES/r src/client/Poses.luau' \
     -e '/^-- INSERT CLIENT/r src/client/Movement.client.luau' \
+    -e '/^-- HACKING RULES/r src/shared/Hacking.luau' \
+    -e '/^-- TERMINAL HUD/r src/client/TerminalUI.luau' \
     tests/mobile.luau

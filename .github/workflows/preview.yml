@@ -24,6 +24,8 @@ jobs:
           find src tests -name '*.luau' -print0 | xargs -0 -n1 "$bin/luau-compile" --binary > /dev/null
           "$bin/luau" tests/motion.luau
           "$bin/luau" tests/hacking.luau
+          bash tests/terminals.sh > "$bin/terminals.luau"
+          "$bin/luau" "$bin/terminals.luau"
           bash tests/mobile.sh > "$bin/mobile.luau"
           "$bin/luau" "$bin/mobile.luau"
       - name: Install pinned Rojo

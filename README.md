@@ -1,30 +1,37 @@
-# BEAST BEHIND 0.1.2 — Movement Rework
+# BEAST BEHIND 0.2.0
 
-Treino multiplayer privado. Entre em um servidor novo e use a placa **NORMAL** no canto superior direito para alternar entre os dois perfis, sem trocar de avatar. Na primeira pessoa do PC, segure Alt esquerdo para liberar o cursor ou pressione T para alternar. Cada pessoa escolhe seu próprio modo.
+Prévia privada com cinco terminais no Baseplate. A branch `feature/0.2.0-hacking-animation` compila o lugar sem publicar. O envio ao Roblox continua restrito à main, após aprovação visual e integração.
 
 | Ação | PC | Celular |
 | --- | --- | --- |
-| Andar | WASD | Joystick esquerdo |
-| Câmera | Arrastar com botão direito, mouse livre em primeira pessoa com Alt | Arrastar à direita |
-| Correr | Segurar Shift | Tocar em CORRER |
-| Olhar para trás | Segurar Q | Girar a câmera arrastando na tela |
-| Agachar / levantar | C | AGACHAR / LEVANTAR |
+| Mover e cancelar a interação | WASD | Joystick |
+| Câmera | Arrastar com botão direito ou mover o mouse em primeira pessoa | Arrastar à direita |
+| Olhar para trás | Segurar Q | Girar a câmera |
+| Correr | Segurar Shift | CORRER |
+| Agachar ou levantar | C | AGACHAR ou LEVANTAR |
 | Pular e transpor | Espaço | PULAR |
+| Iniciar ou cancelar | E | HACKEAR ou CANCELAR |
+| Teste de habilidade | Espaço | TOCAR no círculo |
+| Mudar de perfil | T ou botão superior | Botão superior |
 
-Normal anda a 12, corre a 22 e agacha a 8 studs/s. Perseguidor anda a 14, corre a 25,3 e não agacha. A troca de modo pode aguardar espaço para levantar. Parâmetros em `src/shared/Motion.luau`.
+Em primeira pessoa no PC, segure Alt esquerdo para liberar o cursor. O modo Normal anda a 12, corre a 22 e agacha a 8 studs/s. O Perseguidor anda a 14, corre a 25,3 e não pode agachar nem hackear. Os parâmetros de movimento ficam em `src/shared/Motion.luau`. A travessia por pulo continua disponível para obstáculos com a tag VaultRail. O Baseplate desta versão não tem obstáculos de treino.
 
-## Testes dentro do Roblox
+## Terminais
 
-1. Entre em um servidor novo. Pule parado e em corrida. Teste curvas, mudanças de direção no ar e a continuidade da corrida ao tocar o chão.
-2. Corra na pista central em direção às faixas verdes. Toque em PULAR na faixa antes de cada obstáculo. Cada salto requer um toque. Compare as duas alturas de janela e as barreiras. Em ângulos ou distâncias incompatíveis, o salto é comum.
-3. À esquerda, agache correndo. Tente levantar sob a viga, depois pule ao sair. Compare com o perseguidor.
-4. À direita, compare as quedas e a câmera nas curvas. Verifique também os botões após reset.
-5. Com dois jogadores, observe poses, sons e troca independente de modos. No celular, combine joystick, câmera e pulo. Meça FPS no dispositivo.
+Aproxime-se pela frente, em pé, e solte a direção para ocupar uma das três posições. O servidor valida distância, orientação, perfil e atividade. Mover-se, morrer, desconectar ou trocar para Perseguidor libera a vaga. Cada computador mantém o progresso até o servidor fechar.
 
-O cliente controla a direção durante todo o salto. A assistência limita a altura do arco a partir da distância, velocidade e geometria. O servidor calcula a travessia com base na decolagem observada, verifica deslocamentos e replica dados para as poses R6. A detecção de apoio usa a tag VaultRail, o atributo Window e superfícies niveladas. As passagens baixas usam LowBeam com um volume físico auxiliar. Os sons usam amostras do cliente Roblox.
+O tempo individual é de 60 segundos. Duas pessoas avançam a 1,7 vez a velocidade base e três a 2,2 vezes. Cada um recebe testes independentes. A faixa branca mantém o progresso. A verde acrescenta dois pontos. Um erro ou tempo esgotado desconta cinco pontos, pausa o grupo por dois segundos e marca o computador para os perseguidores durante cinco segundos. Uma pausa cancela os testes simultâneos da estação. Os parâmetros ficam em `src/shared/Hacking.luau`.
 
-## Publicação
+Os sons de interface e teclado são adaptações curtas de amostras do cliente Roblox. Confirmar disponibilidade e volume no aparelho. O quinto computador encerra somente o objetivo. Para repetir o teste completo, entre em um servidor novo.
 
-O workflow da main testa o Luau, compila com Rojo 7.6.1, armazena o .rbxl por 30 dias e publica uma versão no universo 10795128460, local 114663547468277. Nunca inclua o valor de ROBLOX_API_KEY no código. O histórico do local fica em [Creator Dashboard](https://create.roblox.com/dashboard/creations/experiences/10795128460/places/114663547468277/configure). A versão 3 era o teste 0.0.1. Restaurar uma versão salva pode exigir republicação. Não há cópia do Blox Beasts neste repositório.
+## Animação e visualizador
 
-O CI não executa o motor do Roblox. Colisão, animação, aparência, áudio, rede e desempenho requerem teste dentro do jogo.
+As sequências de poses em `src/client/Clips` separam locomoção, perseguidor, salto e terminal. Os tempos vão de zero a um. Os canais representam a rotação XYZ do tronco, os deslocamentos vertical e longitudinal, os ângulos da cabeça, o balanço e a abertura de cada braço, o balanço e a elevação dos pés e o deslocamento lateral do tronco. As rotações são expressas em graus e as distâncias em studs. Rig interpola os canais e calcula as pernas rígidas. Poses combina as sequências com os dados locais ou os atributos replicados.
+
+Execute `python3 tools/preview.py previa.mp4` na raiz com Luau ou texlua, g++, libcairo, fontes DejaVu e FFmpeg em Linux. O renderizador usa as sequências reais e o mesmo módulo Rig. O vídeo mostra os ciclos isolados e repete as ações curtas em câmera lenta. Os bonecos, as cores dos perfis, a mesa em corte lateral e as trajetórias de demonstração são ilustrativos. O jogo mantém o avatar do participante. O visualizador não reproduz a física do Roblox, as transições em rede, os acessórios ou a colisão de cada pacote de avatar.
+
+## Verificação
+
+O workflow de prévia executa a compilação Luau, os testes de regras e as simulações de toque e servidor antes de gerar o arquivo pelo Rojo. Após aprovação, o workflow da main publica no universo 10795128460 e lugar 114663547468277. O histórico de versões fica no [Creator Dashboard](https://create.roblox.com/dashboard/creations/experiences/10795128460/places/114663547468277/configure).
+
+No Roblox, testar o alinhamento dos três avatares, o alcance das mãos, o toque simultâneo com a câmera, o alerta exclusivo após uma falha e a saída pelo joystick. Conferir a aparência do agachamento por trás, o salto em corrida, o áudio no aparelho e a estabilidade com vários jogadores.
