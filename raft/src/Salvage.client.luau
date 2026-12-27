@@ -38,11 +38,12 @@ local function cancel()
     holding=nil
     remote:FireServer("cancel")
 end
+local build=require(Rep:WaitForChild("Construction"))(ui,remote,M,view,root,phase,cancel)
 local function take()
-    if nearest and not ui.open then remote:FireServer("take",nearest.id) end
+    if nearest and not ui.open and not ui.block then remote:FireServer("take",nearest.id) end
 end
 local function press(input)
-    if ui.open or not ui.hook or holding then return end
+    if ui.block or ui.open or not ui.hook or holding then return end
     local ph=phase()
     if ph=="fly" or ph=="float" then remote:FireServer("reel") return end
     local part=root()
@@ -59,9 +60,9 @@ local function up(input)
 end
 local codes={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six}
 UIS.InputBegan:Connect(function(input,processed)
-    if processed then return end
+    if build.input(input,processed) then return end
     local code=input.KeyCode
-    if code==Enum.KeyCode.B then ui:toggle()
+    if code==Enum.KeyCode.I then ui:toggle()
     elseif code==Enum.KeyCode.Q then cancel()
     elseif code==Enum.KeyCode.E then take()
     elseif input.UserInputType==Enum.UserInputType.MouseButton1 and not ui.mobile then press(input)
@@ -89,6 +90,7 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d)
         view.earned(a,b,d)
         if a==player then ui:received(c) end
     elseif op=="note" then ui:note(a) end
+    build.message(op,a,b,c)
 end)
 remote:FireServer("sync")
 local claimed={}
@@ -106,7 +108,7 @@ Run.RenderStepped:Connect(function(dt)
         view.aim(part.Position+Vector3.new(0,1,0),target)
     else view.aim(nil) end
     nearest=nil
-    if part and ph=="idle" and not ui.open then
+    if part and ph=="idle" and not ui.open and not ui.block then
         table.clear(claimed)
         for _,rig in pairs(view.rigs) do
             if rig.cargo then for _,id in ipairs(rig.cargo) do claimed[id]=true end end
@@ -118,5 +120,6 @@ Run.RenderStepped:Connect(function(dt)
         end
     end
     ui:update(holding and "charge" or ph,canCast,held,range,nearest)
+    build.update(part,t,dt)
     view.update(t,dt)
 end)

@@ -5,7 +5,8 @@ local M = {
     items={
         Hook={name="Gancho",type="Ferramenta",desc="Segure, solte para lançar e aperte de novo para puxar.",max=1},
         Wood={name="Madeira",type="Material",desc="Tábua de madeira recuperada do mar.",max=50},
-        Leaf={name="Folha",type="Material",desc="Folha de palmeira de fibras longas.",max=50},
+        Leaf={name="Fibra",type="Material",desc="Fibra das folhas de palmeira. Duas fazem uma corda.",max=50},
+        Rope={name="Corda",type="Material",desc="Trançada com duas fibras para montar redes.",max=50},
         Plastic={name="Plástico",type="Material",desc="Plástico leve de garrafas e galões.",max=50},
         Scrap={name="Sucata",type="Material",desc="Metal aproveitável encontrado à deriva.",max=50},
         Barrel={name="Barril",type="Suprimentos",desc="Contém de 3 a 6 materiais."},
@@ -36,7 +37,17 @@ function M.target(root,dir,held,center)
     end
     local delta=start-center
     local edge=math.min(exit(delta.X,dir.X),exit(delta.Z,dir.Z))
-    return start+dir*math.min(M.range,math.max(length,edge))
+    local distance=math.min(M.range,math.max(length,edge))
+    if M.layout and M.layout.count>0 then
+        -- A light toss from an expansion must still clear the planks.
+        local B=M.rules
+        while distance<M.range do
+            local d=delta+dir*distance
+            if not M.layout.tile[B.key(B.cell(d.X),B.cell(d.Z),0)] then break end
+            distance=math.min(distance+1,M.range)
+        end
+    end
+    return start+dir*distance
 end
 function M.flight(r,t)
     local u=math.clamp((t-r.t)/r.duration,0,1)
@@ -47,6 +58,7 @@ function M.float(r,t)
 end
 function M.onDeck(pos,center)
     local d=pos-center
+    if M.layout and M.rules.onDeck(M.layout,d.X,d.Y-1.35,d.Z) then return true end
     return math.abs(d.X)<8.75 and math.abs(d.Z)<8.75 and pos.Y>=2 and pos.Y<=11
 end
 function M.closeToSegment(point,a,b)
@@ -61,16 +73,17 @@ function M.bag()
     return bag
 end
 -- Transactional, including mixed barrels. Never consume a partial reward.
-function M.deposit(bag,loot)
+function M.deposit(bag,loot,size)
+    size=size or M.slots
     local out={}
-    for i=1,M.slots do
+    for i=1,size do
         local slot=bag[i]
         out[i]=slot and {k=slot.k,n=slot.n} or false
     end
     for key,n in pairs(loot) do
         local limit=M.items[key].max
         for pass=1,2 do
-            for i=1,M.slots do
+            for i=1,size do
                 local slot=out[i]
                 if pass==2 and not slot then
                     slot={k=key,n=0}

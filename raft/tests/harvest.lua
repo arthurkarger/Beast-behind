@@ -29,7 +29,7 @@ for name,parts in pairs(forms) do
     end
 end
 for key in pairs(M.items) do
-    if key~="Hook" then assert(forms[key.."1"] and forms[key.."2"]) end
+    if key~="Hook" and key~="Rope" then assert(forms[key.."1"] and forms[key.."2"]) end
 end
 local initial=M.bag()
 local bag=M.deposit(initial,{Wood=51,Plastic=5})
@@ -77,7 +77,17 @@ Random={new=function()
         NextNumber=function(_,i,j) return i+(j-i)*math.random() end}
 end}
 local t=1000
-local services={Players=players,RunService=run,ReplicatedStorage={WaitForChild=function() return M end}}
+local B=dofile("src/BuildRules.luau")
+a.UserId,b.UserId=100,101
+local modules={BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
+modules.BuildPhysics=function(_,_,_,rootOf,api)
+    api.position=function(p) return rootOf(p).Position-center-v(0,1.35,0) end
+    api.occupied=function() return false end
+    api.standing=api.occupied
+    api.create,api.rotate,api.extent,api.destroy=function() end,function() end,function() end,function() end
+end
+local folder={WaitForChild=function(_,k) return assert(modules[k]) end}
+local services={Players=players,RunService=run,ReplicatedStorage=folder,ServerScriptService=folder}
 local env=setmetatable({
     game={GetService=function(_,name) return services[name] end},
     require=function(m) return m end,
@@ -208,4 +218,31 @@ for i=1,100 do
     end
     assert(n<=M.limit)
 end
+-- Test the same OceanPlay dispatcher and claim records used by the real net.
+a.hum.Health=100
+for i=2,M.slots do bags[a][i]=false end
+bags[a][2]={k="Wood",n=12}
+bags[a][3]={k="Leaf",n=6}
+request(a,"craft",3)
+assert(B.total(bags[a],"Rope")==3)
+request(a,"place","Net",1,0,0,0)
+local net=assert(M.layout.nets[B.key(1,0,0)])
+assert(B.total(bags[a],"Wood")==8)
+local real
+for key,f in pairs(items) do
+    f.sign,f.x,f.slope,f.swing=-1,28,0,0
+    if not real and f.k~="Barrel" then real=f end
+end
+real.sign,real.t,real.seed,real.z,real.speed,real.x=1,t,0,8.5,0,13
+step(.2)
+assert(#net.cargo==1 and not items[real.id])
+a.hum.RootPart.Position=v(6,4.35,8.5)
+request(a,"use",net.id)
+assert(#net.cargo==0)
+request(a,"place","Foundation",0,-2,0,0)
+a.hum.RootPart.Position=v(4,4.35,-7.5)
+request(a,"charge")
+assert(rigs[a].phase=="charge")
+request(a,"cancel")
+print("OK: OceanPlay craft, real drift intercepted once, extension hook")
 print("OK: two players, distance, single claim, barrel, full bag, 40-stud flight, triple catch, cancel, death, drift and art")

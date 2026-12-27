@@ -114,5 +114,55 @@ for _,touch in ipairs({false,true}) do
     local n=#nodes
     for i=1,1000 do ui:update("idle",true,0,0,nil) end
     assert(n==#nodes,"per frame allocation")
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations")
+    -- Auxiliary panels share this ScreenGui and reuse the hotbar state.
+    local B=dofile("src/BuildRules.luau")
+    local fakeV={__index=function(self,k) if k=="Unit" then return self end end,
+        __mul=function(a,b) return a end,__add=function(a,b) return a end}
+    local function vector() return setmetatable({},fakeV) end
+    Vector3.new=vector
+    CFrame={new=any,lookAt=any}
+    local kit={recycle=function() end,prop=function(k)
+        assert(B.types[k])
+        return {PivotTo=function() end,GetBoundingBox=function()
+            return {Position=vector()},{X=8,Y=8,Z=8}
+        end}
+    end}
+    local commands={}
+    local selected
+    function commands.select(k) selected=k end
+    local workshop=dofile("src/WorkshopUI.luau")(ui,remote,B,M,kit,commands)
+    local modal=child(screen,"WorkshopShade")
+    local recipe=child(modal,"BuildMenu")
+    local seen=0
+    workshop:modeTo("menu")
+    for i,g in ipairs(B.groups) do
+        child(recipe,"Category"..i).Activated:fire()
+        for j=2,#g do
+            local row=child(recipe,"Recipe"..(j-1))
+            assert(row.Visible)
+            row.Activated:fire()
+            assert(selected==g[j])
+            seen=seen+1
+        end
+    end
+    assert(seen==13)
+    bag[5]={k="Leaf",n=9}
+    workshop:modeTo("craft")
+    local craft=child(modal,"CraftRope")
+    child(craft,"Max").Activated:fire()
+    child(craft,"Make").Activated:fire()
+    assert(sent[1]=="craft" and sent[2]==4)
+    workshop.id,workshop.slots,workshop.version=5,{{k="Rope",n=2}},1
+    workshop:modeTo("chest")
+    local chest=child(modal,"SharedChest")
+    child(chest,"Store1").Activated:fire()
+    assert(sent[1]=="transfer" and sent[2]==5 and sent[3]=="out" and sent[4]==1 and sent[5]==1 and sent[6]=="Rope")
+    child(chest,"Pack5").Activated:fire()
+    assert(sent[3]=="in" and sent[4]==5 and sent[6]=="Leaf")
+    workshop:modeTo("place","Foundation")
+    assert(ui.block and not bar.Visible and child(screen,"BuildActions").Visible)
+    workshop:modeTo("idle")
+    drain()
+    assert(not ui.block and bar.Visible and not modal.Visible)
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, 13 menu choices, multi-craft and chest transfers")
 end

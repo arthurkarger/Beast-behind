@@ -4,6 +4,20 @@ local UIS=game:GetService("UserInputService")
 local Tween=game:GetService("TweenService")
 local M=require(Rep:WaitForChild("Scavenge"))
 local art=require(Rep:WaitForChild("Icons"))
+-- Rope and hammer share the backpack's 64-unit rounded icon system.
+art.Rope={
+    {"13253B",31,30,49,46,22,-26},{"CE7835",31,30,43,40,20,-26},
+    {"FFDD80",30,28,41,35,17,-26},{"944724",30,29,32,27,13,-26},
+    {"FFB84A",30,29,27,23,11,-26},{"13253B",30,29,17,13,6,-26},
+    {"13253B",39,48,39,12,5,-32},{"FFD566",39,48,34,6,3,-32},
+    {"13253B",29,48,13,19,3,-20},{"F97B34",29,48,8,15,2,-20},
+}
+art.Build={
+    {"13253B",30,35,16,54,6,37},{"B05A2C",30,35,10,48,4,37},
+    {"FFCB56",33,29,7,33,3,37},{"13253B",39,19,45,22,4,37},
+    {"6E93A5",39,19,39,16,3,37},{"DEF5FF",41,15,36,6,2,37},
+    {"13253B",28,11,12,23,3,37},{"FF9E35",28,11,7,17,2,37},
+}
 local at,px,vec=UDim2.new,UDim2.fromOffset,Vector2.new
 local mid=vec(.5,.5)
 local color=Color3.fromHex
@@ -105,7 +119,7 @@ local function build(remote)
     edge(bagFace,3,15,4)
     box(bagFace,"Seafoam",px(0,0),px(60,60),aqua,15)
     picture(bagFace,2,1,56,"Pack")
-    if not ui.mobile then text(bagFace,"Key","B",-3,-5,20,21,16,cream,2) end
+    if not ui.mobile then text(bagFace,"Key","I",-3,-5,20,21,16,cream,2) end
     local pack=box(screen,"Inventory",at(.5,0,.5,0),px(606,352))
     pack.AnchorPoint=mid
     pack.ZIndex=5
@@ -116,7 +130,7 @@ local function build(remote)
     box(pack,"Lining",px(0,0),at(1,0,1,0),blue,24)
     box(pack,"Inside",px(3,3),at(1,-6,1,-6),dark,21)
     picture(pack,15,-9,72,"Pack")
-    local heading=text(pack,"Title","Mochila",96,2,180,52,36,cream,3)
+    local heading=text(pack,"Title","Mochila",89,2,143,52,31,cream,3)
     heading.TextXAlignment=Enum.TextXAlignment.Left
     local capacity=box(pack,"Capacity",px(414,13),px(116,34),ink,17)
     local count=text(capacity,"Used","",0,0,116,34,20)
@@ -172,6 +186,7 @@ local function build(remote)
     end
     function ui:setBag(data,index)
         slots=data
+        self.bag=data
         self.selected=index
         self.hook=slots[index] and slots[index].k=="Hook" or false
         moving=nil
@@ -179,6 +194,7 @@ local function build(remote)
     end
     function ui:choose(i)
         if not slots then return end
+        if self.block then return end
         if not self.open then
             if i>M.hotbar then return end
             if self.busy then remote:FireServer("cancel") end
@@ -246,10 +262,10 @@ local function build(remote)
     local toast=text(screen,"Notice","",0,0,280,35,21,cream,2)
     toast.AnchorPoint=vec(.5,0)
     toast.Visible=false
-    toast.ZIndex=7
+    toast.ZIndex=15
     local notices=box(screen,"Loot",px(18,28),px(174,196))
     local entries={}
-    local keys={"Wood","Leaf","Plastic","Scrap"}
+    local keys={"Wood","Leaf","Plastic","Scrap","Rope"}
     for _,k in ipairs(keys) do
         local root=box(notices,k,px(0,0),px(174,42))
         edge(root,2,16,3)
@@ -334,6 +350,7 @@ local function build(remote)
         packScale.Scale=panelTarget
         close.Position=px(pw-58,6)
         capacity.Position=px(pw-192,13)
+        capacity.Visible=not narrow
         detail.Position=narrow and px(18,354) or px(437,67)
         detail.Size=narrow and px(408,117) or px(151,269)
         medallion.Position=narrow and px(6,5) or px(22,12)
@@ -360,7 +377,7 @@ local function build(remote)
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
     function ui:toggle()
-        if not slots then return end
+        if not slots or self.block then return end
         if not self.open and self.busy then remote:FireServer("cancel") end
         self.open=not self.open
         moving=nil
@@ -374,14 +391,27 @@ local function build(remote)
             tween(veil,.14,{BackgroundTransparency=.48})
         end
         paint()
+        if self.onToggle then self.onToggle(self.open) end
     end
     close.Activated:Connect(function() ui:toggle() end)
     toggle.Activated:Connect(function() ui:toggle() end)
     ui.action,ui.cancel,ui.pickup,ui.dot=action,cancel,pickup,dot
+    ui.widgets={make=make,box=box,edge=edge,input=input,picture=picture,text=text,scaled=scaled,tween=tween}
+    ui.screen,ui.pack,ui.bar=screen,pack,bar
+    function ui:lock(value)
+        self.block=value
+        bar.Visible=not value
+        notices.Visible=not value and not self.open
+    end
     local hasCast=false
     local previousPhase,previousNear,previousRange
     function ui:update(phase,canCast,held,range,near)
         self.busy=phase~="idle"
+        if self.block then
+            pickup.Visible,action.Visible,cancel.Visible=false,false,false
+            gauge.Visible,dot.Visible,tip.Visible=false,false,false
+            return
+        end
         local ready=not self.open and self.hook==true and canCast==true
         local charging=phase=="charge"
         local pull=phase=="fly" or phase=="float"
@@ -413,7 +443,7 @@ local function build(remote)
                 actionIcon(pull and "Pull" or "Cast")
             end
             tip.Text=self.mobile and "Segure para mirar e solte para lançar" or
-                (idle and "Segure o clique para lançar    •    B  Mochila" or
+                (idle and "Lançar com clique    •    B  Construir    •    I  Mochila" or
                 (pull and "Clique para puxar    •    Q  Cancelar" or
                 (charging and "Solte para lançar    •    Q  Cancelar" or "Recolhendo    •    Q  Cancelar")))
         end

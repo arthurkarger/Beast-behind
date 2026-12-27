@@ -48,6 +48,12 @@ local function splash(pos,count,gold)
         d.p.Transparency=0
     end
 end
+function view.buildEffect(pos,removing)
+    if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>65 then return end
+    splash(pos+v(0,.7,0),9,true)
+    sound("action_jump_land.mp3",removing and .82 or 1.32,.34)
+end
+function view.buildError() sound("volume_slider.ogg",.6,.19) end
 local trail={}
 for i=1,11 do trail[i]=ball(i==11 and .58 or .135,i==11 and rgb(255,189,55) or rgb(255,255,245)) end
 function view.aim(from,to)

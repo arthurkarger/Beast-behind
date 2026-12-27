@@ -1,0 +1,235 @@
+-- All positions are relative to Deck. Ground tiles straddle its origin.
+local B={unit=8, rise=8, reach=23, useRange=11, capacity=5, storage=12}
+B.groups={
+    {"Fundações","Foundation"},
+    {"Paredes","Wall","Half","Fence","Frame","Door"},
+    {"Pisos e telhados","Floor","Roof","Flat"},
+    {"Escadas e suportes","Stairs","Post"},
+    {"Armazenamento","Chest"},
+    {"Utilidades","Net"},
+}
+-- Display name, plank count, socket, placement hint.
+B.types={
+    Foundation={"Fundação de madeira",4,"tile","Encoste na lateral de uma fundação."},
+    Floor={"Piso superior",3,"tile","Apoie em pilar, parede ou escada."},
+    Wall={"Parede de madeira",3,"edge","Feche uma lateral do piso."},
+    Half={"Meia parede",2,"edge","Proteção de meia altura."},
+    Fence={"Cerca",2,"edge","Proteja a borda sem perder a vista."},
+    Post={"Pilar",2,"corner","Apoia os pisos que tocam este canto."},
+    Stairs={"Escada",5,"inside","O patamar vai à frente, um andar acima."},
+    Roof={"Telhado inclinado",4,"tile","Gire para mudar a inclinação."},
+    Flat={"Telhado plano",4,"tile","Cubra um espaço com apoio."},
+    Frame={"Moldura de porta",3,"edge","Instale uma porta nesta moldura."},
+    Door={"Porta de madeira",3,"door","Encaixe em uma moldura livre."},
+    Chest={"Baú",6,"inside","Guarde até 12 pilhas compartilhadas."},
+    Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
+}
+for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
+local dx,dz={0,1,0,-1},{-1,0,1,0}
+function B.dir(r) return dx[r+1],dz[r+1] end
+function B.hinge(fraction)
+    local cf=CFrame.new
+    return cf(-2.5,0,0)*CFrame.Angles(0,math.pi*.5*fraction,0)*cf(2.5,0,0)
+end
+function B.cell(n) return math.floor(n/B.unit) end
+function B.key(x,z,h) return (x+0)..":"..(z+0)..":"..(h+0) end
+local key=B.key
+function B.edge(x,z,h,r)
+    local a,b=B.dir(r)
+    return key(x*2+a,z*2+b,h)
+end
+function B.new()
+    local s={tile={},inside={},corner={},edge={},door={},byId={},nets={},interact={},count=0}
+    for x=-1,0 do for z=-1,0 do
+        s.tile[key(x,z,0)]={k="Foundation",x=x,z=z,h=0,r=0,core=true}
+    end end
+    return s
+end
+function B.socket(p)
+    local t=B.types[p.k][3]
+    return t,(t=="edge" or t=="door") and B.edge(p.x,p.z,p.h,p.r) or key(p.x,p.z,p.h)
+end
+function B.xyz(p)
+    local t=B.types[p.k][3]
+    local x,z=p.x*8,p.z*8
+    if t~="corner" then x,z=x+4,z+4 end
+    if t=="edge" or t=="door" then
+        local a,b=B.dir(p.r)
+        x,z=x+4*a,z+4*b
+    end
+    return x,p.h*8,z
+end
+function B.set(s,p,add)
+    local t,i=B.socket(p)
+    local value=add and p or nil
+    s[t][i],s.byId[p.id]=value,value
+    if p.k=="Net" then s.nets[i]=value end
+    if p.k=="Chest" or p.k=="Net" or p.k=="Door" then s.interact[p.id]=value end
+    s.count=s.count+(add and 1 or -1)
+end
+function B.walk(s,x,z,h)
+    local p=s.tile[key(x,z,h)]
+    return p and (p.k=="Foundation" or p.k=="Floor" or p.k=="Flat" or p.k=="Net")
+end
+function B.onDeck(s,x,y,z)
+    if y<.55 then return false end
+    for a=B.cell(x-.72),B.cell(x+.72) do
+        for b=B.cell(z-.72),B.cell(z+.72) do
+            for h=math.max(0,math.floor((y-13)/8)),math.floor(y/8) do
+                local lift=y-8*h
+                local o=s.inside[key(a,b,h)]
+                if B.walk(s,a,b,h) and (lift<=9.65 or (lift<=13 and o and o.k=="Stairs")) then return true end
+            end
+        end
+    end
+    return false
+end
+local function floor(s,x,z,h)
+    local q=s.tile[key(x,z,h)]
+    return q and (q.k=="Foundation" or q.k=="Floor")
+end
+local function supported(s,p)
+    local x,z,h,k=p.x,p.z,p.h,p.k
+    local t=B.types[k][3]
+    if t=="corner" then
+        for a=x-1,x do for b=z-1,z do if floor(s,a,b,h) then return true end end end
+    elseif t=="door" then
+        local e=s.edge[B.edge(x,z,h,p.r)]
+        return e and e.k=="Frame"
+    elseif t=="edge" then
+        local a,b=B.dir(p.r)
+        return floor(s,x,z,h) or floor(s,x+a,z+b,h)
+    elseif t=="inside" then
+        return floor(s,x,z,h)
+    elseif h==0 then
+        for r=0,3 do local a,b=B.dir(r)
+            if floor(s,x+a,z+b,0) then return true end
+        end
+    else
+        for a=x,x+1 do for b=z,z+1 do
+            if s.corner[key(a,b,h-1)] then return true end
+        end end
+        for r=0,3 do
+            local e=s.edge[B.edge(x,z,h-1,r)]
+            if e and (e.k=="Wall" or e.k=="Frame") then return true end
+            local a,b=B.dir(r)
+            local stair=s.inside[key(x-a,z-b,h-1)]
+            if stair and stair.k=="Stairs" and stair.r==r then return true end
+        end
+    end
+    return false
+end
+local function enclosed(s,x,z)
+    for r=0,3 do local a,b=B.dir(r)
+        if not s.tile[key(x+a,z+b,0)] then return false end
+    end
+    return true
+end
+function B.valid(s,p)
+    local x,z,h,r,k=p.x,p.z,p.h,p.r,p.k
+    local t,i=B.socket(p)
+    if s[t][i] then return false,"Espaço ocupado" end
+    if t=="tile" then
+        if (h==0)~=(k=="Foundation" or k=="Net") then return false,"Andar incorreto" end
+        if h==0 then
+            if k=="Net" and enclosed(s,x,z) then return false,"Use uma borda livre" end
+            s.tile[i]=p
+            for j=0,3 do
+                local a,b=B.dir(j)
+                if s.nets[key(x+a,z+b,0)] and enclosed(s,x+a,z+b) then
+                    s.tile[i]=nil
+                    return false,"Deixe a rede na borda"
+                end
+            end
+            s.tile[i]=nil
+        else
+            local below=s.inside[key(x,z,h-1)]
+            if below and below.k=="Stairs" then return false,"Deixe a escada livre" end
+            local under=s.tile[key(x,z,h-1)]
+            if under and under.k=="Roof" then return false,"Há um telhado inclinado" end
+        end
+    elseif t=="inside" then
+        if k=="Stairs" then
+            if s.tile[key(x,z,h+1)] or s.edge[B.edge(x,z,h,r)] or s.edge[B.edge(x,z,h,(r+2)%4)] then
+                return false,"Libere a passagem da escada"
+            end
+        end
+    elseif t=="edge" then
+        local a,b=B.dir(r)
+        for j=0,1 do
+            local o=s.inside[key(x+a*j,z+b*j,h)]
+            if o and o.k=="Stairs" and o.r%2==r%2 then return false,"Passagem da escada" end
+        end
+    end
+    -- Preserve the central spawn and rescue point, including headroom.
+    local u,_,w=B.xyz(p)
+    if h==0 and ((math.abs(u)<2 and math.abs(w)<2) or (t=="edge" and (u==0 or w==0) and math.abs(u+w)<8)) then return false,"Área de retorno" end
+    if not supported(s,p) then
+        return false,t=="door" and "Precisa de moldura" or "Falta apoio na jangada"
+    end
+    return true
+end
+-- Vertical supports always lead down one level. Only the foundation layer
+-- can contain cycles, so one flood fill there plus local support checks suffice.
+function B.removable(s,p)
+    if not p or p.core then return false,"Fundação principal protegida" end
+    if p.slots then for _,v in ipairs(p.slots) do if v then return false,"Esvazie o baú" end end end
+    if p.cargo and #p.cargo>0 then return false,"Recolha os itens da rede" end
+    B.set(s,p,false)
+    local ok=true
+    if p.k=="Foundation" then
+        local queue,seen={{0,0}},{[key(0,0,0)]=true}
+        local head=1
+        while head<=#queue do
+            local pos=queue[head]
+            head=head+1
+            for r=0,3 do
+                local a,b=B.dir(r)
+                a,b=a+pos[1],b+pos[2]
+                local i=key(a,b,0)
+                if not seen[i] and floor(s,a,b,0) then
+                    seen[i]=true
+                    queue[#queue+1]={a,b}
+                end
+            end
+        end
+        for i,q in pairs(s.tile) do if q.k=="Foundation" and not seen[i] then ok=false break end end
+    end
+    for _,q in pairs(s.byId) do
+        if q.k~="Foundation" and not supported(s,q) then ok=false break end
+    end
+    B.set(s,p,true)
+    if not ok then return false,"Outra peça depende deste apoio" end
+    return true
+end
+function B.total(bag,k)
+    local n=0
+    for _,v in ipairs(bag or {}) do if v and v.k==k then n=n+v.n end end
+    return n
+end
+function B.canPay(bag,cost)
+    for k,n in pairs(cost) do if B.total(bag,k)<n then return false end end
+    return true
+end
+function B.spend(bag,cost)
+    if not B.canPay(bag,cost) then return end
+    local out={}
+    for i,v in ipairs(bag) do out[i]=v and {k=v.k,n=v.n} or false end
+    for k,n in pairs(cost) do
+        for i,v in ipairs(out) do
+            if v and v.k==k then
+                local take=math.min(n,v.n)
+                n,v.n=n-take,v.n-take
+                if v.n==0 then out[i]=false end
+                if n==0 then break end
+            end
+        end
+    end
+    return out
+end
+function B.refund(p)
+    local out={}
+    for k,n in pairs(B.types[p.k].cost) do out[k]=math.floor(n/2) end
+    return out
+end
+return B

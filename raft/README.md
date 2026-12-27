@@ -1,6 +1,41 @@
-# 4 Weeks on a Raft · 0.2.1
+# 4 Weeks on a Raft · 0.3.0
 
-O arquivo publicado é [4WeeksOnARaft_0.2.1.rbxlx](../4WeeksOnARaft_0.2.1.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+O arquivo publicado é [4WeeksOnARaft_0.3.0.rbxlx](../4WeeksOnARaft_0.3.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+
+## Construção e fabricação
+
+Entre em um servidor novo. Recolha quatro madeiras, abra **Construir**, escolha **Fundações** e mire na água ao lado do convés. As estruturas são compartilhadas e duram a partida inteira, inclusive depois de morrer ou sair. Uma nova partida começa na jangada original.
+
+| Ação | PC | Celular |
+| --- | --- | --- |
+| Construção | B | Martelo |
+| Posicionar | Clique esquerdo | Mire pelo centro e toque em Colocar |
+| Girar 90° | R | Girar |
+| Mudar andar | + e − na tela | + e − na tela |
+| Sair | Esc, Q ou B | Cancelar |
+| Desmontar | X e clique na peça | Remover, mire e confirme |
+| Abrir porta, baú ou rede | E | Toque na ação próxima |
+| Fazer corda | I, Fabricar | Mochila, Fabricar |
+
+Verde indica encaixe válido. Amarelo indica que faltam materiais. Vermelho sinaliza posição inválida. O servidor confere também os personagens na área antes de descontar materiais. A mochila permite escolher a quantidade ou fabricar o máximo. Cada folha coletada concede uma fibra.
+
+| Peça | Madeira | Cordas |
+| --- | ---: | ---: |
+| Fundação | 4 | 0 |
+| Piso superior | 3 | 0 |
+| Parede | 3 | 0 |
+| Meia parede, cerca ou pilar | 2 | 0 |
+| Escada | 5 | 0 |
+| Telhado inclinado ou plano | 4 | 0 |
+| Moldura ou porta | 3 | 0 |
+| Baú | 6 | 0 |
+| Rede coletora | 4 | 3 |
+
+- A grade mede 8 studs por lado e andar. Pilares se encaixam nos cantos. Paredes e molduras ocupam arestas. A porta exige uma moldura. Para subir, coloque o piso na saída superior da escada e deixe livre o espaço acima dos degraus.
+- O baú aceita 12 pilhas. Escolha uma pilha na mochila para depositar ou no baú para retirar. O gancho fica com o jogador. A rede ocupa uma célula da borda. Instale-a no caminho dos objetos, por exemplo ao lado dos barris laranja da jangada. Cada objeto ocupa uma das cinco vagas e o barril mantém o conteúdo original.
+- O autor pode remover uma peça enquanto estiver conectado. Ao sair, libera a peça para a tripulação. A remoção devolve metade de cada material, arredondada para baixo. A base inicial é protegida. Esvazie depósitos e redes e remova as peças dependentes antes dos apoios.
+- O servidor administra inventários e encaixes em uma fila de eventos sem esperas. A colisão usa o mesmo referencial estável de Deck. Os modelos visuais ficam no Hull local que já navega com as ondas. O servidor envia as mudanças e o estado inicial para quem entra depois.
+- [Planejamento no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=7-796). Os 13 modelos editáveis ficam em [Structures.blend](art/Structures.blend). Rode `blender -b -t 3 --python-exit-code 1 -P art/structures.py` na pasta raft para regenerar a cena e a tabela Structures.luau.
 
 ## O que mudou na 0.2.1
 
@@ -21,7 +56,7 @@ Cada jogador entra com um gancho de madeira no primeiro atalho. Os recursos são
 | Cancelar | Q | Toque no símbolo vermelho de cancelar |
 | Pegar de perto, inclusive nadando | E | Toque em Pegar |
 | Selecionar | 1 a 6 | Toque no atalho |
-| Abrir a mochila | B | Toque na mochila |
+| Abrir a mochila | I | Toque na mochila |
 
 Com a mochila aberta, escolha o item e depois o destino. Pilhas do mesmo tipo se juntam até 50 unidades. Os 24 espaços da mochila e os seis atalhos aceitam trocas. Para equipar o gancho que foi guardado, mova-o para um atalho e selecione esse atalho.
 
@@ -49,6 +84,8 @@ lua tests/spray.lua 30
 lua tests/harvest.lua
 lua tests/harvest.lua profile
 lua tests/pack.lua
+lua tests/building.lua
+lua tests/placement.lua
 ```
 
 Os testes de interface usam eventos e medidas simulados. Verifique fontes, recortes de tela, toque e desempenho em um cliente Roblox.
@@ -64,6 +101,9 @@ O Terrain desenha toda a água. Sailing, HaulView e SeaLife usam o mesmo relógi
 O casco responde a quatro pontos da água com uma pequena defasagem. O piso de colisão permanece fixo. No gerador, a jangada, o spawn e a câmera avançam juntos 4,5 studs em Z para afastar o centro do casco da linha de amplitude nula da aproximação.
 
 ## Teste no Roblox
+
+- Construa fundações ao redor da base, teste o gancho na extensão e tente remover uma fundação que sustenta outra. Confira portas, subida da escada, alinhamento de pisos e prévia nas quatro rotações.
+- Com dois jogadores, abra o mesmo baú e tente retirar a mesma pilha. Teste a rede cheia, a mochila cheia e a entrada em uma partida com estruturas existentes. Verifique a leitura da interface nas duas orientações do celular.
 
 - Entre num servidor novo e confira o mar com gráficos baixos e altos. A prévia do Studio é substituída pelo Terrain ao iniciar.
 - Com a câmera baixa e depois vista de cima, observe o arco das gotas brancas e azuis junto aos barris dos dois lados. Afaste a câmera e confira se os grupos continuam visíveis sem formar linhas contínuas. Mergulhe e confira se a cor de superfície e os respingos somem, se o mar está livre de terreno sólido e se os efeitos voltam ao emergir.

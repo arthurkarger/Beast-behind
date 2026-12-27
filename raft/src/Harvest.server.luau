@@ -131,6 +131,12 @@ local function award(p,s,id)
     all("earned",p,f.k,loot,f.variant)
     return true
 end
+local B=require(Rep:WaitForChild("BuildRules"))
+local server=game:GetService("ServerScriptService")
+local api={pack=pack,send=send,all=all,users=users}
+require(server:WaitForChild("BuildPhysics"))(B,deck,Players,rootOf,api)
+local workshop=require(server:WaitForChild("Workshop"))(B,M,api)
+M.rules,M.layout=B,workshop.layout
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
@@ -138,12 +144,12 @@ local function attachPlayer(p)
     users[p]=s
     idle(p,s,t,"equip")
     p.CharacterRemoving:Connect(function()
-        if users[p] then abort(p,s,now()) end
+        if users[p] then s.chest=nil abort(p,s,now()) end
     end)
 end
 Players.PlayerAdded:Connect(attachPlayer)
 Players.PlayerRemoving:Connect(function(p)
-    if users[p] then abort(p,users[p],now()) end
+    if users[p] then workshop.leave(p,users[p]) abort(p,users[p],now()) end
     users[p]=nil
 end)
 for _,p in ipairs(Players:GetPlayers()) do attachPlayer(p) end
@@ -153,7 +159,7 @@ local function reel(p,s,t)
     s.rig={phase="reel",t=t,sample=t,point=point,cargo={},equipped=true}
     publish(p,s)
 end
-local function request(p,op,a,b)
+local function request(p,op,a,b,c,d,e)
     local s=users[p]
     if not s then return end
     local t=now()
@@ -165,6 +171,7 @@ local function request(p,op,a,b)
         if t<s.sync then return end
         s.sync=t+2
         pack(p,s)
+        workshop.sync(p)
         for _,f in pairs(resources) do send(p,"add",f) end
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
         return
@@ -191,6 +198,8 @@ local function request(p,op,a,b)
             if not f or claims[a] or (pos-M.drift(f,t)).Magnitude>M.reach then return end
             s.manual=t+0.3
             award(p,s,a)
+        elseif op=="place" or op=="salvage" or op=="craft" or op=="transfer" or op=="use" or op=="closeChest" then
+            workshop.request(p,s,api.position(p),t,op,a,b,c,d,e)
         elseif op=="charge" and r.equipped and t>=s.deadline then
             if not M.onDeck(pos,center) then send(p,"note","Lance da jangada") return end
             s.rig={phase="charge",t=t,equipped=true}
@@ -275,13 +284,18 @@ end
 local t0=now()
 for i=0,8 do spawnResource(t0,center.Z-55+i*13+random(-5,5)) end
 local nextSpawn=t0+random(1.2,3.1)
-local last=t0
+local last,netTick=t0,t0
 Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
     for p,s in pairs(users) do stepPlayer(p,s,t,t-last) end
+    local sample=t>=netTick and next(workshop.layout.nets)
+    if sample then netTick=t+.1 end
     for id,f in pairs(resources) do
-        if not claims[id] and M.drift(f,t).Z-center.Z>62 then remove(id) end
+        if not claims[id] then
+            local point=M.drift(f,t)-center
+            if point.Z>62 or (sample and workshop.capture(f,rewards[id],point)) then remove(id) end
+        end
     end
     if total<M.floor or (total<M.limit and t>=nextSpawn) then
         spawnResource(t,center.Z-random(56,68))
