@@ -12,6 +12,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         end
     end
     function S.reset(s,respawn)
+        s.air,s.airLast,s.airMax=nil,nil,nil
         s.food,s.water=respawn and 70 or 100,respawn and 70 or 100
         s.shownFood,s.shownWater=nil,nil
         s.meal,s.elapsed,s.starve,s.exposure=0,0,0,0
@@ -25,6 +26,17 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         if not hum or hum.Health<=0 or not hum.RootPart or hum.RootPart.Anchored then return end
         local root=hum.RootPart
         local swimming=root.Position.Y<1
+        if api.sea then
+            local submerged=root.Position.Y< -1.72
+            local capacity,damage
+            s.air,capacity,damage=api.sea.air(s.air,dt,submerged,B.total(s.bag,"Tank")>0)
+            if damage>0 then hum:TakeDamage(damage) end
+            local air=math.ceil(s.air)
+            if air~=s.airLast or capacity~=s.airMax then
+                s.airLast,s.airMax=air,capacity
+                api.send(p,"air",air,capacity)
+            end
+        end
         local storm=weather=="storm" and swimming
         local cost=dt*(swimming and cfg.swimCost or 1)*(storm and cfg.stormCost or 1)
         s.exposure=storm and s.exposure+dt or 0
@@ -40,7 +52,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         if s.starve>0 then
             local rate=(s.food==0 and cfg.hungerDamage or 0)+(s.water==0 and cfg.thirstDamage or 0)
             hum:TakeDamage(dt*rate*(1+math.min(1,s.starve/cfg.rampSeconds)))
-        elseif not storm and s.food>=cfg.fed and s.water>=cfg.fed and hum.Health>0 and hum.Health<hum.MaxHealth then
+        elseif (not s.air or s.air>0) and not storm and s.food>=cfg.fed and s.water>=cfg.fed and hum.Health>0 and hum.Health<hum.MaxHealth then
             hum.Health=math.min(hum.MaxHealth,hum.Health+dt*cfg.heal)
         end
         meters(p,s)
@@ -53,6 +65,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         if (recipe.food==0 or s.food>=100) and (recipe.water==0 or s.water>=100) then
             return note(p,"Você já está satisfeito")
         end
+        if api.perform then api.perform(p,recipe.food==0 and "drink" or "eat",key) end
         s.meal=t+.55
         item.n=item.n-1
         if item.n==0 then s.bag[i]=key=="FreshCup" and {k="Cup",n=1} or false end

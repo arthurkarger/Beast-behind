@@ -40,6 +40,34 @@ return function(ui,remote,M,view,build,player)
         show(2,food)
         show(3,water)
     end
+    local deck=M.deck
+    local air=w.box(meters,"Air",px(11,97),px(125,21),ink,11)
+    local oxygen=w.box(air,"Fill",px(4,4),px(117,13),teal,7)
+    local airLabel=w.text(air,"Time","",0,0,125,21,14,cream,1.6)
+    local hull=w.box(meters,"Hull",px(11,122),px(125,21),ink,11)
+    local wood=w.box(hull,"Fill",px(4,4),px(117,13),gold,7)
+    local hullLabel=w.text(hull,"Value","",0,0,125,21,14,cream,1.6)
+    air.Visible=false
+    local low=false
+    function H.air(n,capacity)
+        air.Visible=n<capacity
+        if n<=7 and not low then ui:note("Suba para respirar!") view.chime() end
+        low=n<=7
+        oxygen.BackgroundColor3=low and warning or teal
+        oxygen.Visible=n>0
+        airLabel.Text="O₂  "..n.." s"
+        w.tween(oxygen,.23,{Size=px(math.max(6,n*117/capacity),13)})
+    end
+    local function integrity()
+        local n=deck:GetAttribute("Integrity") or 100
+        hull.Visible=n<100
+        wood.BackgroundColor3=n<=35 and warning or gold
+        hullLabel.Text="Casco  "..n.."%"
+        w.tween(wood,.23,{Size=px(math.max(6,n*1.17),13)})
+        if n<=35 then ui:note("Repare o centro da jangada com o martelo!") end
+    end
+    deck:GetAttributeChangedSignal("Integrity"):Connect(integrity)
+    integrity()
     local marker,face,pulse=w.input(screen,"Context",px(0,0),116,48)
     marker.AnchorPoint=v(.5,.5)
     marker.Visible=false
@@ -174,7 +202,7 @@ return function(ui,remote,M,view,build,player)
         for _,point in ipairs(tags:GetTagged("ShorePickup")) do
             if (point.Position-pos).Magnitude<=8 then
                 local item=point:GetAttribute("Item")
-                offer("shore",point,point.Position,item=="TideChest" and 1.8 or .88,shoreNames[item])
+                offer("shore",point,point.Position,item=="TideChest" and 1.8 or .88,point:GetAttribute("Label") or shoreNames[item])
             end
         end
         for _,point in ipairs(tags:GetTagged("Rescue")) do
@@ -188,6 +216,9 @@ return function(ui,remote,M,view,build,player)
                     offer("tool",point,point.Position,2,M.tools[ui.tool].." "..point:GetAttribute("Hits"))
                 end
             end
+        end
+        if ui.tool=="Hammer" and (deck:GetAttribute("Integrity") or 100)<100 and (pos-deck.Position).Magnitude<10 then
+            offer("tool",0,deck.Position,1,"Casco • 1 madeira")
         end
         if view.reef then view.reef.targets(pos,offer) end
         build.targets(pos,t,offer)

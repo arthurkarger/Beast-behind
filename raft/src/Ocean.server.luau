@@ -1,4 +1,4 @@
--- 4 Weeks on a Raft | 0.1.8
+-- DON'T SINK! | 0.9.0
 -- One shared water volume. Client swim drift is bounded by the server rescue below.
 local Players = game:GetService("Players")
 local sea = workspace.Terrain

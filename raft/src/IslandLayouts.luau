@@ -1,6 +1,6 @@
 -- Shore coordinates in studs. West is the landing side. Terrain lives in IslandForms.
 -- The third field of a prop is scale, the fourth its heading.
-return {
+local layouts={
     PalmCove={landing=-20,
         landmark={"Castaway",36,-16,90},
         flowers={{15,-22,.76,47},{21,-15,1,12},{30,-4,1.3,78},{35,6,.94,22},{34,10,.69,91},{15,22,.84,32},{39,-13,.97,80}},
@@ -41,3 +41,35 @@ return {
         sites={{10,-17},{13,-26},{23,-40},{35,-38},{34,-27},{53,-27},{58,-19},{62,-2},{57,9},{45,2},{33,-9},{23,-10},{17,-2},{29,6},{31,-5},{25,21},{38,14},{40,28},{44,42},{52,30},{15,15}},
     },
 }
+
+-- Match the Blender mesh. Props and chest footprints retain player scale.
+local settings={
+    PalmCove={"SaltArch",40,0,{{14,-18},{25,15}}},
+    RockyHaven={"BlackPass",39,-18,{{22,19},{34,-12},{53,13}}},
+    EmeraldIsle={"VeilGrotto",40,4,{{21,-11},{35,9},{48,-6}}},
+}
+for name,m in pairs(layouts) do
+    m.landing=m.landing*1.55
+    for key,list in pairs(m) do
+        if key=="landmark" then
+            list[2],list[3]=list[2]*1.55,list[3]*1.55
+        elseif type(list)=="table" then
+            for _,r in ipairs(list) do
+                r[1],r[2]=r[1]*1.55,r[2]*1.55
+                if key=="shelf" then r[3],r[4]=r[3]*1.55,r[4]*1.55 end
+            end
+        end
+    end
+    local cfg=settings[name]
+    m.grotto={cfg[1],cfg[2]*1.55,cfg[3]*1.55}
+    m.runners=cfg[4]
+    for _,row in ipairs(m.runners) do row[1],row[2]=row[1]*1.55,row[2]*1.55 end
+    -- Do not bury loot or harvest nodes in a pillar.
+    for _,rows in ipairs({m.Palm,m.Breadfruit,m.Slate,m.Basalt,m.sites,m.chests,m.flowers,m.FanFern,m.BeachGrass}) do
+        for i=#rows,1,-1 do
+            local r=rows[i]
+            if math.abs(r[1]-m.grotto[2])<10.6 and math.abs(r[2]-m.grotto[3])<11.2 then table.remove(rows,i) end
+        end
+    end
+end
+return layouts

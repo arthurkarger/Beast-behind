@@ -36,15 +36,27 @@ M.balance={
     woodHits=3,stoneHits=4,
 }
 function M.tier(day)
+    if day>21 then
+        local high=M.balance.tiers[#M.balance.tiers]
+        local d={}
+        for k,v in pairs(high) do d[k]=v end
+        local pressure=1-21/day
+        d.day,d.chase,d.gap=day,20+4*pressure,38-14*pressure
+        d.hits,d.range,d.again=3+math.floor(pressure*3),72+10*pressure,3.8-1.5*pressure
+        d.wind,d.weather=.52-.13*pressure,1.08+.22*pressure
+        return d
+    end
     for i=#M.balance.tiers,1,-1 do
         local d=M.balance.tiers[i]
         if day>=d.day then return d end
     end
 end
 M.recipes={Rod=M.rodCost,Axe={Wood=3,Rope=1},Pick={Wood=3,Rope=1},Spear={Wood=4,Rope=1},
-    Hammer={Wood=2,Scrap=1},Bandage={Leaf=3},Cup={Plastic=2}}
-M.recipeList={"Rod","Cup","Axe","Pick","Spear","Hammer","Bandage"}
-M.tools={Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
+    Hammer={Wood=2,Scrap=1},Bandage={Leaf=3},Cup={Plastic=2},
+    Tank={Glass=2,Copper=1,Plastic=3},Vest={Iron=2,Rope=2},IronSpear={Iron=1,Wood=3,Rope=1},
+    Harpoon={Iron=2,Copper=1,Rope=2}}
+M.recipeList={"Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon"}
+M.tools={Harpoon="Disparar",IronSpear="Golpear",Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
 local function item(k,name,category,desc,max)
     M.items[k]={name=name,type=category,desc=desc,max=max or 1}
 end
@@ -54,9 +66,13 @@ item("FreshCup","Água potável","Bebida","+42 água • devolve o copo")
 M.items.FreshCup.food,M.items.FreshCup.water=0,42
 item("Axe","Machado de madeira","Ferramenta","Corte árvores nas ilhas.")
 item("Pick","Picareta de madeira","Ferramenta","Extraia pedra nas ilhas e minérios nos recifes.")
-item("Hammer","Martelo de reparo","Ferramenta","Gaste 1 madeira por reparo.")
+item("Hammer","Martelo de reparo","Ferramenta","No centro, repare o casco com 1 madeira.")
 item("Spear","Lança de madeira","Defesa","Repila o tubarão a curta distância.")
 item("Bandage","Bandagem","Curativo","Cure-se ou reanime um aliado.",12)
+item("Tank","Cilindro de ar","Mergulho","Na mochila, aumenta o fôlego de 26 para 65 s.")
+item("Vest","Colete de ferro","Proteção","Na mochila, reduz danos de mordidas e pinças.")
+item("IronSpear","Lança reforçada","Defesa","Dois pontos de dano. Alcance de 14 studs.")
+item("Harpoon","Arpão","Defesa","Mire na criatura e dispare. Alcance de 43 studs.")
 item("Stone","Pedra","Material","Reforce as fundações.",50)
 item("Clay","Argila","Material","Construa um forno ou faça tijolos.",50)
 item("Sand","Areia","Material","Aqueça no forno para fazer vidro.",50)

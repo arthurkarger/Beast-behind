@@ -1,4 +1,4 @@
--- 4 Weeks on a Raft | 0.1.8. Leave all open water to native Terrain.
+-- DON'T SINK! | 0.9.0. Leave all open water to native Terrain.
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
@@ -286,7 +286,7 @@ local function animate()
         origin.CFrame=rest
     end
     local h,pitch,roll = Motion.heave(t,center.X,center.Z)
-    hull:PivotTo(rest*cf(0,h,0)*rot(pitch,0,roll))
+    hull:PivotTo(rest*cf(0,h-(deck:GetAttribute("Submersion") or 0),0)*rot(pitch,0,roll))
     updateEffects(t,eye)
     tide(t,eye,center)
 end

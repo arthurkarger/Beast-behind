@@ -17,8 +17,9 @@ return function(server,rep,players,env)
     require(rep:WaitForChild("Coast")).bind(deck,run)
     env.resetCourse=function()
         -- Recenter the ship and recalled passengers together during the wash.
-        local delta=home.Position-deck.Position
-        deck.CFrame=home
+        local destination=home-Vector3.new(0,deck:GetAttribute("Submersion") or 0,0)
+        local delta=destination.Position-deck.Position
+        deck.CFrame=destination
         env.crew.translate(delta)
     end
     local rng=Random.new()

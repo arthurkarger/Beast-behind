@@ -18,7 +18,7 @@ local function noop() end
 local a,b={UserId=14,Parent=true},{UserId=18,Parent=true}
 local users={[a]={selected=2,manual=0},[b]={selected=1,manual=0}}
 local hits
-local api={users=users,pack=noop,send=noop,occupied=noop,standing=noop,create=noop,destroy=noop,extent=noop}
+local api={perform=noop,users=users,pack=noop,send=noop,occupied=noop,standing=noop,create=noop,destroy=noop,extent=noop}
 function api.all(kind,pt,dir,state)
     if kind=="impact" then hits=(hits or 0)+1 end
 end
@@ -53,7 +53,7 @@ assert(not W.layout.tile[B.key(2,0,0)])
 W.reset()
 local deck={Position=v(0,1,0),GetAttribute=function() return 0 end}
 -- Attack behavior is exercised in shark.lua, including blocked approaches.
-assert(M.tier(21)==M.tier(999))
+assert(M.tier(21).gap>M.tier(999).gap)
 local records={}
 local store={GetAsync=function(_,k) return records[k] end,UpdateAsync=function(_,k,f) records[k]=f(records[k]) return records[k] end}
 game={GetService=function() return {GetDataStore=function() return store end} end}
@@ -63,14 +63,23 @@ Instance={new=function() return {AddTag=noop,SetAttribute=noop,Destroy=noop} end
 Color3={fromHex=noop}
 Enum={Material={Neon=1}}
 function typeof(part) return type(part)=="table" and "Instance" or type(part) end
-CFrame={new=function() return 0 end}
-deck.CFrame=0
+local cf={}
+cf.__index=cf
+function cf.__mul(x,y) return x end
+function cf:PointToObjectSpace(pt) return pt-self.Position end
+function cf:PointToWorldSpace(pt) return pt+self.Position end
+CFrame={new=function(x,y,z)
+    return setmetatable({Position=type(x)=="table" and x or v(x,y,z),Rotation=1},cf)
+end}
+deck.CFrame=CFrame.new(deck.Position)
 local E=dofile("src/Expedition.luau")({},api,M,B,deck,{reset=noop,sync=noop},noop,noop,function() return 1 end)
 for p,s in pairs(users) do
     p.CharacterAdded=signal()
     function p:LoadCharacterAsync()
-        self.h={Died=signal(),Health=100,MaxHealth=100}
-        self.Character={WaitForChild=function() return self.h end,GetPivot=function() return {Position=v(14,1,0)} end,PivotTo=noop}
+        self.h={HealthChanged=signal(),Died=signal(),Health=100,MaxHealth=100}
+        local root={Position=v(3,4,0),CFrame=CFrame.new(3,4,0)}
+        self.h.RootPart=root
+        self.Character={FindFirstChild=function(_,name) if name=="HumanoidRootPart" then return root end end,GetChildren=function() return {} end,WaitForChild=function() return self.h end,GetPivot=function() return root.CFrame end,PivotTo=noop}
         self.CharacterAdded.fire(self.Character)
     end
     p.Character=nil
@@ -82,10 +91,14 @@ b.h.Died.fire()
 assert(users[b].down and not E.over)
 u.bag=M.deposit(M.bag(),{Bandage=2})
 local mark=users[b].marker
+assert(b.h.RootPart.Anchored and mark.Position.X==3)
+deck.CFrame=CFrame.new(11,1,0)
+E.follow()
+assert(mark.Position.X==14 and b.h.RootPart.CFrame.Position.X==14)
 E.help(a,u,mark,{Position=v(0,1,0)},2) assert(users[b].down)
 E.help(a,u,mark,{Position=v(14,1,0)},3)
 E.help(a,u,mark,{Position=v(14,1,0)},5)
-assert(not users[b].down and b.h.Health==42 and B.total(u.bag,"Bandage")==1)
+assert(not users[b].down and not b.h.RootPart.Anchored and b.h.Health==42 and B.total(u.bag,"Bandage")==1)
 a.h.Died.fire() b.h.Died.fire()
 assert(E.over)
 E.restart(7)

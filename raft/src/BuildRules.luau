@@ -172,7 +172,7 @@ function B.valid(s,p)
     local coast=s.coast
     if coast then
         local u,_,w=B.xyz(p)
-        if u+6>=coast.x and u<coast.x+83 and w>=coast.z-57-coast.span and w<=coast.z+57 then
+        if u+6>=coast.x and u<coast.x+129 and w>=coast.z-86-coast.span and w<=coast.z+86 then
             return false,"Deixe espaço para a ilha"
         end
     end

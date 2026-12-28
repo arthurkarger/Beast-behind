@@ -58,21 +58,85 @@ end
 function view.chime() sound("volume_slider.ogg",.76,.26) end
 local predator=require(Rep:WaitForChild("SharkView"))(folder,Motion,M,splash,sound)
 view.shark,view.biteFX=predator.receive,predator.contact
-local swings={}
-function view.impact(p,tool,left,where)
+local animator=require(Rep:WaitForChild("DeckMotion"))
+local runners=require(Rep:WaitForChild("RunnerView"))(folder,splash,sound)
+view.runners=runners.receive
+function view.breaker(hull)
+    sound("impact_water.mp3",.59,.6)
+    splash(deck.Position+v(6,1,3),15,false)
+    splash(deck.Position+v(-6,1,-3),15,false)
+    if hull<=35 then sound("action_jump_land.mp3",.46,.65) end
+end
+local attacks={Spear="spear",IronSpear="spear",Harpoon="harpoon",Pick="pick",Axe="axe",Hammer="hammer",Cup="gather",Bandage="bandage",Revive="revive"}
+local meals={}
+local function clearMeal(p)
+    if meals[p] then meals[p].model:Destroy() meals[p]=nil end
+end
+function view.action(p,key,stamp,prop)
     if not p then return end
-    swings[p]=clock()
-    if tool=="Spear" then predator.hit() end
-    local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-    if p==player then
-        if tool=="Cup" then sound("impact_water.mp3",1.25,.32)
-        elseif tool=="Bandage" then sound("volume_slider.ogg",1.38,.24)
-        elseif tool=="Spear" then sound("action_falling.ogg",2,.27,.26)
-        else sound("action_jump_land.mp3",tool=="Pick" and 1.72 or tool=="Hammer" and 1.37 or .91,.43) end
+    animator.action(p,key,stamp)
+    clearMeal(p)
+    if key=="drink" or key=="eat" then
+        local drink=key=="drink"
+        local item=drink and "FreshCup" or prop=="Coconut" and "Coconut" or "Mango"
+        local fish=prop and string.match(prop,"^Grilled(.+)$")
+        if fish and M.species[fish] then item=fish end
+        local model=Kit.prop(item,folder)
+        model:ScaleTo(drink and .72 or fish and .38 or .54)
+        meals[p]={ch=p.Character,model=model,drink=drink,start=stamp}
     end
-    local at=where or root.Position+root.CFrame.LookVector*2
-    if (workspace.CurrentCamera.CFrame.Position-at).Magnitude<52 then splash(at,left==0 and 13 or 5,tool~="Cup") end
+    if key~="death" and key~="hurt" then
+        task.delay(math.max(0,stamp+animator.hit(key)-clock()),function()
+            local ch=p.Character
+            local arm=ch and ch:FindFirstChild("Right Arm")
+            if arm and (workspace.CurrentCamera.CFrame.Position-arm.Position).Magnitude<38 then
+                if key=="drink" then sound("impact_water.mp3",1.8,.16)
+                elseif key=="eat" then sound("action_footsteps_plastic.mp3",1.78,.18,.22)
+                elseif key=="plant" or key=="harvest" or key=="station" then
+                    sound("action_jump_land.mp3",1.65,.21)
+                    splash(arm.CFrame*v(0,-.84,0),4,true)
+                end
+            end
+        end)
+    end
+end
+function view.impact(p,tool,left,where,stamp)
+    if not p then return end
+    local key=attacks[tool]
+    if not key then return end
+    local t=stamp or clock()
+    animator.action(p,key,t)
+    task.delay(math.max(0,t+animator.hit(key)-clock()),function()
+        if not p.Parent then return end
+        local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+        if not root or root.Anchored then return end
+        local at=where or root.Position+root.CFrame.LookVector*2
+        if (workspace.CurrentCamera.CFrame.Position-at).Magnitude>65 then return end
+        local weapon=key=="spear" or key=="harpoon"
+        if weapon and where and left~=nil then predator.hit() end
+        if key=="harpoon" and where then
+            local start=root.Position+root.CFrame.LookVector*1.5
+            local distance=(where-start).Magnitude
+            if distance>.1 then
+                local line=Instance.new("Part")
+                line.Anchored,line.CanCollide,line.CanQuery,line.CanTouch,line.CastShadow=true,false,false,false,false
+                line.Color=Color3.fromHex("9AF8F4")
+                line.Material=Enum.Material.Neon
+                line.Size=v(.056,.056,distance)
+                line.CFrame=CFrame.lookAt((where+start)*.5,where)
+                line.Parent=folder
+                game:GetService("TweenService"):Create(line,TweenInfo.new(.18),{Transparency=1}):Play()
+                game:GetService("Debris"):AddItem(line,.22)
+            end
+        end
+        if p==player then
+            if tool=="Cup" then sound("impact_water.mp3",1.25,.32)
+            elseif tool=="Bandage" or tool=="Revive" then sound("volume_slider.ogg",1.38,.24)
+            elseif weapon then sound("action_falling.ogg",key=="harpoon" and 2.45 or 2,.27,.26)
+            else sound("action_jump_land.mp3",tool=="Pick" and 1.72 or tool=="Hammer" and 1.37 or .91,.43) end
+        end
+        if where or not weapon then splash(at,left==0 and 13 or 5,tool~="Cup") end
+    end)
 end
 function view.buildError() sound("volume_slider.ogg",.6,.19) end
 local trail={}
@@ -107,8 +171,9 @@ local function dropGear(p)
     gear[p]=nil
 end
 function view.leave(p)
+    clearMeal(p)
     angler.forget(p)
-    view.rigs[p]=nil swings[p]=nil
+    view.rigs[p]=nil animator.forget(p)
     dropGear(p)
 end
 local function equip(p,rod)
@@ -134,6 +199,10 @@ function view.rig(p,r)
     if not p then return end
     local prev=view.rigs[p]
     view.rigs[p]=r
+    if r.action=="equip" and (not prev or r.t~=prev.t) then
+        if not r.rod and (r.tool or r.equipped) then animator.action(p,"equip",r.t)
+        elseif not r.rod and prev and (prev.tool or prev.equipped) then animator.action(p,"stow",r.t) end
+    end
     if r.rod and r.phase=="idle" and prev and prev.rod and prev.phase~="idle" then
         local g=gear[p]
         if g and g.hook and prev.phase~="land" then g.returnAt,g.returnFrom=clock(),g.hook:GetPivot().Position end
@@ -150,7 +219,7 @@ function view.rig(p,r)
     elseif r.phase=="fishing" then sound("action_falling.ogg",2.4,.24,.42)
     elseif r.phase=="charge" then
         charging=sound("action_footsteps_plastic.mp3",1.45,.16,1.05)
-    elseif r.phase=="fly" then sound("action_falling.ogg",2.42,.27,.35)
+    elseif r.phase=="fly" then task.delay(math.max(0,r.t+.1-clock()),function() sound("action_falling.ogg",2.42,.27,.35) end)
     elseif r.phase=="float" then sound("impact_water.mp3",1.37,.4)
     elseif r.phase=="reel" then reeling=sound("action_swim.mp3",1.54,.22,3.1)
     elseif r.action=="equip" and r.equipped then sound("action_jump_land.mp3",1.86,.27) end
@@ -185,7 +254,7 @@ function view.earned(p,key,variant)
     if p==player then sound("volume_slider.ogg",key=="Barrel" and 1.18 or 1.6,.32) end
 end
 -- Undo only the overlay before Animator evaluates the next frame. Apply
--- an upper-arm pose after Animator, leaving locomotion and swimming intact.
+-- the sampled Blender channels after Animator, before the physics step.
 Run.PreAnimation:Connect(function()
     for motor,base in pairs(applied) do
         if motor.Parent then motor.Transform=base end
@@ -197,30 +266,8 @@ Run.PreSimulation:Connect(function(dt)
     for p,r in pairs(view.rigs) do
         local ch=p.Character
         local torso=ch and ch:FindFirstChild("Torso")
-        local motor=torso and torso:FindFirstChild("Right Shoulder")
         local hum=ch and ch:FindFirstChildOfClass("Humanoid")
-        if (r.equipped or r.tool or (swings[p] and t-swings[p]<.5)) and motor and hum and hum.Health>0 and hum:GetState()~=Enum.HumanoidStateType.Swimming then
-            if r.rod or r.phase=="fill" then
-                angler.pose(p,r,torso,hum,applied,t,dt)
-            else
-                local age=math.max(0,t-r.t)
-                local angle=.44+.024*sin(3*t)
-                if swings[p] and t-swings[p]<.48 then
-                    angle=.88+1.26*sin((t-swings[p])/.48*pi)
-                elseif r.tool then angle=.7
-                elseif r.phase=="charge" then angle=.44+1.95*ease(age/.42)
-                elseif r.phase=="fly" then angle=2.39-1.37*ease(age/.22)+.19*ease((age-.22)/.3)
-                elseif r.phase=="float" then angle=1.21+.04*sin(t*4)
-                elseif r.phase=="reel" then angle=1.12+.32*sin(age*13)
-                elseif r.action=="equip" then angle=angle*ease(age/.24)
-                elseif r.action=="finish" then angle=angle+(.69+.24*sin(9*age))*(1-ease(age/.44)) end
-                local base=motor.Transform
-                applied[motor]=base
-                local axis=motor.C0.Rotation
-                local pose=axis:Inverse()*rot(angle,0,.15)*axis
-                motor.Transform=base:Lerp(pose,r.phase=="idle" and .75 or .98)
-            end
-        end
+        if torso and hum then animator.pose(p,r,torso,hum,applied,t,dt,deck,angler) end
     end
 end)
 local function water(t,pos)
@@ -231,6 +278,17 @@ local function drawGear(p,r,t,wave,dt,cargo)
     local arm=ch and (ch:FindFirstChild("Right Arm") or ch:FindFirstChild("RightHand"))
     local root=ch and ch:FindFirstChild("HumanoidRootPart")
     local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+    local meal=meals[p]
+    if meal then
+        local age=t-meal.start
+        if arm and meal.ch==ch and root and age<(meal.drink and .63 or .56) then
+            dropGear(p)
+            local tilt=meal.drink and .95*math.sin(clamp(age/.61)*pi) or 0
+            meal.model:PivotTo(cf(arm.CFrame*v(0,-.82,-.1))*root.CFrame.Rotation*rot(tilt,0,0))
+            return
+        end
+        clearMeal(p)
+    end
     if r.tool and arm and root and hum and hum.Health>0 then
         local g=gear[p]
         if not g or g.tool~=r.tool then
@@ -238,12 +296,13 @@ local function drawGear(p,r,t,wave,dt,cargo)
             g={grip=Kit.prop(r.tool,folder),tool=r.tool}
             gear[p]=g
         end
-        local swing=swings[p] and sin(clamp((t-swings[p])/.48)*pi) or 0
-        local spear=r.tool=="Spear"
+        local orient,action=animator.tool(p)
+        local spear=r.tool=="Spear" or r.tool=="IronSpear" or r.tool=="Harpoon"
         local hand=arm.CFrame*cf(0,-arm.Size.Y*.41,-.16)
         local frame=cf(hand.Position)*root.CFrame.Rotation
         if r.phase=="fill" then g.grip:PivotTo(frame*cf(0,.31,0)) return end
-        g.grip:PivotTo(frame*cf(0,0,spear and -1.9*swing or 0)*rot(spear and -1.49 or -.33-1.08*swing,0,.1))
+        if spear and not action then orient=rot(-1.44,0,.09) end
+        g.grip:PivotTo(frame*(orient or rot(-.33,0,.1)))
         return
     end
     if not arm or not root or not hum or hum.Health<=0 or not r.equipped
@@ -263,9 +322,10 @@ local function drawGear(p,r,t,wave,dt,cargo)
     end
     local point
     if phase=="fly" then
-        local u=clamp((t-r.t)/r.duration)
-        if not g.origin then g.origin=socket.Position end
-        point=M.flight(r,t)+(g.origin-r.from)*(1-u)
+        local release=r.t+.1
+        local u=clamp((t-release)/(r.duration-.1))
+        if not g.origin or t<=release then g.origin=socket.Position end
+        point=g.origin:Lerp(r.to,u)+v(0,4*r.height*u*(1-u),0)
     elseif phase=="float" then
         point=water(wave,M.float(r,t))
     else
@@ -304,6 +364,7 @@ function view.update(t,dt)
     center=M.flat(deck.Position)
     local wave=time()-start
     predator.update(t,dt,center,wave)
+    runners.draw(t)
     table.clear(cargo)
     for p,r in pairs(view.rigs) do drawGear(p,r,t,wave,dt,cargo) end
     accumulator=accumulator+dt

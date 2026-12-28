@@ -59,7 +59,7 @@ return function(R,M,B,api,deck,rootOf)
         end
         s.manual=t+(R.ore[k] and M.balance.toolDelay or .32)
         state(id,left)
-        if R.ore[k] then api.all("impact",p,"Pick",left,target) end
+        if R.ore[k] then api.all("impact",p,"Pick",left,target) elseif api.perform then api.perform(p,"gather") end
         api.all("deposit",id,states[id])
     end
     function S.step(day,t)
@@ -95,16 +95,19 @@ return function(R,M,B,api,deck,rootOf)
             if root and root.Position.Y<=.4 then
                 local pos=root.Position-center
                 for i,c in ipairs(centers) do
-                    local d=pos-R.jelly(c,i,t)
-                    if d.X*d.X+d.Z*d.Z<1.93^2 and d.Y>=-2.24 and d.Y<=1.38 then
-                        local hum=p.Character:FindFirstChildOfClass("Humanoid")
-                        if hum and hum.Health>0 and hum:GetState()==Enum.HumanoidStateType.Swimming then
-                            s.stungUntil=t+4
-                            hum:TakeDamage(8)
-                            api.send(p,"note","Água-viva  •  −8 de vida")
+                    for j=0,((day.def and day.def.id=="bloom") and 1 or 0) do
+                        local d=pos-R.jelly(c,i+j*4,t)
+                        if d.X*d.X+d.Z*d.Z<1.93^2 and d.Y>=-2.24 and d.Y<=1.38 then
+                            local hum=p.Character:FindFirstChildOfClass("Humanoid")
+                            if hum and hum.Health>0 and hum:GetState()==Enum.HumanoidStateType.Swimming then
+                                s.stungUntil=t+4
+                                hum:TakeDamage(8)
+                                api.send(p,"note","Água-viva  •  −8 de vida")
+                            end
+                            break
                         end
-                        break
                     end
+                    if s.stungUntil and s.stungUntil>t then break end
                 end
             end
         end

@@ -15,9 +15,9 @@ end
 local function cf(x,y,z) return setmetatable({Position=v(x,y,z),yaw=0},CF) end
 CFrame={new=cf,Angles=function(_,yaw) local c=cf(0,0,0) c.yaw=yaw return c end}
 Color3={fromHex=function(s) return s end}
-Enum={Material={SmoothPlastic=1}}
-local blocks,models={},{}
 local function ignore() end
+NumberRange={new=ignore} NumberSequence={new=ignore} Enum={Material={SmoothPlastic=1,Grass=2,Slate=3}}
+local blocks,models={},{}
 local function instance(class)
     local p={SetAttribute=ignore,AddTag=ignore}
     if class=="Part" then table.insert(blocks,p) end
@@ -26,7 +26,7 @@ end
 Instance={new=instance}
 local kit={}
 function kit.prop(key)
-    local model={key=key,size=1,children={},SetAttribute=ignore}
+    local model={key=key,size=1,children={},AddTag=ignore,SetAttribute=ignore}
     for _,r in ipairs(assert(tide[key] or forms[key] or items[key],key)) do
         local p=instance("ModelPart")
         p.Name=r[1]
@@ -41,7 +41,7 @@ function kit.prop(key)
     return model
 end
 function kit.habitat(key,rows) assert(rows==tide[key]) return kit.prop(key) end
-local modules={IslandLayouts=layouts,IslandForms=forms,Kit=kit,Coast=C,TideKit=tide}
+local modules={Seamanship=dofile("src/Seamanship.luau"),IslandLayouts=layouts,IslandForms=forms,Kit=kit,Coast=C,TideKit=tide}
 local service={WaitForChild=function(_,k) return assert(modules[k]) end}
 local env=setmetatable({require=function(m) return m end,game={GetService=ignore}},{__index=_G})
 local rng={NextInteger=function(_,a,b) return b end,NextNumber=function() return .7 end}
@@ -57,7 +57,7 @@ for name,map in pairs(layouts) do
     assert(event.docked)
     local function count(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
     assert(count(event.nodes)==#map.Palm+#map.Breadfruit+#map.Basalt+#map.Slate)
-    assert(count(event.targets)==#map.sites)
+    assert(count(event.targets)==#map.sites+1)
     local mark=map.landmark
     assert(models[2].key==mark[1] and models[2].at.Position.Y>=2)
     for _,group in ipairs({map.sites,map.chests,map.flowers,map.Palm,map.Breadfruit,map.FanFern,map.Basalt,map.Slate}) do

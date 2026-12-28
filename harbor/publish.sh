@@ -29,3 +29,8 @@ if [[ "$status" != 2* ]]; then
 fi
 version=$(jq -er '.versionNumber | select(type=="number" and .>0)' response.json)
 echo "Published $1 $place version $version" | tee -a "$GITHUB_STEP_SUMMARY"
+
+# Run once for this release. No lobby version, access or routing changes.
+if [[ "$1" == Survival ]] && git diff --diff-filter=A --name-only HEAD^ HEAD | grep -Fxq raft/tests/after_publish.py; then
+    python3 raft/tests/after_publish.py "$version"
+fi

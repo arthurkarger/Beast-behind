@@ -182,7 +182,7 @@ for _,touch in ipairs({false,true}) do
     function vec.__index(a,k) if k=="Magnitude" then return math.sqrt(a.X^2+a.Y^2+a.Z^2) end end
     Vector3.new,Vector2.new=pt,pt
     table.clear=table.clear or function(tab) for k in pairs(tab) do tab[k]=nil end end
-    local target={Position=pt(0,0,5),Parent=true,GetAttribute=function() return "Coconut" end}
+    local target={Position=pt(0,0,5),Parent=true,GetAttribute=function(_,key) if key=="Item" then return "Coconut" end end}
     services.CollectionService={GetTagged=function(_,tag) return tag=="ShorePickup" and {target} or {} end}
     services.UserInputService.GetMouseLocation=function() return pt(422,195) end
     local zoom=52
@@ -191,12 +191,21 @@ for _,touch in ipairs({false,true}) do
     local user={Character={FindFirstChildOfClass=function() return {Health=92,MaxHealth=100} end}}
     local construction={targets=function(pos,t,offer) offer("use",7,pt(4,0,1),0,"Assar",2) end}
     local view={rigs={},floats={}}
+    local changed=signal()
+    M.deck={GetAttribute=function() return 100 end,GetAttributeChangedSignal=function() return changed end}
     local H=dofile("src/SurvivalHUD.luau")(ui,remote,M,view,construction,user)
     local marker=child(screen,"Context")
     local frame=child(child(marker,"Face"),"Badge")
     local part={Position=pt(0,0,0)}
     ui.screen.Enabled=true
     H.vitals(77,64)
+    H.air(12,26)
+    local meters=child(screen,"Vitals")
+    assert(child(meters,"Air").Visible and not child(meters,"Hull").Visible)
+    H.air(26,26)
+    M.deck.GetAttribute=function() return 52 end
+    changed:fire()
+    assert(not child(meters,"Air").Visible and child(meters,"Hull").Visible)
     for _,z in ipairs({52,24}) do
         zoom=z
         H.update(part,2,"idle")

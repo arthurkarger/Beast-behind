@@ -125,19 +125,28 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
         pos,day,target,layout.predator,lastTarget=nil,nil,nil,nil,nil
         tracks={}
     end
-    function S.repel(p,t)
+    function S.repel(p,t,key,spec,aim)
         if not pos or not target or t-lastHit<cfg.hitDelay or (target.tile and not exposed(target)) then return end
         local root=rootOf(p)
         if not root then return end
         local at=M.flat(root.Position-deck.Position)
         local d=pos-at
-        if d.Magnitude^2+(root.Position.Y-depth)^2>cfg.spear^2 then return end
+        if d.Magnitude^2+(root.Position.Y-depth)^2>(spec and spec.range or cfg.spear)^2 then return end
+        if key=="Harpoon" then
+            local delta=d+v(0,depth-root.Position.Y,0)
+            if delta.Magnitude>5 and delta.Unit:Dot(aim)<.83 then return end
+            local params=RaycastParams.new()
+            params.FilterDescendantsInstances={p.Character}
+            params.IgnoreWater,params.RespectCanCollide=true,true
+            if workspace:Raycast(root.Position,delta,params) then return end
+        end
         -- A player may reach over the rim they stand on, never through the raft.
         if not nav.line(at+d*.52,pos,.05) then return end
         lastHit=t
-        guard=guard-1
-        api.all("impact",p,"Spear",guard,M.flat(deck.Position)+pos+v(0,depth,0))
+        guard=math.max(0,guard-(spec and spec.damage or 1))
+        api.all("impact",p,key or "Spear",guard,M.flat(deck.Position)+pos+v(0,depth,0))
         if guard<=0 then finish(t,"flee") end
+        return true
     end
     local function patrol(t,dt)
         if t>=nextTurn then
@@ -206,7 +215,8 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
         local dist=(prey-priorMouth-segment*u).Magnitude
         priorMouth=mouth
         if dist<=2.3 and (at-pos):Dot(locked)>0 and nav.line(pos,at,0) then
-            h:TakeDamage(cfg.biteDamage)
+            local s=api.users[target.player]
+            h:TakeDamage(s and s.bag and B.total(s.bag,"Vest")>0 and 14 or cfg.biteDamage)
             api.all("biteFX",prey,false)
             finish(t,"fed")
         elseif blocked or t-since>.61 then finish(t,"miss") end

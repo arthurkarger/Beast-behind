@@ -1,7 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 base=Path(__file__).resolve().parent
-root=ET.parse(base.parent/'4WeeksOnARaft_0.8.0.rbxlx').getroot()
+root=ET.parse(base.parent/'DontSink_0.9.0.rbxlx').getroot()
 items={i.findtext('Properties/string[@name="Name"]'):i for i in root.iter('Item')}
 def add(parent,kind,name,src=None):
     obj=ET.SubElement(parent,'Item',{'class':kind,'referent':'RBX'+format(900000+len(items),'032X')})
@@ -31,7 +31,7 @@ local function attachPlayer(p)
     end''')
 edit('Harvest','in ipairs(Players:GetPlayers()) do attachPlayer(p) end','in ipairs(Players:GetPlayers()) do task.spawn(attachPlayer,p) end')
 edit('Harvest','crew.attach(p,s)','crew.attach(p,s)\n    p:SetAttribute("Admitted",true)')
-edit('Harvest','if crew.over then\n        if op=="restart" and voyage then\n            shark.clear()\n            workshop.reset()\n            voyage.restart(t)\n            crew.restart(t)\n        end\n        return\n    end','''if op=="return" and (crew.over or s.down) then passage.back(p) return end
+edit('Harvest','if crew.over then\n        if op=="restart" and voyage then\n            shark.clear()\n            sea.reset()\n            workshop.reset()\n            voyage.restart(t)\n            crew.restart(t)\n        end\n        return\n    end','''if op=="return" and (crew.over or s.down) then passage.back(p) return end
     if crew.over then return end''')
 edit('Expedition','local E={over=false}','local E={over=false}\n    local passage=require(script.Parent.Passage)')
 edit('Expedition','marker(p,s)\n            persist(p,s)','marker(p,s)\n            passage.finish(p,s)\n            persist(p,s)')

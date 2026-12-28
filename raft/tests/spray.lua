@@ -49,9 +49,10 @@ local function new(name)
  if name=="Hull" then o.Parent=workspace end
  if name=="Deck" then o.Position=v(0,1.05,4.5) end
  if name=="Waterline" then o.CFrame=tr(0,0,4.5) end
+ function o:GetAttribute() return nil end
  function o:GetSunDirection() return v(-.792,.48,.37) end
  function o:PivotTo(p) self.CFrame=p end
- function o:WaitForChild(c) if c=='Motion' then return 'Motion' end return new(c) end
+ function o:WaitForChild(c) if c=='Motion' or c=='TideView' then return c end return new(c) end
  function o:Emit(n)
    assert(not under and self.Orientation and self.Parent.Class=='Attachment')
    local k=self.Name
@@ -72,6 +73,8 @@ game={GetService=function(_,name)
  if name=="RunService" then return {RenderStepped={Connect=function(_,fn) step=fn end}} end
  return new(name)
 end}
+-- TideView pool is exercised separately in reefview.lua.
+package.loaded.TideView=function() return function() end end
 package.loaded.Motion=dofile("src/Motion.luau")
 workspace=new('Workspace')
 workspace.CurrentCamera=new("Camera")

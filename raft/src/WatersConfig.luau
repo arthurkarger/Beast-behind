@@ -1,10 +1,10 @@
 -- Server-only weights, drift rates and loot. Variations are sampled independently.
 local C={
-    weights={island=35,supply=30,storm=20,fog=15},
-    density={island=.72,supply=1.67,storm=.68,fog=.96},
-    variations={island={"PalmCove","RockyHaven","EmeraldIsle"},
+    weights={island=35,supply=20,storm=18,fog=11,wreck=9,bloom=7},
+    density={wreck=.85,bloom=1.1,island=.72,supply=1.67,storm=.68,fog=.96},
+    variations={wreck={1},bloom={1},island={"PalmCove","RockyHaven","EmeraldIsle"},
         supply={.94,1,1.06},storm={.79,.91,1},fog={.84,.93,1}},
-    names={island="Tropical Island",supply="Supply Waters",storm="Ocean Storm",fog="Lost in the Fog"},
+    names={wreck="Sunken Cargo",bloom="Jellyfish Bloom",island="Tropical Island",supply="Supply Waters",storm="Ocean Storm",fog="Lost in the Fog"},
     approach=36,
     loot={
         Barrel={3,6,"Wood","Leaf","Plastic","Scrap","Coconut"},

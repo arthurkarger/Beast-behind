@@ -19,8 +19,8 @@ player:GetAttributeChangedSignal("Returning"):Connect(returning)
 local function ready()
     if player:GetAttribute("Returning") then return false end
     if not player:GetAttribute("Admitted") then label.Text="Checking your crew..." return false end
-    if not game:IsLoaded() or not rep:GetAttribute("Voyage") then label.Text="Preparing your raft..." return false end
-    label.Text="Getting ready to sail..."
+    if not game:IsLoaded() or not rep:GetAttribute("Voyage") then label.Text="DON'T SINK!  •  Preparing your raft..." return false end
+    label.Text="DON'T SINK!  •  Ready to sail"
     return player:GetAttribute("HudReady") and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 end
 local start=os.clock()

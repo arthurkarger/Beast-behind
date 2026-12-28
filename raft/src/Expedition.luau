@@ -86,6 +86,12 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         local function bind(ch)
             local h=ch:WaitForChild("Humanoid",10)
             if not h or users[p]~=s or ch~=p.Character then return end
+            h.BreakJointsOnDeath=false
+            local lastHP=h.Health
+            h.HealthChanged:Connect(function(hp)
+                if hp<lastHP and hp>0 and p.Character==ch and not s.revive then api.perform(p,"hurt") end
+                lastHP=hp
+            end)
             if s.revive then
                 h.Health=math.min(cfg.revive,h.MaxHealth)
                 s.revive=nil
@@ -94,6 +100,12 @@ return function(players,api,M,B,deck,life,abort,idle,now)
             h.Died:Connect(function()
                 if p.Character~=ch or users[p]~=s or s.down or E.over then return end
                 s.down=true
+                api.perform(p,"death")
+                local bodyRoot=h.RootPart or ch:FindFirstChild("HumanoidRootPart")
+                if bodyRoot then bodyRoot.Anchored=true end
+                for _,body in ipairs(ch:GetChildren()) do
+                    if body:IsA("BasePart") then body.CanCollide=false end
+                end
                 s.chest=nil
                 abort(p,s,now())
                 local at=ch:GetPivot().Position
@@ -137,8 +149,15 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         end
     end
     function E.follow()
-        for _,s in pairs(users) do
-            if s.marker and s.localPoint then s.marker.Position=deck.CFrame:PointToWorldSpace(s.localPoint) end
+        for p,s in pairs(users) do
+            if s.marker and s.localPoint then
+                local at=deck.CFrame:PointToWorldSpace(s.localPoint)
+                s.marker.Position=at
+                local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+                if root and root.Anchored and (root.Position-at).Magnitude>.005 then
+                    root.CFrame=CFrame.new(at)*root.CFrame.Rotation
+                end
+            end
         end
     end
     function E.help(p,s,part,root,t)
@@ -151,7 +170,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
                 s.bag=rest
                 api.pack(p,s)
                 idle(p,s,t)
-                api.all("impact",p,"Bandage")
+                api.all("impact",p,"Revive")
                 u.down,u.localPoint=false,nil
                 marker(other,u)
                 life.reset(u,true)

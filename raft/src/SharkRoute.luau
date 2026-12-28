@@ -7,7 +7,7 @@ return function(B,layout,radius)
     local function clear(p,r)
         local coast=layout.coast
         -- The whole swept shoreline stays reserved until the next voyage.
-        if coast and p.X+r>=coast.x-3 and p.Z+r>=coast.z-coast.span-57 and p.Z-r<=coast.z+57 then
+        if coast and p.X+r>=coast.x-3 and p.Z+r>=coast.z-coast.span-86 and p.Z-r<=coast.z+86 then
             return false
         end
         for x=B.cell(p.X-r),B.cell(p.X+r) do

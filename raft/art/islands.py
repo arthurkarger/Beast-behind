@@ -66,7 +66,7 @@ def face(kind,verts):
         parent.objects[-1].rotation_quaternion=(axes@Matrix((side,high,nz)).transposed()).to_quaternion()
 for name,(points,faces) in maps.items():
     group(name)
-    coords=[Vector((x,y,z)) for x,z,y in points]
+    coords=[Vector((1.55*x,y*(1.25 if y>0 else 1),1.55*z)) for x,z,y in points]
     for kind,polys in faces.items():
         for ids in polys:
             face(kind,[coords[j] for j in ids[:3]])
@@ -137,6 +137,7 @@ for idx,col in enumerate(['E85F2F','158593']):
         part('Rim',s*1.28,-.14,0,.4,2.4,3,'DC8636')
         part('Band',s*1.46,-.16,0,.19,2.38,.57,col)
         part('LidStrap',s*.95,1.2,0,.44,.41,3.02,col)
+exec(compile((out/'art/headlands.py').read_text(),'headlands.py','exec'))
 bpy.context.view_layer.update()
 rows=['-- Generated from the Blender kit in art/islands.py.','return {']
 for name,g in groups.items():

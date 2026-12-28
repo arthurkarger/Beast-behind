@@ -11,7 +11,12 @@ local event=Instance.new("RemoteEvent")
 event.Name="OceanPlay"
 local function now() return workspace:GetServerTimeNow() end
 local function send(p,...) event:FireClient(p,...) end
-local function all(...) event:FireAllClients(...) end
+local function all(op,...)
+    if op=="impact" then
+        local p,key,left,point=...
+        event:FireAllClients(op,p,key,left,point,now())
+    else event:FireAllClients(op,...) end
+end
 local function integer(n,max)
     return type(n)=="number" and n>=1 and n<=max and n%1==0
 end
@@ -149,6 +154,7 @@ end
 local B=require(Rep:WaitForChild("BuildRules"))
 local server=game:GetService("ServerScriptService")
 local api={pack=pack,send=send,all=all,users=users}
+function api.perform(p,key,prop) all("perform",p,key,now(),prop) end
 function api.setRain(value) Rep:SetAttribute("Shower",value) end
 function api.clearSky(origin)
     local exclude={}
@@ -172,6 +178,8 @@ Players.CharacterAutoLoads=false
 local crew=require(server:WaitForChild("Expedition"))(Players,api,M,B,deck,life,abort,idle,now)
 local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new(),require(server:WaitForChild("SharkRoute")))
 local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf)
+api.sea=require(Rep:WaitForChild("Seamanship"))
+local sea=require(server:WaitForChild("HighSeas"))(api,deck,workshop,rootOf,M,B,rng)
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
@@ -220,6 +228,7 @@ local function request(p,op,a,b,c,d,e)
     if crew.over then
         if op=="restart" and voyage then
             shark.clear()
+            sea.reset()
             workshop.reset()
             voyage.restart(t)
             crew.restart(t)
@@ -254,8 +263,10 @@ local function request(p,op,a,b,c,d,e)
                 return
             end
             s.manual=t+(key=="Spear" and M.balance.shark.hitDelay or M.balance.toolDelay)
-            if key=="Spear" then
-                shark.repel(p,t)
+            if api.sea.weapons[key] then
+                sea.attack(p,s,t,key,a,shark)
+            elseif key=="Hammer" and a==0 then
+                sea.patch(p,s,root,t)
             elseif key=="Hammer" then
                 workshop.repair(p,s,api.position(p),a)
             elseif key=="Cup" then
@@ -300,7 +311,7 @@ local function request(p,op,a,b,c,d,e)
             local f=resources[a]
             if not f or claims[a] or (pos-M.drift(f,t)).Magnitude>M.reach then return end
             s.manual=t+0.3
-            award(p,s,a)
+            if award(p,s,a) then api.perform(p,"gather") end
         elseif op=="place" or op=="salvage" or op=="craft" or op=="transfer" or op=="use" or op=="closeChest" then
             local before=s.bag[s.selected]
             local k=before and before.k
@@ -446,6 +457,7 @@ world={
         if not bag then send(p,"note","Mochila cheia") return false end
         s.bag=bag
         pack(p,s)
+        api.perform(p,k=="TideChest" and "chest" or "gather")
         all("earned",p,k,loot,1)
         return true
     end,
@@ -470,6 +482,7 @@ Run.Heartbeat:Connect(function()
     workshop.rain(t,api.rain)
     reef.step(day,t)
     shark.step(day,t)
+    sea.step(day,t,math.min(.25,t-last))
     for p,s in pairs(users) do
         if not s.down then
             s.danger=day and day.intensity

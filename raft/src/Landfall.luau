@@ -3,6 +3,7 @@ return function(server,rep,env,rng,config)
     local layouts=require(server:WaitForChild("IslandLayouts"))
     local shapes=require(rep:WaitForChild("IslandForms"))
     local tide=require(rep:WaitForChild("TideKit"))
+    local seamanship=require(rep:WaitForChild("Seamanship"))
     local Kit=require(rep:WaitForChild("Kit"))
     local coast=require(rep:WaitForChild("Coast"))
     local cf,turn=CFrame.new,CFrame.Angles
@@ -18,10 +19,20 @@ return function(server,rep,env,rng,config)
             end
         end
     end
-    local function collect(c,m,k)
+    local function collect(c,m,k,guaranteed)
         local chest=k=="TideChest"
         local loot=config.reward(rng,k)
-        if chest then loot.TomatoSeed,loot.CarrotSeed,loot.MelonSeed=2,2,1 end
+        if chest then
+            loot.TomatoSeed,loot.CarrotSeed,loot.MelonSeed=2,2,1
+            local roll=rng:NextInteger(1,100)
+            local rank=math.max(guaranteed or 1,roll>94 and 3 or roll>70 and 2 or 1)
+            for key,n in pairs(seamanship.loot(rng,rank)) do loot[key]=(loot[key] or 0)+n end
+            m:FindFirstChild("Coffer"):SetAttribute("Label",({"Baú","Baú raro","Baú épico"})[rank])
+            local gem=({"16BFAB","358AED","C555EF"})[rank]
+            for _,part in ipairs(m:GetChildren()) do
+                if part.Name=="Lid" or part.Name=="Coffer" or part.Name=="LidJewel" then part.Color=Color3.fromHex(gem) end
+            end
+        end
         -- One client selector arbitrates deck, water and shore input.
         local point=m:FindFirstChild("Coffer") or m:FindFirstChild("Stem") or m:FindFirstChild("Binding") or m:FindFirstChild("Fruit")
         point:SetAttribute("Item",k)
@@ -31,7 +42,9 @@ return function(server,rep,env,rng,config)
             if not env.collect(player,point.Position,k,loot) then return end
             c.targets[point]=nil
             point:RemoveTag("ShorePickup")
-            if chest then reveal(m) else m:Destroy() end
+            if chest then
+                task.delay(.22,function() if m.Parent then reveal(m) end end)
+            else m:Destroy() end
         end
     end
     local function resource(c,m,k)
@@ -68,6 +81,18 @@ return function(server,rep,env,rng,config)
     end
     return function(c)
         c.targets,c.nodes={},{}
+        if c.def and c.def.id=="wreck" then
+            local anchors=require(rep:WaitForChild("Reef")).anchors(env.rules,env.layout)
+            local south=anchors[3]
+            local chest=Kit.prop("TideChest",nil)
+            local at=cf(deck.Position.X+south.X+5,-15.95,deck.Position.Z+south.Z+14)
+            chest:PivotTo(at)
+            chest.Parent=c.folder
+            collect(c,chest,"TideChest",3)
+            deck:SetAttribute("IslandReach",math.abs(south.Z)+38)
+            c.own(function() c.targets={} deck:SetAttribute("IslandReach",nil) end)
+            return
+        end
         local name=c.variant
         local map=layouts[name]
         local x,z=coast.berth(env.rules,env.layout)
@@ -100,7 +125,7 @@ return function(server,rep,env,rng,config)
             part.Anchored,part.CanTouch,part.CastShadow=true,false,top>0
             part.Size=Vector3.new(w,top-bottom,d)
             part.Color=Color3.fromHex(tint)
-            part.Material=Enum.Material.SmoothPlastic
+            part.Material=label=="Turf" and Enum.Material.Grass or label=="Trail" and Enum.Material.WoodPlanks or Enum.Material.Slate
             part.CFrame=origin*cf(x0,(top+bottom)*.5,z0)*turn(0,math.rad(yaw),0)
             part.Parent=land
         end
@@ -155,6 +180,35 @@ return function(server,rep,env,rng,config)
             end
         end
         for _,row in ipairs(map.BeachGrass) do place("BeachGrass",row,row[3],row[4]) end
+        local cave=map.grotto
+        local cx,cz=cave[2],cave[3]
+        local grotto=place(cave[1],{cx,cz},nil,0)
+        for _,piece in ipairs(grotto:GetChildren()) do
+            if piece.Name=="Strata" or piece.Name=="Vault" or piece.Name=="Rimstone" or piece.Name=="LipRock" or piece.Name=="Outcrop" then
+                piece.CanCollide,piece.CanQuery=true,true
+            elseif piece.Name=="Foam" then
+                local spray=Instance.new("ParticleEmitter")
+                spray.Texture="rbxasset://textures/particles/smoke_main.dds"
+                spray.Rate,spray.Speed,spray.Lifetime=5,NumberRange.new(1,3),NumberRange.new(.25,.62)
+                spray.Size=NumberSequence.new(.5,1.6)
+                spray.Transparency=NumberSequence.new(.47,1)
+                spray.Parent=piece
+            end
+        end
+        local floor=coast.ground(shapes[name],map.shelf,cx,cz)
+        -- Follow the southern wall up to the lookout. The last step meets the lip.
+        for i=1,12 do
+            local x0,z0=cx-16+i*1.85,cz+10.6
+            local top=floor+12.2*i/12
+            local h=coast.height(shapes[name],x0,z0)
+            if h and top>h then block("Trail",x0,z0,2.07,4.6,h-2,top,0,i%2==0 and "B48257" or "C4976D") end
+        end
+        collect(c,place("TideChest",{cx+1,cz},nil,-90),"TideChest",2)
+        c.land,c.runnerSpawns=land,{}
+        for i,row in ipairs(map.runners) do
+            local h=assert(coast.ground(shapes[name],map.shelf,row[1],row[2]))
+            c.runnerSpawns[i]=(origin*cf(row[1],h,row[2])).Position
+        end
         local caches=shuffle(map.chests)
         for i=1,rng:NextInteger(1,2) do
             local row=caches[i]
@@ -167,9 +221,11 @@ return function(server,rep,env,rng,config)
             collect(c,place(k,sites[i],nil,rng:NextInteger(1,360)),k)
         end
         land:SetAttribute("Center",origin.Position)
+        land:SetAttribute("CoastName",name)
         land.Parent=c.folder
+        land:AddTag("IslandSurface")
         local function rescue(offset)
-            deck:SetAttribute("IslandReach",math.sqrt(x*x+(z-offset)^2)+118)
+            deck:SetAttribute("IslandReach",math.sqrt(x*x+(z-offset)^2)+170)
         end
         rescue(coast.distance)
         function c.sail()

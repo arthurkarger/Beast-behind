@@ -1,3 +1,9 @@
+# DON'T SINK! · 0.9.0
+
+Veja a [sobrevivência](raft/README.md) e o [porto](harbor/README.md). A versão 0.9.0 altera apenas o mapa Survival. O material abaixo documenta o protótipo anterior.
+
+---
+
 # BEAST BEHIND 0.1.2 — Movement Rework
 
 Treino multiplayer privado. Entre em um servidor novo e use a placa **NORMAL** no canto superior direito para alternar entre os dois perfis, sem trocar de avatar. Na primeira pessoa do PC, segure Alt esquerdo para liberar o cursor ou pressione T para alternar. Cada pessoa escolhe seu próprio modo.

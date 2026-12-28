@@ -82,6 +82,8 @@ local B=dofile("src/BuildRules.luau")
 a.UserId,b.UserId=100,101
 local modules={Survival=dofile("src/Survival.luau"),WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
 modules.Expedition=function() return {attach=function() end,leave=function() end,score=function() end,follow=function() end,complete=function() end} end
+modules.Seamanship=dofile("src/Seamanship.luau")
+modules.HighSeas=dofile("src/HighSeas.luau")
 modules.Reef=dofile("src/Reef.luau")
 modules.ReefServer=dofile("src/ReefServer.luau")
 modules.SharkRoute=dofile("src/SharkRoute.luau")
@@ -118,7 +120,7 @@ local services={Players=players,RunService=run,ReplicatedStorage=folder,ServerSc
 local env=setmetatable({
     game={GetService=function(_,name) return services[name] end},
     require=function(m) return m end,
-    workspace={GetServerTimeNow=function() return t end,WaitForChild=function() return {WaitForChild=function() return {Position=deck} end} end},
+    workspace={GetServerTimeNow=function() return t end,WaitForChild=function() return {WaitForChild=function() return {Position=deck,SetAttribute=function() end} end} end},
     Instance={new=function(name) assert(name=="RemoteEvent") return event end}
 },{__index=_G})
 assert(loadfile("src/Harvest.server.luau","t",env))()

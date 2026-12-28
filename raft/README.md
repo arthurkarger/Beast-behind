@@ -1,6 +1,21 @@
-# 4 Weeks on a Raft · 0.8.0
+# DON'T SINK! · 0.9.0
 
-**Recifes** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+**Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Viagem sem limite de dias
+
+O risco continua aumentando depois do dia 21. A tripulação precisa manter a jangada flutuando. Durante uma tempestade use o martelo no centro da jangada. Cada madeira recupera até 26 pontos de integridade. O convés começa a baixar abaixo de 80 pontos. Se a jangada afundar completamente, a tripulação cai. Ainda não há batalha final com o Kraken.
+
+O ar dura 26 segundos debaixo d'água e até 65 com o tanque. Volte à superfície para recarregar. O colete e o tanque funcionam na mochila. Procure baús de três níveis, desvie das pinças dos caranguejos e experimente a lança reforçada e o arpão. O tubarão pode ser repelido.
+
+As três ilhas têm escala horizontal multiplicada por 1,55. Procure a passagem na pedra, a gruta atrás da queda d'água e os mirantes. A geometria nativa mantém as colisões. O cliente usa malhas com UVs e um atlas quando há suporte e memória para EditableMesh e EditableImage. Os materiais nativos continuam disponíveis sem essas APIs.
+
+## Animação e verificação
+
+- [Prévia em Blender](art/Deckhand.mp4) e [rig editável](art/Deckhand.blend). A biblioteca reúne 30 ações R6 e quatro do caranguejo. A pesca usa o arquivo [Angler.blend](art/Angler.blend). Cada espectador amostra os movimentos pelo relógio do servidor. As decisões de dano, gasto de itens e coleta ficam no servidor.
+- Para exportar as poses editadas execute `blender -b raft/art/Deckhand.blend -P raft/art/bake_deck.py` na raiz. Para reconstruir o arquivo a partir dos controles em Python use `blender -b raft/art/Angler.blend -P raft/art/deckhand.py`. O segundo comando substitui edições manuais.
+- Em `raft`, execute `texlua tests/ocean090.lua` e `texlua tests/helm.lua`. O teste isolado [cloud_pose.luau](tests/cloud_pose.luau) precisa da permissão de execução do Open Cloud. Esse teste percorre seis motores de um manequim na versão publicada.
+- Na Survival com dois clientes, compare os impactos do machado e do arpão, pesque enquanto o outro observa, salte da jangada em movimento e reanime o parceiro. Verifique a troca de ferramentas após reaparecer. Meça o tempo por quadro durante tempestades e mergulhos com o celular.
 
 ## Ocean & World Overhaul
 
@@ -42,7 +57,7 @@ Referências visuais consultadas para a composição dos píeres, as cores e os 
 
 O primeiro dia é seguro. Do segundo em diante, observe a barbatana, as curvas e a mandíbula. O ataque não exibe mensagem nem toca um alarme. O tubarão investiga nadadores, calcula uma interceptação e mantém o rumo ao disparar. Nade de lado para tentar escapar ou suba no convés. A mordida causa 22 de dano. A perseguição recomeça mais cedo nos dias 6, 11 e 21.
 
-Quando encontra uma fundação exposta na expansão, ele pode se prender à borda por até sete mordidas de 15 pontos, a cada 0,82 s. As quatro peças centrais são protegidas. Acerte a lança a curta distância para expulsá-lo. Basta um golpe nos dias 2 a 5, dois nos dias 6 a 20 e três a partir do dia 21. As regras de apoio e ocupação continuam protegendo estruturas.
+Quando encontra uma fundação exposta na expansão, ele pode se prender à borda por até sete mordidas de 15 pontos, a cada 0,82 s. As quatro peças centrais são protegidas. Acerte a lança a curta distância para expulsá-lo. Basta um golpe nos dias 2 a 5, dois nos dias 6 a 20 e de três a cinco a partir do dia 21 com a lança comum. As regras de apoio e ocupação continuam protegendo estruturas.
 
 O servidor calcula a rota e os acertos em [ReefShark](src/ReefShark.luau) e [SharkRoute](src/SharkRoute.luau). O cliente interpola as poses em [SharkView](src/SharkView.luau). Edite a armadura em [ReefShark.blend](art/ReefShark.blend) e execute `blender -b raft/art/ReefShark.blend -P raft/art/bake_shark.py` na raiz para atualizar a geometria e as animações em [SharkRig](src/SharkRig.luau). O gerador `raft/art/shark.py` recria a cena original e sobrescreve as edições manuais.
 
@@ -73,7 +88,7 @@ O recorde individual conta os dias concluídos com vida durante a participação
 
 ## Ajustes de jogo
 
-- [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21, quando alcança o limite. O ataque às fundações usa um intervalo médio de 78, 60, 48 ou 38 segundos, além da busca e da aproximação.
+- [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21 e continua a progredir depois disso. O ataque às fundações usa um intervalo médio de 78, 60, 48 ou 38 segundos nos primeiros 21 dias, além da busca e da aproximação.
 - [BuildRules](src/BuildRules.luau) define encaixes, volumes de colisão, custos de construção, estações e resistência. O convés estável e o casco visual usam a mesma transformação local de cada peça. Os cantos compartilham um arremate que dá lugar ao pilar.
 - [DayConfig](src/DayConfig.luau) controla os 300 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Após dois eventos iguais seguidos, o próximo sorteio redistribui os pesos entre os demais.
 
@@ -84,13 +99,15 @@ O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 s
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
 | Tropical Island | 35% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e abrir um ou dois tesouros. |
-| Supply Waters | 30% | Há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
-| Ocean Storm | 20% | Entram nuvens, vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
-| Lost in the Fog | 15% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
+| Supply Waters | 20% | Há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
+| Ocean Storm | 18% | Entram nuvens, vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
+| Lost in the Fog | 11% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
+| Sunken Cargo | 9% | Procure o tesouro no naufrágio ao sul. |
+| Jellyfish Bloom | 7% | Mais águas-vivas rondam os recifes. |
 
 ![Emerald Isle, Rocky Haven e Palm Cove no Blender](art/Coasts.jpg)
 
-Da esquerda para a direita, Emerald Isle, Rocky Haven e Palm Cove. Esta imagem mostra os modelos no Blender com os pontos possíveis de coleta. Cada partida usa uma seleção desses pontos. [Avisos de descoberta no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=9-921).
+Da esquerda para a direita, Emerald Isle, Rocky Haven e Palm Cove. Esta imagem mostra a versão anterior dos modelos no Blender com os pontos possíveis de coleta. Cada partida usa uma seleção desses pontos. [Avisos de descoberta no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=9-921).
 
 Para reconstruir os modelos, execute `blender -b -t 3 --python-exit-code 1 -P art/islands.py` em raft. O script atualiza [IslandForms.blend](art/IslandForms.blend) e a tabela Luau. Os vértices e faces de cada terreno estão em [shores.py](art/shores.py). A exportação converte essas faces desenhadas à mão em prismas nativos. As posições ficam em [IslandLayouts](src/IslandLayouts.luau).
 

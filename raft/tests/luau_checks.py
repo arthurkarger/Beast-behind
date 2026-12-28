@@ -3,10 +3,12 @@ from pathlib import Path
 import re, subprocess, tempfile
 base = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as d:
-    for name in ('angler', 'survival', 'building', 'shark', 'reef'):
+    for name in ('angler', 'survival', 'building', 'shark', 'reef', 'ocean090', 'helm', 'pose'):
         test = (base / 'tests' / (name+'.lua')).read_text()
         modules = sorted(set(re.findall(r'dofile\("([^"]+)"\)', test)))
-        code = ['local math = table.clone(math)', 'local units = {}']
+        code = ['local math = table.clone(math)', 'local units = {}',
+                'local script = {Parent = {WaitForChild = function(_,k) return k end}}',
+                'local function require(key) return units["src/"..key..".luau"]() end']
         for path in modules:
             code += ['units["'+path+'"] = function()', (base / path).read_text(), 'end']
         code += ['local function dofile(key) return units[key]() end', test]

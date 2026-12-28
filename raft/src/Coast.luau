@@ -94,9 +94,9 @@ end
 -- Follow each bay with short cross sections. These stop below the beach
 -- so a swimmer can still walk up the sloped outer wedges.
 function C.foundation(rows,add)
-    for z=-48,48,6 do
+    for z=-78,78,6 do
         local lo,hi
-        for x=0,76,2 do
+        for x=0,120,3 do
             local h=C.height(rows,x,z)
             if h and h>.05 then lo=lo or x hi=x end
         end

@@ -18,6 +18,7 @@ return function(server,rep,env,events,rng)
             options.model=nil
             c.duration=options.duration or C.approach
             island(c)
+        elseif id=="wreck" then island(c)
         elseif id=="supply" then
             c.startDrift(c)
             c.seeded=true

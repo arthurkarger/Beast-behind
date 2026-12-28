@@ -9,7 +9,7 @@ owner=$(jq -ce '.data[] | select(.id==10795128460) | .creator |
     echo "Universe owner unavailable. No audio uploaded."
     exit 1
 }
-body=$(jq -cn --argjson creator "$owner" '{assetType:"Audio", displayName:"Departure - The Harbor", description:"Original instrumental loop for 4 Weeks on a Raft", creationContext:{creator:$creator}}')
+body=$(jq -cn --argjson creator "$owner" '{assetType:"Audio", displayName:"Departure - The Harbor", description:"Original instrumental loop for DON\u0027T SINK!", creationContext:{creator:$creator}}')
 api=https://apis.roblox.com/assets/v1
 job=$(curl -fsS --max-time 45 -H "x-api-key: $ROBLOX_API_KEY" --form-string "request=$body" \
     -F "fileContent=@harbor/Departure.ogg;type=audio/ogg" "$api/assets" | jq -er '.path')

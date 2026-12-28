@@ -1,6 +1,7 @@
 -- Server only. All operations are synchronous inside OceanPlay's rate limiter.
 return function(B,M,api)
     local s=B.new()
+    local perform=api.perform or function() end
     local nextId=0
     local function integer(v,min,max)
         return type(v)=="number" and v>=min and v<=max and v%1==0
@@ -149,6 +150,7 @@ return function(B,M,api)
             B.set(s,q,true)
             if B.durability[a] or a=="Net" then extent() end
             store(p,user,bag)
+            perform(p,"build")
             api.all("built",public(q))
             return
         end
@@ -181,6 +183,7 @@ return function(B,M,api)
                 slot.k="FreshCup"
                 q.stored,q.sequence=q.stored-1,b+1
                 api.pack(p,user)
+                perform(p,"station")
                 api.all("waterLevel",q.id,q.stored,q.sequence)
                 return
             end
@@ -242,6 +245,7 @@ return function(B,M,api)
                 q.batch={item=product,qty=qty,ready=t+B.stations[q.k].time}
                 store(p,user,bag)
             end
+            perform(p,q.k~="Planter" and "station" or not q.batch and "harvest" or q.batch.dry and "plant" or "station")
             q.sequence=b+1
             api.all("station",q.id,q.batch or false,q.sequence)
         elseif op=="use" and q.k=="Door" then
@@ -262,8 +266,10 @@ return function(B,M,api)
             q.cargo={}
             store(p,user,bag)
             api.send(p,"gain",loot)
+            perform(p,"gather")
             api.all("caught",q.id,{})
         elseif op=="use" and q.k=="Chest" then
+            perform(p,"chest")
             user.chest=a
             chest(p,q)
         elseif op=="transfer" and q.k=="Chest" and user.chest==a then

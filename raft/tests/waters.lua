@@ -5,6 +5,7 @@ local coast=dofile("src/Coast.luau")
 local B=dofile("src/BuildRules.luau")
 local forms=dofile("src/IslandForms.luau")
 local layouts=dofile("src/IslandLayouts.luau")
+local tide=dofile("src/TideKit.luau")
 local props=dofile("src/Structures.luau")
 local rng={NextInteger=function(_,a,b) return math.random(a,b) end,
     NextNumber=function(_,a,b) return (a or 0)+math.random()*((b or 1)-(a or 0)) end}
@@ -76,12 +77,13 @@ local function new(class)
     return p
 end
 local kit={}
+function kit.habitat(name,rows) assert(rows==tide[name]) return kit.prop(name) end
 function kit.prop(name)
     local a=new(name)
     local terrain=layouts[name]~=nil
     if terrain then lands=lands+1 land=a end
     local list={}
-    for _,part in ipairs(forms[name] or props[name]) do list[#list+1]=new(part[1]) end
+    for _,part in ipairs(forms[name] or tide[name] or props[name]) do list[#list+1]=new(part[1]) end
     function a:GetChildren() return list end
     a.GetDescendants=a.GetChildren
     function a:FindFirstChild(n) for _,p in ipairs(list) do if p.Name==n then return p end end end
@@ -92,12 +94,13 @@ function kit.prop(name)
     function a:IsDescendantOf(f) return not self.removed and self.Parent.Parent==f end
     return a
 end
-local modules={IslandForms=forms,IslandLayouts=layouts,Kit=kit,Coast=coast,WatersConfig=C}
+local modules={TideKit=tide,Seamanship=dofile("src/Seamanship.luau"),Reef={anchors=function() return {[3]=vec(-4,-6,22)} end},IslandForms=forms,IslandLayouts=layouts,Kit=kit,Coast=coast,WatersConfig=C}
+task={delay=function(_,callback) callback() end}
 local storage=new("Rep")
 function storage:WaitForChild(n) return assert(modules[n]) end
 local tween={Create=function() return {Play=function() end} end}
 local scope=setmetatable({Vector3={new=vec},CFrame={new=frame,Angles=frame},Instance={new=new},
-    Enum={KeyCode={F=1},EasingStyle={Back=1},EasingDirection={Out=1}},TweenInfo={new=frame},
+    Color3={fromHex=function(s) return s end},NumberRange={new=vec},NumberSequence={new=vec},Enum={Material={Grass=1,Slate=2},KeyCode={F=1},EasingStyle={Back=1},EasingDirection={Out=1}},TweenInfo={new=frame},
     game={GetService=function() return tween end},require=function(n) return n end},{__index=_G})
 modules.Landfall=assert(loadfile("src/Landfall.luau","t",scope))()
 function typeof(v) return type(v)=="table" and "RBXScriptConnection" or type(v) end
@@ -142,7 +145,7 @@ for _,name in ipairs(C.variations.island) do
         c.targets[pt](1)
         assert(awards==before+1 and not pt.tag and not c.targets[pt])
     end
-    assert(chests>=1 and chests<=2 and fruit>=4)
+    assert(chests>=2 and chests<=3 and fruit>=4)
     local previous=4.5
     for i=0,1080 do
         local z,velocity=coast.frame(course,100+i/30)

@@ -69,6 +69,17 @@ local function press(input)
         remote:FireServer("rainCup")
         return
     end
+    if ui.tool=="Harpoon" or ui.tool=="IronSpear" or ui.tool=="Spear" then
+        local cam=workspace.CurrentCamera
+        local xy=ui.mobile and (ui.dot.AbsolutePosition+ui.dot.AbsoluteSize*.5) or UIS:GetMouseLocation()
+        local ray=ui.mobile and cam:ScreenPointToRay(xy.X,xy.Y) or cam:ViewportPointToRay(xy.X,xy.Y)
+        local part=root()
+        if part then
+            local goal=ray.Origin+ray.Direction*math.max(32,(ray.Origin-part.Position).Magnitude+18)
+            remote:FireServer("tool",(goal-part.Position).Unit)
+        end
+        return
+    end
     if ui.tool then life.tool() return end
     if ui.meal then remote:FireServer("eat",ui.selected,ui.meal) return end
     if ui.rod then
@@ -125,9 +136,13 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
     if op=="score" then results.show(a,b,c,d,extra)
     elseif op=="reef" then view.reef.show(a,b)
     elseif op=="deposit" then view.reef.deposit(a,b)
-    elseif op=="impact" then view.impact(a,b,c,d)
+    elseif op=="impact" then view.impact(a,b,c,d,extra)
+    elseif op=="perform" then view.action(a,b,c,d)
     elseif op=="shark" then M.layout.predator=a or nil view.shark(a,b,c,d,extra)
     elseif op=="biteFX" then view.biteFX(a,b)
+    elseif op=="air" then life.air(a,b)
+    elseif op=="runners" then view.runners(a,b)
+    elseif op=="breaker" then view.breaker(a)
     elseif op=="vitals" then life.vitals(a,b)
     elseif op=="bite" then life.bite(a,b)
     elseif op=="pull" then

@@ -66,7 +66,8 @@ return function(M,Motion,Kit,folder,splash,sound,player)
         local pose=poses[p] or {}
         poses[p]=pose
         sample(pose,r,t,dt)
-        local move=math.clamp(hum.MoveDirection.Magnitude,0,1)
+        local velocity=root.AssemblyLinearVelocity
+        local move=math.clamp(math.max(hum.MoveDirection.Magnitude,Vector3.new(velocity.X,0,velocity.Z).Magnitude/9),0,1)
         local facing=neutral
         if r.to then
             local at=r.to+v(0,0,M.deck.Position.Z-r.baseZ)
@@ -78,7 +79,7 @@ return function(M,Motion,Kit,folder,splash,sound,player)
             local motor=(i==1 and root or torso):FindFirstChild(name)
             if motor then
                 local base=motor.Transform
-                applied[motor]=base
+                applied[motor]=applied[motor] or base
                 local axis=motor.C0.Rotation
                 local q=i==1 and pose.turn*pose[i] or pose[i]
                 if i>=5 then q=pose.turn:Inverse()*q end

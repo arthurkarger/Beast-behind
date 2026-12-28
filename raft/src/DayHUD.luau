@@ -39,6 +39,8 @@ end
 local hud=group(screen,"Day",238,52,22)
 local hudScale=scale(hud)
 local title=label(hud,"DIA 01",43,4,91,42,26,cream,2.8)
+title.TextScaled=true
+make(title,"UITextSizeConstraint","Limit",{MaxTextSize=26})
 box(hud,"Timer shadow",138,11,87,34,color("091B30"),17)
 box(hud,"Timer",138,8,87,34,ink,17)
 local clock=label(hud,"05:00",138,8,87,34,21,gold)
@@ -133,6 +135,8 @@ local motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion")
 local callout=group(screen,"Discovery",398,88,122)
 local callScale=scale(callout)
 local names={
+    wreck={"NAUFRÁGIO","Baú no casco do recife sul","FFCE59","Barrel",4.5},
+    bloom={"ÁGUAS-VIVAS","Cuidado ao mergulhar!","ABDCFF","Mist",4.5},
     island={"ILHA TROPICAL","Terra à vista!","70F199","Leaf",4.5},
     supply={"SUPRIMENTOS","Recursos à deriva!","FFC84F","Barrel",2.2},
     storm={"TEMPESTADE","Prepare a jangada!","FFDE6A","Bolt",7},

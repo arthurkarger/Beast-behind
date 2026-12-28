@@ -208,6 +208,14 @@ return function(M,deck,ui)
                 a.swim(CFrame.lookAt(center+p,center+ahead)*CFrame.Angles(0,0,.11*sin(t*.65+i)),t*(i==3 and .46 or .59)+i*.27)
                 if distance<26 or t>=(a.nextPulse or 0) then
                     a.pulse(cf(center+R.jelly(c,i,t))*CFrame.Angles(.09*sin(t),t*.3,.12*cos(t*.95)),t*.71+i*.34)
+                    if Motion.discovery=="bloom" then
+                        if not a.extra then
+                            a.container=Instance.new("Folder")
+                            a.extra=rig("Jelly",a.container)
+                        end
+                        if not a.container.Parent then a.container.Parent=a.group end
+                        a.extra(cf(center+R.jelly(c,i+4,t))*CFrame.Angles(.08*sin(t),-t*.3,.12*cos(t)),t*.71+i*.34+.4)
+                    elseif a.container and a.container.Parent then a.container.Parent=nil end
                     a.nextPulse=t+(ui.mobile and 1/12 or 1/16)
                 end
                 for j,fish in ipairs(a.fish) do
