@@ -52,12 +52,12 @@ game={GetService=function(_,key) return assert(services[key]) end}
 local M=dofile("src/Scavenge.luau")
 package.loaded.Scavenge=M
 package.loaded.Icons=dofile("src/Icons.luau")
-local build=dofile("src/PackView.luau")
 local sent
 local remote={FireServer=function(_,...) sent={...} end}
 for _,touch in ipairs({false,true}) do
     nodes={}
     services.UserInputService.TouchEnabled=touch
+    local build=dofile("src/PackView.luau")
     local ui=build(remote)
     local screen=child(gui,"Salvage")
     local pack,bar=child(screen,"Inventory"),child(screen,"Hotbar")
@@ -109,6 +109,8 @@ for _,touch in ipairs({false,true}) do
     assert(ui.pickup.Visible and not ui.action.Visible)
     local tag=child(child(ui.pickup,"Face"),"Resource")
     assert(child(tag,"Material").Text=="Barril" and child(child(tag,"Picture"),"Barrel"))
+    ui:update("idle",false,0,0,{k="Crate"})
+    assert(child(tag,"Material").Text=="Caixa" and child(child(tag,"Picture"),"Crate"))
     ui:choose(3)
     assert(sent[1]=="select" and sent[2]==3)
     local n=#nodes

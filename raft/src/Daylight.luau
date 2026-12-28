@@ -63,14 +63,30 @@ return function(D,info,t)
     local function shade(j) return a[j]:Lerp(b[j],u) end
     local dark=mix(13)
     local high,mid,low,fog=shade(2),shade(3),shade(4),shade(5)
+    local storm,mist,flash=Motion.storm or 0,Motion.fog or 0,Motion.flash or 0
+    local haze=math.max(storm,mist)
+    local overcast=color("B3D0D6"):Lerp(color("748DA2"),storm):Lerp(color("394E6D"),dark)
+    high=high:Lerp(overcast,haze*.74)
+    mid=mid:Lerp(overcast,haze*.86)
+    low=low:Lerp(overcast,haze*.94)
+    fog=fog:Lerp(overcast,haze)
     L.ClockTime=mix(1)%24
-    L.Ambient,L.OutdoorAmbient=shade(7),shade(8)
+    L.Ambient=shade(7)
     L.ColorShift_Top=shade(9):Lerp(Color3.new(),.81)
-    L.Brightness,L.ShadowSoftness,L.FogColor=mix(10),mix(11),fog
+    L.FogColor=fog
     local scale=Motion.travelRange and math.max(1,math.ceil(Motion.travelRange/140)) or 1
-    L.FogEnd=(462-dark*80)*scale
-    L.FogStart=(235-dark*38)*scale
-    sea.WaterColor,sea.WaterReflectance=shade(6),mix(12)
+    sea.WaterReflectance=mix(12)
+    if Motion.coast then scale=math.max(2,scale) end
+    local distant=(462-dark*80)*scale
+    local clear=(235-dark*38)*scale
+    local visibility=math.min(1,mist*1.25)
+    L.FogStart=clear+(22-clear)*visibility
+    L.FogEnd=distant+(79+(1-mist)*34-distant)*visibility
+    L.Brightness=mix(10)*(1-.26*storm-.13*mist)+flash*.36
+    L.ShadowSoftness=math.min(1,mix(11)+.44*haze)
+    L.OutdoorAmbient=shade(8):Lerp(overcast,haze*.33)
+    sea.WaterWaveSize=Motion.size*(1+.36*storm)
+    sea.WaterColor=shade(6):Lerp(color("36607D"),.61*storm):Lerp(overcast,.28*mist)
     local gradient=ColorSequence.new({key(0,high),key(.14,high),key(.58,mid),key(.89,low),key(1,fog)})
     for _,p in ipairs(panels) do
         p.gradient.Color=gradient
@@ -85,9 +101,9 @@ return function(D,info,t)
     end
     sun.Position=UDim2.fromScale(.5-sun.Size.X.Scale*.5,mix(14)-sun.Size.Y.Scale*.5)
     sun.BackgroundColor3=color("FFF4C4"):Lerp(color("FFBD69"),dark)
-    sun.BackgroundTransparency=smooth((dark-.47)/.28)
-    moon.BackgroundTransparency=1-smooth((dark-.71)/.28)
-    local alpha=math.floor(smooth((dark-.17)/.75)*32)/32
+    sun.BackgroundTransparency=math.max(smooth((dark-.47)/.28),haze*.97)
+    moon.BackgroundTransparency=1-(1-haze)*smooth((dark-.71)/.28)
+    local alpha=math.floor((1-haze)*smooth((dark-.17)/.75)*32)/32
     if alpha~=lastAlpha then
         for _,star in ipairs(stars) do star.BackgroundTransparency=1-alpha*.91 end
         lastAlpha=alpha

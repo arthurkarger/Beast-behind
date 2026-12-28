@@ -7,22 +7,23 @@ return function(random,environment)
         pool[def.id]=def
     end
     function E.draw(ctx,force)
-        local choices,total={},0
+        local choices,total,eligible={},0,nil
         for id,d in pairs(pool) do
             if not d.requires or d.requires(ctx) then
                 if ctx.studio and force==id then return d end
-                local w=d.weight*(d.scale and d.scale(ctx.difficulty) or 1)
-                if history[1]==id then w=w*(history[2]==id and 0 or .18) end
+                if not d.manual and d.weight>0 then eligible=d end
+                local w=(d.manual and 0 or d.weight)*(d.scale and d.scale(ctx.difficulty) or 1)
+                if history[1]==id and history[2]==id then w=0 end
                 if w>0 then
                     total=total+w
                     choices[#choices+1]={limit=total,def=d}
                 end
             end
         end
-        if total==0 then return assert(pool.open) end
+        if total==0 then return eligible or assert(pool.open) end
         local pick=random:NextNumber(0,total)
         for _,choice in ipairs(choices) do if pick<=choice.limit then return choice.def end end
-        return pool.open
+        return choices[#choices].def
     end
     local function invoke(fn,ctx)
         if not fn then return true end
@@ -39,12 +40,12 @@ return function(random,environment)
         for i=#c.disposables,1,-1 do invoke(c.disposables[i],c) end
         c.folder:Destroy()
     end
-    function E.prepare(day,force)
+    function E.prepare(day,force,recover)
         E.finish()
         local ctx={day=day,difficulty=environment.difficulty(day),studio=environment.studio,
             disposables={},startDrift=environment.startDrift,stopDrift=environment.stopDrift,
             clearDrift=environment.clearDrift}
-        local d=E.draw(ctx,force)
+        local d=recover and pool.open or E.draw(ctx,force)
         ctx.def,ctx.intensity=d,d.intensity
         ctx.variant=d.variations[random:NextInteger(1,#d.variations)]
         ctx.folder=environment.folder(day)
@@ -60,19 +61,20 @@ return function(random,environment)
             return obj
         end
         E.current=ctx
+        if not invoke(d.prepare,ctx) and d~=pool.open then E.prepare(day,nil,true) end
     end
     function E.begin(t)
         local c=E.current
         c.started=t
         history[2],history[1]=history[1],c.def.id
         if not invoke(c.def.start,c) and c.def.id~="open" then
-            E.prepare(c.day,"open")
-            E.current.def=pool.open
+            E.prepare(c.day,nil,true)
             E.begin(t)
         end
     end
     function E.tick(t)
         local c=E.current
+        if c and c.def.step then c.def.step(c,t) end
         if c and type(c.def.duration)=="number" and t-c.started>=c.def.duration then E.finish() end
     end
     return E

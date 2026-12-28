@@ -4,6 +4,7 @@ local D=require(Rep:WaitForChild("DayConfig"))
 local camera=require(Rep:WaitForChild("VoyageCamera"))
 local hud=require(Rep:WaitForChild("DayHUD"))
 local paint=require(Rep:WaitForChild("Daylight"))
+local weather=require(Rep:WaitForChild("Weather"))
 local info,inFilm,failed,paintAt,uiAt=nil,false,nil,0,0
 local function read()
     info=D.read(Rep:GetAttribute("Voyage"))
@@ -22,6 +23,7 @@ local function update()
     local t,remaining=D.time(info,now)
     local film=info.film and t<D.film+.45 and failed~=info.start
     if not film and inFilm then restore() end
+    weather(info,t,now)
     if now>=paintAt then
         paintAt=now+(film and 1/30 or .12)
         paint(D,info,info.film and t*D.timeline/D.film or t)

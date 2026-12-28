@@ -23,7 +23,7 @@ local frequency = tau/(85*math.sqrt(Motion.size))
 local amplitude = 1.94*Motion.size
 function Motion.surface(t,x,z)
     local phase = frequency*(x+t*Motion.speed)
-    return amplitude*sin(frequency*z)*cos(phase)
+    return amplitude*(1+.36*(Motion.storm or 0))*sin(frequency*z)*cos(phase)
 end
 
 -- Sample the water across the footprint. Positive pitch raises the bow,

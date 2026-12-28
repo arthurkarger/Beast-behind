@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '4WeeksOnARaft_0.4.0.rbxlx'
+      - '4WeeksOnARaft_0.5.0.rbxlx'
       - '.github/workflows/publish.yml'
   workflow_dispatch:
 
@@ -28,17 +28,17 @@ jobs:
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
-          root = ET.parse('4WeeksOnARaft_0.4.0.rbxlx').getroot()
+          root = ET.parse('4WeeksOnARaft_0.5.0.rbxlx').getroot()
           assert root.tag == 'roblox' and root.get('version') == '4'
           scripts = {p.findtext('Properties/string[@name="Name"]') for p in root.iter('Item') if p.get('class','').endswith('Script')}
-          assert scripts == {'Sailing', 'Ambience', 'Motion', 'Ocean', 'SeaLife', 'Current', 'Harvest', 'Salvage', 'Scavenge', 'Forms', 'Kit', 'PackView', 'HaulView', 'Icons', 'Workshop', 'BuildPhysics', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'Dawn'}, scripts
+          assert scripts == {'Sailing', 'Ambience', 'Motion', 'Ocean', 'SeaLife', 'Current', 'Harvest', 'Salvage', 'Scavenge', 'Forms', 'Kit', 'PackView', 'HaulView', 'Icons', 'Workshop', 'BuildPhysics', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'IslandLayouts', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'Dawn'}, scripts
           PY
           python3 raft/tests/verify.py
       - name: Save compiled place
         uses: actions/upload-artifact@v4
         with:
           name: Raft-${{ github.sha }}
-          path: 4WeeksOnARaft_0.4.0.rbxlx
+          path: 4WeeksOnARaft_0.5.0.rbxlx
           if-no-files-found: error
           retention-days: 30
       - name: Publish new version via Roblox Open Cloud
@@ -56,7 +56,7 @@ jobs:
             --request POST \
             --header "x-api-key: $ROBLOX_API_KEY" \
             --header "Content-Type: application/xml" \
-            --data-binary @4WeeksOnARaft_0.4.0.rbxlx \
+            --data-binary @4WeeksOnARaft_0.5.0.rbxlx \
             'https://apis.roblox.com/universes/v1/10795128460/places/114663547468277/versions?versionType=Published')"
           if [[ "$status" != 2* ]]; then
             echo "::error::Roblox rejected the publish (HTTP $status)"

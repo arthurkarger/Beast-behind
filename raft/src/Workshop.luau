@@ -76,6 +76,11 @@ return function(B,M,api)
                 or not integer(c,-100000,100000) or not integer(d,0,100000) or not integer(e,0,3) then return end
             local q={id=nextId+1,k=a,x=b,z=c,h=d,r=e,owner=p.UserId}
             if not near(pos,q,B.reach) then return report(p,"Chegue mais perto") end
+            local coast=s.coast
+            local x,_,z=B.xyz(q)
+            if coast and x+6>=coast.x and x<coast.x+83 and math.abs(z-coast.z)<57 then
+                return report(p,"Deixe espaço para a ilha")
+            end
             local ok,reason=B.valid(s,q)
             if not ok then return report(p,reason) end
             local bag=B.spend(user.bag,B.types[a].cost)

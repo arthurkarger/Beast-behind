@@ -12,9 +12,13 @@ return function(server,rep,players,env)
     end
     env.publish=function(data) rep:SetAttribute("Voyage",data) end
     env.crew=import("ReturnCrew")(workspace:WaitForChild("Raft"),players)
-    local events=import("SeaEvents")(Random.new(),env)
+    local rng=Random.new()
+    local events=import("SeaEvents")(rng,env)
     env.events=events
-    events.register(import("OpenOcean"))
+    local open=import("OpenOcean")
+    open.manual=true
+    events.register(open)
+    import("Uncharted")(server,rep,env,events,rng)
     if env.studio then
         local test=import("TestWaters")
         events.register(test("port",Color3.fromRGB(255,130,68)))
@@ -35,7 +39,12 @@ return function(server,rep,players,env)
     if env.studio then
         local cmd=Instance.new("BindableFunction")
         cmd.Name="DayDebug"
-        cmd.OnInvoke=function(op,value) return voyage.debug(op,value,env.now()) end
+        cmd.OnInvoke=function(op,value)
+            if op=="island" and env.tools(op,value) then voyage.debug("event","island",env.now()) return true end
+            local result=voyage.debug(op,value,env.now())
+            if result~=nil then return result end
+            return env.tools(op,value)
+        end
         cmd.Parent=server
     end
     return voyage

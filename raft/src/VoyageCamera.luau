@@ -96,6 +96,7 @@ function V.begin()
     local center,corners=bounds()
     local look=workspace.BlueHour:GetPivot().LookVector
     local yaw=math.atan2(-look.X,-look.Z)
+    if Motion.coast then yaw=-.65 end
     state={saved=take(cam),center=center,corners=corners,yaw=yaw}
     local gui=player:FindFirstChildOfClass("PlayerGui")
     local touch=gui and gui:FindFirstChild("TouchGui")

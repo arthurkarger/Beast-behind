@@ -48,7 +48,8 @@ return function(D,env)
         if not env.studio then return end
         if command=="inspect" then
             return {day=day,state=state,elapsed=t-start,length=length,event=events.current and events.current.def.id,
-                world=env.inspect()}
+                variant=events.current and events.current.variant,docked=events.current and events.current.docked,
+                temporaryFolder=events.current and events.current.folder,world=env.inspect()}
         elseif command=="length" and type(value)=="number" and value>=3 and value<=D.length then
             nextLength=value
             if state=="Active" then
@@ -56,7 +57,7 @@ return function(D,env)
                 length=value
                 publish("Active")
             end
-        elseif command=="event" then forced=value
+        elseif command=="event" then forced=value return true
         elseif command=="next" or command=="film" then advance(t) end
     end
     publish("Initializing")

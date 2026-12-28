@@ -210,7 +210,7 @@ local function burst(s,t)
     local z = center.Z+jitter(-6.4,5.7)
     local rise = (Motion.surface(t,x,z)-Motion.surface(t-0.12,x,z))/0.12
     local strength = math.clamp(jitter(0.14,0.75)+rise*0.72,0,1)
-    local h = 0.94+0.92*strength
+    local h = (0.94+0.92*strength)*(1+.32*(Motion.storm or 0))
     local w = jitter(0.32,0.39)+0.07*strength
     local out = side*jitter(1.03,1.72)
     local aft = jitter(2.15,3.08)
@@ -222,7 +222,7 @@ local function burst(s,t)
     if strength>0.52 then
         launch(fan[5],t+0.074,x,z,out*0.83,aft*0.28,h*0.39,w*0.38)
     end
-    s.nextTime=t+jitter(0.31,0.51)-0.07*strength
+    s.nextTime=t+(jitter(0.31,0.51)-0.07*strength)/(math.max(.08,Motion.throttle or 1)*(1+.34*(Motion.storm or 0)))
 end
 
 local submerged = false
@@ -248,7 +248,7 @@ local function updateEffects(t,eye)
     submerged=false
     tint(t)
     surfaceEffects(t)
-    for _,s in ipairs(sides) do if t>=s.nextTime then burst(s,t) end end
+    for _,s in ipairs(sides) do if (Motion.throttle or 1)>.06 and t>=s.nextTime then burst(s,t) end end
     for _,fan in ipairs(fans) do
         for _,d in ipairs(fan) do drawDrop(d,t) end
     end
@@ -261,6 +261,7 @@ local function animate()
     if not camera then return end
     local eye = camera.CFrame.Position
     local desired=Motion.travelRange and math.max(1,math.ceil(Motion.travelRange/140)) or 1
+    if Motion.coast then desired=math.max(2,desired) end
     if desired~=panorama then
         sky:ScaleTo(desired)
         panorama=desired

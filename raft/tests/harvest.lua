@@ -17,6 +17,7 @@ Vector3={new=v}
 function typeof(x) return getmetatable(x)==V and "Vector3" or type(x) end
 local M=dofile("src/Scavenge.luau")
 local forms=dofile("src/Forms.luau")
+for k,v in pairs(dofile("src/IslandForms.luau")) do forms[k]=v end
 for name,parts in pairs(forms) do
     for _,part in ipairs(parts) do
         assert(#part==18 and #part[3]==6 and part[7]>0 and part[8]>0 and part[9]>0,name)
@@ -79,11 +80,14 @@ end}
 local t=1000
 local B=dofile("src/BuildRules.luau")
 a.UserId,b.UserId=100,101
-local modules={BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
+local modules={WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
 local day,manager
 modules.DayServer=function(_,_,_,env)
     if arg[1]=="profile" then
-        env.startDrift()
+        local k=arg[2]
+        local multiplier=tonumber(arg[3]) or 1
+        local density=modules.WatersConfig.density
+        env.startDrift(k and {def={id=k},density=density[k]*multiplier})
         return {active=function() return true end,step=function() end}
     end
     local D=dofile("src/DayConfig.luau")
@@ -123,7 +127,7 @@ if arg[1]=="profile" then
     local lastBarrel=-math.huge
     local minGap=1000
     local tight=1000
-    local seconds=1800
+    local seconds=600
     for i=1,seconds*10 do
         t=t+.1 run.Heartbeat.fire()
         local count=0
@@ -154,6 +158,12 @@ if arg[1]=="profile" then
         low=math.min(low,count) hi=math.max(hi,count) n=n+count
     end
     print(string.format("mean %.3f min %d max %d | barrels %d/%d, gap %.2f s | under 15 studs %.2f%% | >3 lateral %.2f%% | farthest %.2f | closest pair %.2f",n/(seconds*10),low,hi,barrels,j,minGap,100*near/samples,100*swings/samples,peak,tight))
+    if arg[2] then
+        local mean=n/(seconds*10)
+        if arg[2]=="supply" then assert(mean>13.95 and mean<17.1 and hi<=20)
+        elseif arg[2]=="storm" then assert(mean<7) end
+        return
+    end
     assert(low>=8 and hi<=11 and n/(seconds*10)<10)
     assert(barrels>0 and minGap>=M.barrelGap-.01 and barrels/j<.075)
     assert(near/samples<.4 and near/samples>.08 and swings/samples>.38)

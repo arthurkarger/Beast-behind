@@ -26,7 +26,7 @@ while task.wait(0.5) do
         local hum = character and character:FindFirstChildOfClass("Humanoid")
         if root and not root.Anchored and hum and hum.Health > 0 then
             local delta = root.Position - deck.Position
-            local radius=math.max(56,(deck:GetAttribute("ReachFromCenter") or 0)+24)
+            local radius=math.max(56,deck:GetAttribute("IslandReach") or 0,(deck:GetAttribute("ReachFromCenter") or 0)+24)
             if delta.Y < -16 or delta.X ^ 2 + delta.Z ^ 2 > radius ^ 2 then
                 root.AssemblyLinearVelocity = Vector3.zero
                 root.AssemblyAngularVelocity = Vector3.zero

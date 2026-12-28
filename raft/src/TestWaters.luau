@@ -1,6 +1,6 @@
 -- Server-only module, registered exclusively in Studio.
 return function(id,tone)
-    return {id=id,name="Studio "..id,rarity="test",weight=40,duration="day",
+    return {id=id,name="Studio "..id,manual=true,rarity="test",weight=40,duration="day",
         intensity=.5,variations={-1,1},requires=function(ctx) return ctx.studio end,
         start=function(ctx)
             ctx.startDrift()

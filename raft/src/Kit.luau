@@ -1,14 +1,15 @@
 -- Blender models for world props and equipment. Icons use their own 2D layers.
 local forms=require(script.Parent:WaitForChild("Forms"))
 local structures=require(script.Parent:WaitForChild("Structures"))
+local coast=require(script.Parent:WaitForChild("IslandForms"))
 local Kit={}
 local cf,v=CFrame.new,Vector3.new
 local templates,spares={},{}
 local function build(name)
     local model=Instance.new("Model")
     model.Name=name
-    for _,r in ipairs(forms[name] or structures[name]) do
-        local p=Instance.new("Part")
+    for _,r in ipairs(forms[name] or structures[name] or coast[name]) do
+        local p=Instance.new(r[2]=="wedge" and "WedgePart" or "Part")
         p.Name=r[1]
         if r[2]=="tube" then p.Shape=Enum.PartType.Cylinder end
         p.Material=r[2]=="stud" and Enum.Material.Plastic or Enum.Material.SmoothPlastic

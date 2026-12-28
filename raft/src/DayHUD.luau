@@ -129,6 +129,60 @@ end
 local function play(sound) sound.TimePosition=0 sound:Play() end
 local function smooth(n) n=math.clamp(n,0,1) return n*n*(3-2*n) end
 local function name(n) return string.format("DAY %02d",n) end
+-- Compact discovery callout. Reuse the pack's illustrated layers.
+local art=require(game:GetService("ReplicatedStorage"):WaitForChild("Icons"))
+local motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
+local callout=group(screen,"Discovery",398,88,122)
+local callScale=scale(callout)
+local names={
+    island={"TROPICAL ISLAND","Land ahead!","70F199","Leaf",4.5},
+    supply={"SUPPLY WATERS","Resources are everywhere!","FFC84F","Barrel",2.2},
+    storm={"OCEAN STORM","A storm is approaching!","FFDE6A","Bolt",7},
+    fog={"LOST IN THE FOG","Visibility is decreasing...","A1F6FA","Mist",7},
+}
+local symbols={
+    Bolt={{"13253B",32,22,19,39,3,33},{"13253B",30,34,32,14,4,-9},{"13253B",32,44,16,37,2,31},
+        {"FFDA34",32,22,12,32,2,33},{"FFDA34",31,34,26,8,2,-9},{"FFAE23",32,44,9,30,2,31}},
+    Mist={}
+}
+for i=0,2 do
+    local x=i==1 and 28 or 35
+    table.insert(symbols.Mist,{"13253B",x,17+15*i,51-i*3,14,7,-6})
+    table.insert(symbols.Mist,{"A1F6FA",x,17+15*i,44-i*3,7,4,-6})
+end
+local discovery={}
+for k,r in pairs(names) do
+    local row=box(callout,k,0,0,398,88)
+    local icon=box(row,"Symbol",27,13,64,64)
+    for i,p in ipairs(art[r[4]] or symbols[r[4]]) do
+        local shape=box(icon,"Detail",p[2]-p[4]/2,p[3]-p[5]/2,p[4],p[5],color(p[1]),p[6])
+        shape.ZIndex,shape.Rotation=i,p[7]
+    end
+    label(row,r[1],78,9,293,37,28,color(r[3]),3.2)
+    label(row,r[2],78,45,293,30,19,cream,2.4)
+    row.Visible=false
+    discovery[k]=row
+end
+local chime=voice(ping,1.31,.23)
+local greeted,showAt
+callout.Visible=false
+local function notice(D,info,t,remaining)
+    local id=motion.discovery
+    local r=names[id]
+    if not r or t<r[5] or remaining<=D.final or (remaining<=D.warning and remaining>D.warning-D.holdWarning) then callout.Visible=false return end
+    if greeted~=info.day then
+        greeted,showAt=info.day,t
+        for k,row in pairs(discovery) do row.Visible=k==id end
+        play(chime)
+    end
+    local age=t-showAt
+    callout.Visible=age<3.9
+    if not callout.Visible then return end
+    local u=smooth(age/.32)
+    callout.Position=at(.5,0,0,(110+12*u)*zoom)
+    callout.GroupTransparency=1-u*smooth((3.9-age)/.43)
+    callScale.Scale=math.min(zoom,(screen.AbsoluteSize.X-8)/398)*(.79+.21*u+.055*math.sin(math.pi*u))
+end
 local H={}
 local previous,phase,seconds,announced,film,lastT
 hud.GroupTransparency=1
@@ -144,6 +198,7 @@ function H.active(D,info,t,remaining)
         animate(hudScale,{Scale=zoom},.35)
         animate(hud,{GroupTransparency=0},.26)
     end
+    notice(D,info,t,remaining)
     local index=D.phase(t,info.length)
     if phase~=index then
         if phase then icons[phase].node.Visible=false end
@@ -186,7 +241,7 @@ function H.movie(D,info,t)
         film=true
         lastT=t-.35
         cinema.Enabled=true
-        last.Visible,banner.Visible=false,false
+        last.Visible,banner.Visible,callout.Visible=false,false,false
         animate(hud,{GroupTransparency=1},.24)
         play(air)
         dayText.Text=name(info.day+1)

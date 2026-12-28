@@ -3,6 +3,7 @@
 local player = game:GetService("Players").LocalPlayer
 local RunService = game:GetService("RunService")
 local deck = workspace:WaitForChild("Raft"):WaitForChild("Deck")
+local Motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
 local flowSpeed = 4.6 -- roughly the speed of the passing planks, in studs/s
 local anchor,drive
 local elapsed = 0
@@ -63,7 +64,7 @@ local function update(dt)
     -- vertical swim, buoyancy and jumping stay with the Humanoid.
     local stroke = hum.MoveDirection:Dot(axis)
     local swimming = 0.875*hum.WalkSpeed
-    local drift = flowSpeed*smooth(elapsed/0.38)
+    local drift = flowSpeed*(Motion.throttle or 1)*smooth(elapsed/0.38)
     -- Soften the current for the last few strokes towards any edge.
     local gap = math.max(math.abs(offset.X)-deck.Size.X/2,math.abs(offset.Z)-deck.Size.Z/2)
     local radial = Vector3.new(offset.X,0,offset.Z)

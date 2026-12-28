@@ -9,6 +9,7 @@ local M = {
         Rope={name="Corda",type="Material",desc="Trançada com duas fibras para montar redes.",max=50},
         Plastic={name="Plástico",type="Material",desc="Plástico leve de garrafas e galões.",max=50},
         Scrap={name="Sucata",type="Material",desc="Metal aproveitável encontrado à deriva.",max=50},
+        Crate={name="Caixa",type="Suprimentos",desc="Contém de 3 a 5 materiais."},
         Barrel={name="Barril",type="Suprimentos",desc="Contém de 3 a 6 materiais."},
     },
 }
@@ -114,6 +115,6 @@ function M.move(bag,i,j)
     end
 end
 function M.fits(cargo,key,isBarrel)
-    return #cargo==0 or (key~="Barrel" and not isBarrel and #cargo<M.maxCargo)
+    return #cargo==0 or (key~="Barrel" and key~="Crate" and not isBarrel and #cargo<M.maxCargo)
 end
 return M

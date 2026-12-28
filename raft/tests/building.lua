@@ -117,7 +117,11 @@ assert(n(a,"Rope")==3)
 local f={k="Barrel",variant=1}
 local loot={Plastic=1,Wood=3}
 assert(not W.capture(f,loot,pos(-7,0,4)))
-for i=1,5 do assert(W.capture(f,loot,pos(-12,0,4))) end
+for i=1,5 do
+    local item=i%2==1 and {k="Crate",variant=2} or f
+    assert(W.capture(item,loot,pos(-12,0,4)))
+    assert(net.cargo[i].k==item.k)
+end
 assert(not W.capture(f,loot,pos(-12,0,4)) and not B.removable(s,net))
 at=pos(-6,3,3)
 local saved=users[b].bag

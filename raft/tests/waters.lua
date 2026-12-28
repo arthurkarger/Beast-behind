@@ -1,0 +1,161 @@
+-- Actual event lifecycle, including the server island builder. Roblox engine
+-- instances, CFrames and the network are replaced by a minimal in-memory scene.
+local C=dofile("src/WatersConfig.luau")
+local coast=dofile("src/Coast.luau")
+local B=dofile("src/BuildRules.luau")
+local forms=dofile("src/IslandForms.luau")
+local layouts=dofile("src/IslandLayouts.luau")
+local rng={NextInteger=function(_,a,b) return math.random(a,b) end,
+    NextNumber=function(_,a,b) return (a or 0)+math.random()*((b or 1)-(a or 0)) end}
+math.randomseed(905)
+local s=B.new()
+assert(coast.berth(B,s)==17)
+B.set(s,{id=1,k="Foundation",h=0,x=6,z=-1},true)
+local x,z=coast.berth(B,s)
+assert(x==65 and z==-4)
+for name,m in pairs(layouts) do
+    local g=forms[name]
+    local h=assert(coast.height(g,4,m.landing))
+    assert(h<1)
+    local count=#g
+    for _,k in ipairs({"Palm","Breadfruit","Basalt","Slate","FanFern","sites","chests"}) do
+        for _,p in ipairs(m[k]) do
+            local function check(dx,dz)
+                assert(coast.height(g,p[1]+dx,p[2]+dz),name.." "..k.." "..p[1]..","..p[2])
+            end
+            check(0,0)
+            if k=="FanFern" then check(1.86,1.8) end
+            if k=="sites" or k=="chests" then
+                if k=="chests" then
+                    local a=math.rad(p[3])
+                    local h=coast.height(g,p[1],p[2])
+                    for dx=-2,2 do for dz=-2,2 do
+                        local xx,zz=dx*1.04,dz*.74
+                        local x1=p[1]+xx*math.cos(a)+zz*math.sin(a)
+                        local z1=p[2]-xx*math.sin(a)+zz*math.cos(a)
+                        assert(coast.height(g,x1,z1)==h,name.." uneven chest")
+                    end end
+                end
+                for _,j in ipairs({"Palm","Breadfruit","Basalt","Slate","chests"}) do
+                    for _,q in ipairs(m[j]) do
+                        if p~=q then
+                            local dist=math.sqrt((p[1]-q[1])^2+(p[2]-q[2])^2)
+                            local r=j=="chests" and 2 or (j=="Palm" or j=="Breadfruit") and 1.3 or 3.2
+                            local gap=dist-r*(j=="chests" and 1 or q[3])-(k=="chests" and 2.2 or 1.2)
+                            assert(gap>=0,name.." overlap "..k.." "..j)
+                        end
+                    end
+                end
+            else count=count+#forms[k] end
+        end
+    end
+    print(name,count,"before grass & loot")
+end
+for _,duration in ipairs({3,20,36,90}) do
+    local d,speed=142,1
+    for i=0,duration*30 do
+        local n,u=coast.approach(duration-i/30,duration)
+        assert(n<=d+.00001 and u<=speed)
+        d,speed=n,u
+    end
+    assert(d==0 and speed==0)
+end
+local cf={}
+function cf.__mul(a,b) return a end
+function cf:ToObjectSpace(x) return x end
+cf.__index=cf
+local function frame() return setmetatable({},cf) end
+local connected,prompts,lands=0,{},0
+local function new(class)
+    local p={Name=class}
+    function p:SetAttribute(k,v) self[k]=v end
+    if class=="ProximityPrompt" then
+        prompts[#prompts+1]=p
+        p.Triggered={Connect=function(_,fn)
+            connected=connected+1
+            p.trigger=fn
+            return {Disconnect=function() connected=connected-1 end}
+        end}
+    end
+    return p
+end
+local kit={}
+function kit.prop(name)
+    local a=new(name)
+    local terrain=layouts[name]~=nil
+    if terrain then lands=lands+1 end
+    local list={}
+    for _,part in ipairs(forms[name]) do list[#list+1]=new(part[1]) end
+    function a:GetChildren() return list end
+    a.GetDescendants=a.GetChildren
+    function a:FindFirstChild(n) for _,p in ipairs(list) do if p.Name==n then return p end end end
+    function a:PivotTo(pos) self.pivot=pos end
+    function a:GetPivot() return self.pivot end
+    function a:ScaleTo() end
+    function a:Destroy() if terrain then lands=lands-1 end self.removed=true end
+    function a:IsDescendantOf(f) return not self.removed and self.Parent.Parent==f end
+    return a
+end
+local modules={IslandForms=forms,IslandLayouts=layouts,Kit=kit,Coast=coast,WatersConfig=C}
+local storage=new("Rep")
+function storage:WaitForChild(n) return assert(modules[n]) end
+local tween={Create=function() return {Play=function() end} end}
+local scope=setmetatable({CFrame={new=frame,Angles=frame},Instance={new=new},
+    Enum={KeyCode={F=1},EasingStyle={Back=1},EasingDirection={Out=1}},TweenInfo={new=frame},
+    game={GetService=function() return tween end},require=function(n) return n end},{__index=_G})
+modules.Landfall=assert(loadfile("src/Landfall.luau","t",scope))()
+function typeof(v) return type(v)=="table" and "RBXScriptConnection" or type(v) end
+warn=error
+local drift,awards,folders=0,0,0
+local deck=new("Deck")
+deck.Position={X=0,Z=4.5}
+local env={clearLanding=function() end,deck=deck,layout=s,rules=B,studio=true,difficulty=function() return 1 end,
+    startDrift=function() assert(drift==0) drift=1 end,stopDrift=function() end,
+    clearDrift=function() drift=0 end,collect=function(p) if p==3 then return false end awards=awards+1 return true end,
+    folder=function() folders=folders+1 return {Destroy=function() folders=folders-1 end} end}
+local E=dofile("src/SeaEvents.luau")(rng,env)
+local open=dofile("src/OpenOcean.luau")
+open.manual=true
+E.register(open)
+assert(loadfile("src/Uncharted.luau","t",scope))()(storage,storage,env,E,rng)
+local counts={}
+for i=1,10000 do
+    local k=E.draw({studio=false},"open").id
+    counts[k]=(counts[k] or 0)+1
+end
+for k,w in pairs(C.weights) do assert(math.abs(counts[k]/100-w)<2) end
+for _,name in ipairs(C.variations.island) do
+    assert(env.tools("island",name))
+    prompts={}
+    E.prepare(1,"island")
+    assert(lands==1 and not deck.IslandReach)
+    E.begin(100)
+    E.tick(135.99)
+    assert(not E.current.docked)
+    E.tick(136)
+    assert(E.current.docked and deck.IslandReach)
+    local chests=0
+    for _,p in ipairs(prompts) do
+        if p.ActionText=="Abrir" then chests=chests+1 end
+        local before=awards
+        p.trigger(3) assert(awards==before)
+        p.trigger(1) p.trigger(2)
+        assert(awards==before+1)
+    end
+    assert(chests>=1 and chests<=2)
+    E.finish()
+    assert(lands==0 and not deck.IslandReach and connected==0 and not s.coast)
+end
+local a,b
+for i=1,200 do
+    E.prepare(i)
+    E.begin(i*300)
+    E.tick(i*300+40)
+    local k=E.current.def.id
+    assert(C.weights[k] and (k~=a or k~=b))
+    assert(folders==1 and drift==1)
+    a,b=b,k
+end
+E.finish()
+assert(folders==0 and drift==0 and connected==0 and lands==0 and not storage.Waters)
+print("OK: 10000 random starts, 200 transitions, 3 docks, simultaneous claims, no leftover handlers or land")

@@ -1,6 +1,25 @@
-# 4 Weeks on a Raft · 0.4.0
+# 4 Weeks on a Raft · 0.5.0
 
-O arquivo publicado é [4WeeksOnARaft_0.4.0.rbxlx](../4WeeksOnARaft_0.4.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+O arquivo publicado é [4WeeksOnARaft_0.5.0.rbxlx](../4WeeksOnARaft_0.5.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+
+## Uncharted Waters
+
+O servidor sorteia um acontecimento por dia, inclusive no primeiro. Se o mesmo evento ocorrer por dois dias seguidos, o próximo sorteio o exclui e mantém os pesos relativos dos demais. Os pesos, as variantes, a densidade e as recompensas ficam em [WatersConfig](src/WatersConfig.luau).
+
+| Evento | Peso inicial | Durante a viagem |
+| --- | ---: | --- |
+| Tropical Island | 35% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use F ou toque na ação para recolher madeira e fibra e abrir um ou dois tesouros. |
+| Supply Waters | 30% | Há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda. |
+| Ocean Storm | 20% | Entram nuvens, vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
+| Lost in the Fog | 15% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
+
+![Estudo das três ilhas no Blender](art/Coasts.jpg)
+
+Da esquerda para a direita, Emerald Isle, Rocky Haven e Palm Cove. Esta imagem mostra os modelos no Blender com os pontos possíveis de coleta. Cada partida usa uma seleção desses pontos. [Avisos de descoberta no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=9-921).
+
+O convés físico continua estável. O servidor monta a ilha na posição final a partir da borda da jangada. Durante a aproximação o cliente projeta uma cópia visual no horizonte e reduz a corrente de nado e os respingos. Ao atracar, o servidor ativa a ilha ancorada, libera as interações e amplia o alcance de resgate. A coleta usa a mesma transação da mochila. Se faltar espaço, a recompensa continua disponível. A retirada dos jogadores vem antes da limpeza da ilha, durante a passagem noturna.
+
+Para reconstruir os modelos, execute `blender -b -t 3 --python-exit-code 1 -P art/islands.py` em raft. O script atualiza [IslandForms.blend](art/IslandForms.blend) e a tabela Luau. As posições ficam em [IslandLayouts](src/IslandLayouts.luau).
 
 ## A New Dawn
 
@@ -20,14 +39,21 @@ Cada servidor inicia no dia 1 e repete dias de cinco minutos com uma viagem de s
 
 - DayConfig reúne tempos e fases. Voyage publica o estado e o instante de início em um único atributo de ReplicatedStorage. Dawn usa o relógio do servidor para conduzir DayHUD, Daylight e VoyageCamera.
 - Harvest bloqueia os pedidos de jogo durante a viagem e finaliza capturas reservadas. ReturnCrew consulta a colisão da jangada e reserva posições antes de mover nadadores. A busca avisa no log se faltar espaço físico para alguém.
-- DayServer registra os módulos em SeaEvents. O único evento público é OpenOcean. Ao adicionar um evento, use a assinatura de OpenOcean, registre o módulo em DayServer e inclua o arquivo no gerador. O peso é relativo. A função opcional scale recebe a dificuldade. A duração aceita segundos ou day. Os callbacks executam sem esperas. Coloque objetos efêmeros em ctx.folder e registre conexões ou funções de limpeza em ctx.own. A pasta é exclusiva da rodada. A limpeza nunca percorre a jangada para excluir objetos.
-- TestWaters só entra no sorteio no Studio. No console do servidor do Studio durante Play, use os comandos abaixo individualmente.
+- DayServer registra os módulos em SeaEvents. Uncharted registra os quatro eventos. OpenOcean fica disponível para diagnóstico e recuperação de falhas. Ao adicionar um evento, use a assinatura de OpenOcean, registre o módulo em DayServer e inclua o arquivo no gerador. O peso é relativo. A função opcional scale recebe a dificuldade. A duração aceita segundos ou day. Os callbacks executam sem esperas. Coloque objetos efêmeros em ctx.folder e registre conexões ou funções de limpeza em ctx.own. A pasta é exclusiva da rodada. A limpeza nunca percorre a jangada para excluir objetos.
+- Os marcadores de TestWaters só podem ser forçados no Studio. No console do servidor do Studio durante Play, use os comandos abaixo individualmente.
 
 ```lua
 local debugDay = game.ServerScriptService.DayDebug
 print(debugDay:Invoke("inspect"))
-debugDay:Invoke("length", 20)
-debugDay:Invoke("event", "port") -- também aceita starboard e open
+debugDay:Invoke("length", 80)
+debugDay:Invoke("approach", 8)
+debugDay:Invoke("island", "PalmCove") -- RockyHaven ou EmeraldIsle
+debugDay:Invoke("next")
+-- Durante outro dia ativo
+debugDay:Invoke("dock") -- atracar já, se estiver em aproximação
+print(debugDay:Invoke("reward", "TideChest")) -- simular sem creditar
+debugDay:Invoke("weights", {island=35,supply=30,storm=20,fog=15})
+debugDay:Invoke("event", "storm") -- island, supply, storm, fog, port, starboard ou open
 debugDay:Invoke("film") -- ou next
 debugDay:Invoke("length", 300)
 ```
@@ -92,7 +118,7 @@ Cada jogador entra com um gancho de madeira no primeiro atalho. Os recursos são
 
 Com a mochila aberta, escolha o item e depois o destino. Pilhas do mesmo tipo se juntam até 50 unidades. Os 24 espaços da mochila e os seis atalhos aceitam trocas. Para equipar o gancho que foi guardado, mova-o para um atalho e selecione esse atalho.
 
-O gancho alcança até 40 studs, carrega em 1,05 s e captura materiais na volta. A capacidade é de três itens comuns ou um barril de três a seis materiais. A coleta direta tem alcance de 7,5 studs. O servidor valida cada ação, reserva cada objeto para um jogador e só credita a carga no final. Se a recompensa inteira de um barril não couber, ele permanece disponível no mar. Os limites de jogo ficam em `src/Scavenge.luau`.
+O gancho alcança até 40 studs, carrega em 1,05 s e captura materiais na volta. A capacidade é de três itens comuns, uma caixa ou um barril de três a seis materiais. A coleta direta tem alcance de 7,5 studs. O servidor valida cada ação, reserva cada objeto para um jogador e só credita a carga no final. Se a recompensa inteira de um barril não couber, ele permanece disponível no mar. Os limites de jogo ficam em `src/Scavenge.luau`.
 
 ## Modelos
 
@@ -119,6 +145,8 @@ lua tests/pack.lua
 lua tests/building.lua
 lua tests/placement.lua
 lua tests/voyage.lua
+lua tests/waters.lua
+lua tests/harvest.lua profile supply
 lua tests/rescue.lua
 python3 tests/framing.py
 ```

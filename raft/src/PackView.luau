@@ -5,6 +5,16 @@ local Tween=game:GetService("TweenService")
 local M=require(Rep:WaitForChild("Scavenge"))
 local art=require(Rep:WaitForChild("Icons"))
 -- Rope and hammer share the backpack's 64-unit rounded icon system.
+art.Crate={
+        {"13253B",32,32,51,48,6,-9},
+        {"BE602A",32,32,45,42,3,-9},
+        {"FFBA47",32,32,48,7,2,30},
+        {"FFBA47",32,32,48,7,2,-48},
+        {"FFDC72",29,16,45,7,2,-9},
+        {"F3952D",35,48,45,7,2,-9},
+        {"E95434",19,34,6,41,2,-9},
+        {"E95434",45,30,6,41,2,-9},
+    }
 art.Rope={
     {"13253B",31,30,49,46,22,-26},{"CE7835",31,30,43,40,20,-26},
     {"FFDD80",30,28,41,35,17,-26},{"944724",30,29,32,27,13,-26},

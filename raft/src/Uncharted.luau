@@ -1,0 +1,68 @@
+return function(server,rep,env,events,rng)
+    local C=require(server:WaitForChild("WatersConfig"))
+    local island=require(server:WaitForChild("Landfall"))(server,rep,env,rng,C)
+    local choices,options={},{}
+    local function publish(c)
+        -- Only the current environment is replicated. No forecast or loot.
+        rep:SetAttribute("Waters",table.concat({c.day,c.def.id,c.intensity,c.seed,
+            string.format("%.5f",c.arrival or 0),c.duration or 0},"|"))
+    end
+    local function prepare(c)
+        local id=c.def.id
+        c.seed=rng:NextInteger(10,1000000)
+        c.intensity=id=="island" and 1 or c.variant
+        c.density=C.density[id]*(id=="supply" and c.variant or 1)
+        if id=="island" then
+            c.variant=options.model or c.variant
+            options.model=nil
+            c.duration=options.duration or C.approach
+            island(c)
+        elseif id=="supply" then
+            c.startDrift(c)
+            c.seeded=true
+        end
+        publish(c)
+    end
+    local function start(c)
+        if not c.seeded then c.startDrift(c) end
+        if c.dock then c.arrival=c.started+c.duration publish(c) end
+    end
+    local function step(c,t)
+        if c.dock and not c.docked and t>=c.arrival then c.dock() end
+    end
+    local function finish(c)
+        rep:SetAttribute("Waters",nil)
+        c.stopDrift()
+    end
+    for id,w in pairs(C.weights) do
+        local d={id=id,name=C.names[id],weight=w,variations=C.variations[id],duration="day",
+            rarity=w>=30 and "common" or "uncommon",intensity=1,prepare=prepare,start=start,
+            step=step,finish=finish,cleanup=function(c) c.clearDrift() end}
+        events.register(d)
+        choices[id]=d
+    end
+    if env.studio then
+        env.tools=function(op,v)
+            if op=="island" then
+                for _,name in ipairs(C.variations.island) do
+                    if name==v then options.model=name return true end
+                end
+            elseif op=="approach" and type(v)=="number" and v>=3 and v<=90 then
+                options.duration=v return true
+            elseif op=="dock" then
+                local c=events.current
+                if c and c.started and c.dock then c.arrival=env.now() step(c,c.arrival) publish(c) return true end
+            elseif op=="weights" and type(v)=="table" then
+                local sum=0
+                for k,n in pairs(v) do
+                    if not choices[k] or type(n)~="number" or not (n>=0 and n<=10000) then return false end
+                    sum=sum+n
+                end
+                if sum==0 then return false end
+                for k,d in pairs(choices) do d.weight=v[k] or 0 end
+                return true
+            elseif op=="reward" and C.loot[v] then return C.reward(rng,v) end
+            return false
+        end
+    end
+end

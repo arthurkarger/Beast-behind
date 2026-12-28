@@ -125,8 +125,8 @@ function view.earned(p,key,variant)
     local root=p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
     if not root then return end
     local base=root.CFrame*cf(1.65,-.75,-2.1)
-    if key=="Barrel" then
-        local barrel=Kit.prop("Barrel"..variant,folder)
+    if key=="Barrel" or key=="Crate" then
+        local barrel=Kit.prop(key..variant,folder)
         barrel:PivotTo(base)
         local lid={}
         for _,part in ipairs(barrel:GetChildren()) do
@@ -136,7 +136,8 @@ function view.earned(p,key,variant)
         table.insert(openings,{t=clock(),m=barrel,lid=lid,cf=base})
         if p==player then sound("action_jump_land.mp3",.73,.5) end
     end
-    splash(base.Position,7,true)
+    splash(base.Position,key=="TideChest" and 16 or 7,true)
+    if key=="TideChest" and p==player then sound("volume_slider.ogg",.92,.34) end
     if p==player then sound("volume_slider.ogg",key=="Barrel" and 1.18 or 1.6,.32) end
 end
 -- Undo only the overlay before Animator evaluates the next frame. Apply
@@ -242,7 +243,7 @@ function view.update(t,dt)
         if tickProps or cargo[id] then
             local f=entry.f
             local pos=cargo[id] or water(wave,M.drift(f,t))
-            if f.k=="Barrel" then pos=pos+v(0,.44,0) end
+            if f.k=="Barrel" or f.k=="Crate" then pos=pos+v(0,.44,0) end
             if cargo[id] and entry.pos then
                 pos=entry.pos:Lerp(pos,1-math.exp(-18*dt))
             end
@@ -251,6 +252,10 @@ function view.update(t,dt)
             local base=cf(pos)*rot(.09*sin(wave*1.6+f.seed),yaw,.1*sin(wave*1.3-f.seed))
             entry.m:PivotTo(base)
             local fade=cargo[id] and 0 or clamp((math.abs(pos.Z-center.Z)-53)/8)
+            if not cargo[id] and (Motion.fog or 0)>.01 and workspace.CurrentCamera then
+                local distance=(pos-workspace.CurrentCamera.CFrame.Position).Magnitude
+                fade=math.max(fade,clamp((distance-32)/15)*Motion.fog)
+            end
             if fade~=entry.fade then
                 for _,part in ipairs(entry.m:GetChildren()) do part.Transparency=fade end
                 entry.fade=fade

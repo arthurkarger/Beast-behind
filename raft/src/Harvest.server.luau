@@ -17,16 +17,9 @@ end
 local rng=Random.new()
 local resources,claims,rewards,users={},{},{},{}
 local nextID,total=0,0
-local kinds={"Wood","Leaf","Plastic","Scrap"}
-local function reward(k)
-    if k~="Barrel" then return {[k]=1} end
-    local result={}
-    for _=1,rng:NextInteger(3,6) do
-        local key=kinds[rng:NextInteger(1,#kinds)]
-        result[key]=(result[key] or 0)+1
-    end
-    return result
-end
+local config=require(game:GetService("ServerScriptService"):WaitForChild("WatersConfig"))
+local profile,rate,minimum,limit,group=nil,1,M.floor,M.limit,nil
+local function reward(k) return config.reward(rng,k) end
 local function random(a,b) return rng:NextNumber(a,b) end
 local lastBarrel=-math.huge
 local function clearPath(candidate,t,skip)
@@ -43,26 +36,45 @@ local function clearPath(candidate,t,skip)
     end
     return true
 end
-local function path(t,z,skip)
+local function path(t,z,skip,cluster)
     local balance=0
     for _,f in pairs(resources) do balance=balance+f.sign end
     for _=1,18 do
         local sign=random(0,1)<math.clamp(.5-.075*balance,.18,.82) and 1 or -1
         -- Some items skim the raft, most require aiming further out.
         local x=random(0,1)<.27 and random(12.2,15.9) or random(16,34)
+        local spread=.19
+        if profile=="island" then sign=-1
+        elseif profile=="storm" or profile=="fog" then
+            spread=.32
+            x=random(12,36)
+        end
+        if cluster and _<=10 then
+            x=math.clamp(cluster.x+random(-11,11),12,34)
+            sign=cluster.sign
+        end
         local f={t=t,x=x,z=z,origin=center.Z,mid=center.X,sign=sign,
-            speed=random(4.18,5.24),slope=random(-.19,.19),seed=random(0,6.283),
+            speed=random(4.18,5.24),slope=random(-spread,spread),seed=random(0,6.283),
             swing=random(1.05,3.55),rate=random(.22,.48)}
         if clearPath(f,t,skip) then return f end
     end
 end
-local function spawnResource(t,z)
-    if total>=M.limit then return end
-    local f=path(t,z)
+local function spawnResource(t,z,cluster,special)
+    if total>=limit then return end
+    local f=path(t,z,nil,cluster)
     if not f then return end
     local roll=rng:NextInteger(1,100)
     local k=roll<=35 and "Wood" or roll<=59 and "Leaf" or roll<=82 and "Plastic" or "Scrap"
-    if roll>95 and t-lastBarrel>=M.barrelGap then
+    if special then
+        k=special
+        lastBarrel=t
+    elseif profile=="supply" and roll>82 and t-lastBarrel>=6.5 then
+        k=roll>91 and "Crate" or "Barrel"
+        lastBarrel=t
+    elseif profile=="fog" and roll>90 and t-lastBarrel>=26 then
+        k="Crate"
+        lastBarrel=t
+    elseif roll>95 and t-lastBarrel>=M.barrelGap then
         k="Barrel"
         lastBarrel=t
     end
@@ -72,6 +84,7 @@ local function spawnResource(t,z)
     rewards[f.id]=reward(k)
     total=total+1
     all("add",f)
+    return f
 end
 local function remove(id)
     if not resources[id] then return end
@@ -264,7 +277,7 @@ local function stepPlayer(p,s,t,dt)
         for _,hit in ipairs(hits) do
             local id=hit.id
             local first=resources[r.cargo[1]]
-            if M.fits(r.cargo,resources[id].k,first and first.k=="Barrel") then
+            if M.fits(r.cargo,resources[id].k,first and (first.k=="Barrel" or first.k=="Crate")) then
                 claims[id]=p
                 table.insert(r.cargo,id)
             end
@@ -284,11 +297,24 @@ end
 
 local t0=now()
 local drift,nextSpawn=false,t0
-local function startDrift()
+local function startDrift(c)
     local t=now()
-    drift=true
-    for i=0,8 do spawnResource(t,center.Z-55+i*13+random(-5,5)) end
-    nextSpawn=t+random(1.2,3.1)
+    profile=c and c.def.id
+    rate=c and c.density or 1
+    minimum=math.floor(M.floor*rate+.5)
+    limit=math.ceil(M.limit*rate)
+    drift,group,lastBarrel=true,nil,-math.huge
+    local count=math.max(2,math.floor(9*rate+.5))
+    for i=0,count-1 do
+        local special
+        if profile=="supply" then
+            if i==2 then special="Crate" elseif i==count-4 then special="Barrel" end
+        end
+        local f=spawnResource(t,center.Z-55+i*104/(count-1)+random(-5,5),group,special)
+        group=profile=="supply" and i%3==0 and f or nil
+    end
+    group=nil
+    nextSpawn=t+random(1.2,3.1)/rate
 end
 local function settle()
     for p,s in pairs(users) do
@@ -300,6 +326,45 @@ local function settle()
     end
 end
 voyage=require(server:WaitForChild("DayServer"))(server,Rep,Players,{
+    deck=deck,rules=B,layout=workshop.layout,
+    clearLanding=function(land,origin,height)
+        -- A swimmer can reach the projected beach before the ship stops.
+        -- Only lift roots overlapping the new shore, leaving the deck alone.
+        local ray=RaycastParams.new()
+        ray.FilterType=Enum.RaycastFilterType.Include
+        ray.FilterDescendantsInstances={land}
+        ray.RespectCanCollide=true
+        for p in pairs(users) do
+            local root=rootOf(p)
+            if root then
+                local pos=root.Position
+                local x,z=pos.X-origin.X,pos.Z-origin.Z
+                if x>=-2 and x<=79 and math.abs(z)<=53 then
+                    local at=height(x,z)
+                    local hit=workspace:Raycast(Vector3.new(pos.X,48,pos.Z),Vector3.new(0,-54,0),ray)
+                    local y=hit and hit.Position.Y or at
+                    if y and pos.Y<y+2.8 then
+                        root.CFrame=root.CFrame+Vector3.new(0,y+3.4-pos.Y,0)
+                        root.AssemblyLinearVelocity=Vector3.zero
+                    end
+                end
+            end
+        end
+    end,
+    collect=function(p,at,k,loot)
+        local s=users[p]
+        local t=now()
+        if not s or not voyage or not voyage.active(t) or t<s.manual or s.rig.phase~="idle" then return false end
+        local root=rootOf(p)
+        if not root or (root.Position-at).Magnitude>8.5 then return false end
+        s.manual=t+.28
+        local bag=M.deposit(s.bag,loot)
+        if not bag then send(p,"note","Mochila cheia") return false end
+        s.bag=bag
+        pack(p,s)
+        all("earned",p,k,loot,1)
+        return true
+    end,
     now=now,settle=settle,startDrift=startDrift,stopDrift=function() drift=false end,
     clearDrift=function() for id in pairs(resources) do remove(id) end end,
     inspect=function() return {structures=workshop.layout.count,looseResources=total,
@@ -321,11 +386,19 @@ Run.Heartbeat:Connect(function()
             if point.Z>62 or (sample and workshop.capture(f,rewards[id],point)) then remove(id) end
         end
     end
-    if total<M.floor or (total<M.limit and t>=nextSpawn) then
-        spawnResource(t,center.Z-random(56,68))
+    if total<minimum or (total<limit and t>=nextSpawn) then
+        local sibling=group
+        local f=spawnResource(t,center.Z-random(56,68),sibling)
+        group=nil
         -- An occasional short gap gives pairs without fixed rows or lanes.
         local gap=random(0,1)<.14 and random(.7,1.48) or random(M.interval-.9,M.interval+1.5)
-        nextSpawn=t+gap
+        if not sibling and f and (profile=="supply" or profile=="fog") and
+            (f.k=="Crate" or random(0,1)<(profile=="supply" and .37 or .18)) then
+            group=f
+            gap=random(.65,1.45)
+        elseif sibling then gap=random(3.5,5.9)
+        elseif profile=="storm" then gap=gap*random(.55,1.55) end
+        nextSpawn=t+gap/rate
     end
     last=t
 end)

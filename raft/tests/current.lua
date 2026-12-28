@@ -21,6 +21,7 @@ local player = {
     CharacterRemoving={Connect=function(_,fn) remove=fn end},
 }
 local services = {
+    ReplicatedStorage={WaitForChild=function() return "Motion" end},
     Players={LocalPlayer=player},
     RunService={PreSimulation={Connect=function(_,fn) update=fn end}},
 }
@@ -30,7 +31,9 @@ local function new(kind)
     count=count+1
     return o
 end
+local motion={}
 local env=setmetatable({
+    require=function() return motion end,
     Vector3={new=v},Instance={new=new},
     Enum={HumanoidStateType={Swimming="Swimming"},ActuatorRelativeTo={World="World"},
         VelocityConstraintMode={Line="Line"},ForceLimitMode={Magnitude="Magnitude"}},
@@ -102,6 +105,7 @@ hum.RootPart={Position=v(10,0,4.5),AssemblyMass=18}
 update(1/30)
 checkAxis()
 assert(count==4)
+motion.throttle=0 hum.MoveDirection=zero update(.5) assert(drive.LineVelocity==0)
 hum.Health=0
 update(1/30)
 assert(not drive.Enabled)
