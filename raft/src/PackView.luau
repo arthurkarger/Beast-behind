@@ -4,6 +4,28 @@ local UIS=game:GetService("UserInputService")
 local Tween=game:GetService("TweenService")
 local M=require(Rep:WaitForChild("Scavenge"))
 local art=require(Rep:WaitForChild("Icons"))
+-- Reuse each species' palette in the bag, grill and catch card.
+for k,f in pairs(M.species) do
+    if not art[k] then
+        local h=math.clamp(12+f.height/f.length*32,19,38)
+        local function icon(raw)
+            local fin=raw and f.fin or "A44626"
+            local body=raw and f.color or "FCA448"
+            local layers={
+                {"13253B",12,36,16,26,4,-14},{fin,12,36,10,20,3,-14},
+                {"13253B",33,23,23,22,5,-22},{fin,33,23,17,16,3,-22},
+                {"13253B",36,34,46,h+6,15,-12},{body,36,34,40,h,13,-12},
+                {"FFF5D0",38,34+h*.31,23,4,2,-12},
+                {"13253B",48,30,6,6,3,0},
+            }
+            for j=1,3 do layers[#layers+1]={raw and k=="Clown" and "FFFDEA" or fin,18+j*6,36-j,
+                3,raw and f.pattern=="dots" and 3 or h*.55,2,-23} end
+            if k=="Swordfish" then layers[#layers+1]={fin,56,30,15,3,1,-12} end
+            return layers
+        end
+        art[k],art["Grilled"..k]=icon(true),icon(false)
+    end
+end
 -- Rope and hammer share the backpack's 64-unit rounded icon system.
 art.Crate={
         {"13253B",32,32,51,48,6,-9},
@@ -449,10 +471,10 @@ local function build(remote)
         local charging=phase=="charge"
         local pull=phase=="fly" or phase=="float"
         local idle=phase=="idle"
-        action.Visible=self.mobile and ready and phase~="reel"
-        cancel.Visible=self.mobile and self.busy and not self.open
+        action.Visible=self.mobile and ready and phase~="reel" and phase~="land"
+        cancel.Visible=self.mobile and self.busy and phase~="land" and not self.open
         gauge.Visible=ready and charging
-        dot.Visible=ready and not self.meal and self.mobile and (idle or charging)
+        dot.Visible=ready and not self.meal and self.mobile and (idle or charging or phase=="windup")
         if charging then
             local progress=math.clamp(held/M.chargeTime,0,1)
             fill.Size=px(math.max(4,140*progress),10)
@@ -471,7 +493,9 @@ local function build(remote)
                 base.BackgroundColor3,actionFill.BackgroundColor3=tone,tone
                 caption.Text=charging and "Soltar" or (pull and "Puxar" or "Lançar")
                 if self.rod then
-                    caption.Text=idle and "Pescar" or phase=="bite" and "Puxar" or "Esperar"
+                    caption.Text=idle and "Pescar" or phase=="windup" and "Soltar" or phase=="bite" and "Fisgar" or phase=="fight" and "Puxar" or "Esperar"
+                    local hue=phase=="bite" and coral or phase=="fight" and aqua or gold
+                    base.BackgroundColor3,actionFill.BackgroundColor3=hue,hue
                 end
                 if self.meal then caption.Text=(self.meal=="Water" or self.meal=="FreshCup") and "Beber" or "Comer" end
                 if self.tool then caption.Text=M.tools[self.tool] end
@@ -487,9 +511,9 @@ local function build(remote)
         elseif self.meal then
             tip.Text=(self.mobile and "" or "Clique   •   ")..M.items[self.meal].name.."   "..M.items[self.meal].desc
         elseif self.rod then
-            tip.Text=idle and (self.mobile and "Mire na água e toque em Pescar" or "Clique para pescar") or "Espere o peixe morder..."
+            tip.Text=idle and "Segure para mirar e solte para lançar" or "Espere a boia afundar…"
         end
-        tip.Visible=ready and (self.tool~=nil or self.meal~=nil or self.rod and (idle or phase=="fishing") or not self.rod and (not self.mobile or idle) and (not idle or not hasCast))
+        tip.Visible=ready and phase~="fill" and (self.tool~=nil or self.meal~=nil or self.rod and (idle or phase=="fishing") or not self.rod and (not self.mobile or idle) and (not idle or not hasCast))
     end
     ui:update("idle",false,0,0,nil)
     return ui

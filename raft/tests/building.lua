@@ -3,6 +3,7 @@ local B=dofile("src/BuildRules.luau")
 Vector3={new=function(x,y,z) return {X=x,Y=y,Z=z} end}
 local M=dofile("src/Scavenge.luau")
 local templates=dofile("src/Structures.luau")
+templates.Collector=dofile("src/AnglingModels.luau").Collector
 local definitions,primitives=0,0
 for _,group in ipairs(B.groups) do
     for i=2,#group do
@@ -19,7 +20,7 @@ for _,group in ipairs(B.groups) do
         definitions,primitives=definitions+1,primitives+#object
     end
 end
-assert(definitions==17)
+assert(definitions==18)
 local function pos(x,y,z) return {X=x,Y=y,Z=z} end
 local a,b={UserId=1},{UserId=2}
 local users,views={},{}

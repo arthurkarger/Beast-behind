@@ -56,7 +56,8 @@ W.reset()
 local deck={Position=v(0,1,0),GetAttribute=function() return 0 end}
 local root={Position=v(-20,0,0)}
 local hp=100
-a.Character={FindFirstChildOfClass=function() return {TakeDamage=function(_,n) hp=hp-n end} end}
+Enum={HumanoidStateType={Swimming=1}}
+a.Character={FindFirstChildOfClass=function() return {Health=hp,GetState=function() return 1 end,TakeDamage=function(_,n) hp=hp-n end} end}
 local shark=dofile("src/ReefShark.luau")(M,B,W,api,deck,function(p) if p==a then return root end end,{NextNumber=function() return 1 end})
 shark.step({day=1},0) assert(not last)
 local repel=false

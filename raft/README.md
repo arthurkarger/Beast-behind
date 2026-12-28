@@ -1,18 +1,29 @@
-# 4 Weeks on a Raft · 0.5.1
+# 4 Weeks on a Raft · 0.7.0
 
-[Mapa para Roblox Studio](../4WeeksOnARaft_0.5.1.rbxlx) · [Telas no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=15-958)
+**Rain & Fishing** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
 
-**Survival & World Refinement** usa o código da 0.6.0, commit cc0966b. A numeração 0.5.1 identifica esta entrega. A publicação automática do Place só acontece na main.
+## Chuva e pesca
+
+- A primeira chuva começa entre 65 e 110 segundos de partida, inclusive no primeiro dia. Dura de 45 a 120 segundos e pode acompanhar ilhas, suprimentos ou névoa. Uma tempestade suspende a chuva comum. O som ambiente usa [Rain on Water 2](https://create.roblox.com/store/asset/9112854613/Rain-On-Water-2-SFX).
+- Selecione um copo vazio, olhe para o céu e segure **Encher** ou o clique por quatro segundos a céu aberto. Ao baixar a câmera, soltar ou entrar sob cobertura, a coleta é interrompida. Use **Utilidades → Coletor de chuva** com quatro madeiras e três plásticos. Ele guarda até oito doses para a equipe. Aproxime-se com o copo vazio e use **E** ou toque no indicador da água.
+- Com a vara na jangada, segure **Pescar** ou o clique e solte para arremessar. Acertar a faixa turquesa melhora as chances de raridades altas. A chuva reduz a espera e também melhora essas chances. Aguarde a boia afundar e aperte **Fisgar** ou clique quando aparecer **!**. Durante a disputa, segure para mover a faixa à direita e solte para voltar à esquerda. Mantenha o peixe dentro da faixa. Use **Q** ou o botão de cancelar para desistir.
+- Cada uma das 15 espécies tem modelo, peso, raridade e valor de alimento. O cartão mostra o peso da captura. A mochila agrupa os peixes por espécie e a grelha aceita todos eles. O servidor decide a espécie, o progresso, a captura, o enchimento e o consumo.
+
+## Animação R6
+
+[Angler.blend](art/Angler.blend) contém os 15 clipes editáveis com marcadores e a cena da [prévia](art/Angler.mp4). As chaves incluem tronco, pescoço, ombros, quadris, vara, flexão, manivela, peixe e cauda. A câmera da prévia mostra o movimento no Blender. O Roblox posiciona a boia e calcula o arco de acordo com a distância, as ondas e a posição do jogador.
+
+Na raiz, execute `blender -b raft/art/Angler.blend -P raft/art/bake.py` depois de editar os ossos para atualizar `AnglerClips.luau`. Para recriar a cena a partir das poses em Python, use `blender -b -P raft/art/angler.py`. Este segundo comando substitui a cena e descarta alterações manuais no arquivo. Os modelos nativos de peixe e coletor vêm de `AnglingModels.luau`.
 
 ## Primeira viagem
 
-1. Use o gancho ou pegue objetos próximos com **E** ou toque. No primeiro dia há apenas materiais à deriva. Aproveite os cinco minutos para montar uma fonte de água.
+1. Use o gancho ou pegue objetos próximos com **E** ou toque. O primeiro dia tem materiais à deriva e chuva comum. Aproveite os cinco minutos para montar uma fonte de água.
 2. Abra a mochila com **I** ou o botão da mochila e escolha **Fabricar**. Duas fibras dão uma corda. As setas na receita inferior alternam entre vara, copo, machado, picareta, lança, martelo e bandagem. Toque na receita para fabricar. Mova a ferramenta para um dos seis atalhos e selecione-o.
 3. Encha o copo perto da borda com um clique ou **Encher**. Em **Construir → Utilidades**, instale o purificador. Ele recebe o copo com água do mar e uma madeira. Após 18 segundos, recolha a água. Beber ou regar devolve o copo vazio.
-4. Lance a vara da jangada, espere a mordida e puxe quando o ponteiro entrar no verde. A captura pode ser sardinha, pargo, cavala, atum ou dourado. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
+4. Pesque com a vara e asse sua captura. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
 5. Nas ilhas, use o machado nas árvores e a picareta nas rochas. Cada árvore ou rocha acaba depois da última coleta. Procure frutas, fibras, madeira e baús. Os baús incluem sementes de tomate, cenoura e melancia. Selecione uma semente e interaja com o canteiro duas vezes para plantar e regar. A colheita devolve uma semente. Preparos e plantações permanecem na jangada durante a viagem.
 6. A partir do segundo dia, se o tubarão sinalizar o ataque, saia da água ou aproxime-se com a lança equipada e golpeie. O martelo repara 48 pontos de uma fundação por madeira. Uma fundação comum tem 100 pontos e uma reforçada tem 220. Se outra peça depende dela ou há alguém em cima, sobra um apoio com 1 ponto até o reparo.
-7. Use a bandagem no atalho para recuperar 38 de vida. Para reanimar, chegue a até 8 studs do marcador de um aliado e use **E** ou toque em **Reanimar** com uma bandagem na mochila. O aliado retorna ao convés com 42 de vida e o inventário preservado. Se todos caírem, **Nova partida** reinicia o servidor de jogo para toda a equipe, com a jangada original.
+7. Use a bandagem no atalho para recuperar 38 de vida. Para reanimar, chegue a até 8 studs do marcador de um aliado e use **E** ou toque em **Reanimar** com uma bandagem na mochila. O aliado retorna ao convés com 42 de vida e o inventário preservado. Se todos caírem, use **Return to Lobby** para formar uma nova equipe no porto.
 
 O recorde individual conta os dias concluídos com vida durante a participação. A gravação usa UpdateAsync e mantém o maior valor. Se o DataStore estiver indisponível, a tela de resultado informa que a gravação ficou sem confirmação.
 
@@ -165,6 +176,7 @@ lua tests/placement.lua
 lua tests/voyage.lua
 lua tests/waters.lua
 lua tests/survival.lua
+lua tests/angler.lua
 lua tests/refinement.lua
 lua tests/harvest.lua profile supply
 lua tests/rescue.lua

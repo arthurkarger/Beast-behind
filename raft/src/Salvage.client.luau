@@ -34,7 +34,11 @@ local function direction(pos)
     if delta.Magnitude<.1 then delta=M.flat(cam.CFrame.LookVector) end
     return delta.Magnitude<.01 and Vector3.new(0,0,-1) or delta.Unit
 end
-local holding,heldAt
+local holding,heldAt,mode
+local function sky()
+    local cam=workspace.CurrentCamera
+    return cam and cam.CFrame.LookVector.Y>.17
+end
 local function cancel()
     holding=nil
     remote:FireServer("cancel")
@@ -59,26 +63,42 @@ freeze()
 local function press(input)
     if ui.block or ui.open or holding then return end
     local ph=phase()
+    if ui.tool=="Cup" and sky() and ph=="idle" then
+        holding,heldAt,mode=input,clock(),"fill"
+        remote:FireServer("rainCup")
+        return
+    end
     if ui.tool then life.tool() return end
     if ui.meal then remote:FireServer("eat",ui.selected,ui.meal) return end
     if ui.rod then
         local part=root()
-        if part and ph~="fishing" then remote:FireServer("fish",direction(part.Position)) end
+        if not part then return end
+        if ph=="idle" then
+            if not M.onDeck(part.Position,center) then return ui:note("Pesque da jangada") end
+            holding,heldAt,mode=input,clock(),"windup"
+            remote:FireServer("windup")
+        elseif ph=="bite" or ph=="fight" then
+            holding,heldAt,mode=input,clock(),"tension"
+            remote:FireServer(ph=="bite" and "fish" or "tension",true)
+        end
         return
     end
     if not ui.hook then return end
     if ph=="fly" or ph=="float" then remote:FireServer("reel") return end
     local part=root()
     if ph~="idle" or not part or not M.onDeck(part.Position,center) then return end
-    holding,heldAt=input,clock()
+    holding,heldAt,mode=input,clock(),"charge"
     remote:FireServer("charge")
 end
 local function up(input)
-    if not holding or (holding~=input and input.UserInputType~=Enum.UserInputType.MouseButton1) then return end
+    if not holding or (holding~=input and (holding.UserInputType~=Enum.UserInputType.MouseButton1
+        or input.UserInputType~=Enum.UserInputType.MouseButton1)) then return end
     holding=nil
     local part=root()
     if ui.open or not part or input.UserInputState==Enum.UserInputState.Cancel then cancel() return end
-    remote:FireServer("cast",direction(part.Position))
+    if mode=="tension" then remote:FireServer("tension",false)
+    elseif mode=="fill" then remote:FireServer("cancel")
+    else remote:FireServer(mode=="windup" and "castRod" or "cast",direction(part.Position)) end
 end
 local codes={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six}
 UIS.InputBegan:Connect(function(input,processed)
@@ -107,9 +127,15 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
     elseif op=="alert" then results.alert(a,b)
     elseif op=="vitals" then life.vitals(a,b)
     elseif op=="bite" then life.bite(a,b)
+    elseif op=="pull" then
+        local rig=view.rigs[a]
+        if rig and rig.phase=="fight" then rig.pull=b end
+    elseif op=="tug" then
+        local rig=view.rigs[player]
+        if rig and rig.start==a then rig.cursor,rig.progress,rig.stalled=b,c,d end
     elseif op=="bag" then ui:setBag(a,b)
     elseif op=="rig" then
-        if a==player and b.phase=="idle" then holding=nil end
+        if a==player and (b.phase=="idle" or b.phase=="land") then holding=nil end
         view.rig(a,b)
     elseif op=="add" then view.add(a)
     elseif op=="gone" then view.gone(a)
@@ -127,17 +153,20 @@ Run.RenderStepped:Connect(function(dt)
     local part=root()
     local ph=phase()
     local canCast=part~=nil and M.onDeck(part.Position,center)
-    if holding and (ui.open or not canCast or t-heldAt>9) then cancel() end
+    if holding and (ui.open or ui.block or not part or
+        (mode=="fill" and (not sky() or t-heldAt>5)) or
+        (mode~="fill" and (not canCast or (mode~="tension" and t-heldAt>9)))) then cancel() end
     local held=holding and math.max(0,t-heldAt) or 0
     local range=0
-    if holding and canCast then
-        local target=M.target(part.Position,direction(part.Position),held,center)
+    if holding and canCast and (mode=="windup" or mode=="charge") then
+        local power=mode=="windup" and M.power(held)*M.chargeTime or held
+        local target=M.target(part.Position,direction(part.Position),power,center)
         range=(target-M.flat(part.Position)).Magnitude
         view.aim(part.Position+Vector3.new(0,1,0),target)
     else view.aim(nil) end
-    local state=holding and "charge" or ph
+    local state=holding and (mode=="windup" or mode=="charge") and mode or ph
     ui:update(state,canCast,held,range)
-    life.update(part,t,state)
+    life.update(part,t,state,held,holding and mode=="tension",dt)
     build.update(part,t,dt)
     view.update(t,dt)
 end)

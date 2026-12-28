@@ -64,7 +64,8 @@ return function(D,info,t)
     local dark=mix(13)
     local high,mid,low,fog=shade(2),shade(3),shade(4),shade(5)
     local storm,mist,flash=Motion.storm or 0,Motion.fog or 0,Motion.flash or 0
-    local haze=math.max(storm,mist)
+    local rain=Motion.rain or 0
+    local haze=math.max(storm,mist,.77*rain)
     local overcast=color("B3D0D6"):Lerp(color("748DA2"),storm):Lerp(color("394E6D"),dark)
     high=high:Lerp(overcast,haze*.74)
     mid=mid:Lerp(overcast,haze*.86)
@@ -82,7 +83,7 @@ return function(D,info,t)
     local visibility=math.min(1,math.max(mist*1.25,storm*.88))
     L.FogStart=clear+(22-clear)*visibility
     L.FogEnd=distant+(79+(1-mist)*34-distant)*visibility
-    L.Brightness=mix(10)*(1-.26*storm-.13*mist)+flash*.36
+    L.Brightness=mix(10)*(1-.26*storm-.13*mist-.17*rain)+flash*.36
     L.ShadowSoftness=math.min(1,mix(11)+.44*haze)
     L.OutdoorAmbient=shade(8):Lerp(overcast,haze*.33)
     sea.WaterWaveSize=Motion.size*(1+.61*storm)

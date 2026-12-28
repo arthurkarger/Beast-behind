@@ -48,24 +48,108 @@ return function(ui,remote,M,view,build,player)
     local key=w.box(badge,"Key",px(3,3),px(22,22),teal,11)
     if ui.mobile then w.picture(key,1,1,20,"Take")
     else w.text(key,"Keycode","E",0,0,22,22,15,ink) end
-    local bite=w.box(screen,"Strike",at(.5,0,.65,0),px(216,52),ink,16)
-    bite.AnchorPoint=v(.5,.5)
-    bite.Visible=false
-    local message=w.text(bite,"Title","Puxe no verde!",0,1,216,25,17,cream)
-    local lane=w.box(bite,"Track",px(12,29),px(192,13),col("325571"),7)
-    local target=w.box(lane,"SweetSpot",px(55,0),px(65,13),col("7AF880"),6)
-    local needle=w.box(lane,"Cursor",px(4,-4),px(5,21),cream,3)
-    local cue,hit
-    function H.bite(start,atTime)
-        cue,hit=start,atTime
-        target.Position=px((hit-cue)*80,0)
-        target.Size=px(M.window*80,13)
+    local function panel(name,x,y,width,height)
+        local root=w.box(screen,name,at(x,0,y,0),px(width,height),ink,14)
+        root.AnchorPoint=v(.5,.5)
+        root.Visible=false
+        return root,w.scaled(root)
     end
+    local bite,biteScale=panel("Strike",.5,.4,166,44)
+    local message=w.text(bite,"Title","Puxe agora!",18,2,144,36,19,cream)
+    local bang=w.text(bite,"Alert","!",4,-12,34,55,44,gold,3)
+    local timeout=w.box(bite,"Time",px(10,37),px(146,4),gold,2)
+    local cue
+    function H.bite(start,atTime)
+        cue=atTime
+        if ui.mobile then
+            pcall(function()
+                local h=Instance.new("HapticEffect")
+                h.Type=Enum.HapticEffectType.UIClick
+                h.Parent=workspace
+                game:GetService("Debris"):AddItem(h,1)
+                h:Play()
+            end)
+        end
+    end
+    local power,powerScale=panel("RodPower",.64,.45,28,158)
+    w.box(power,"Perfect",px(5,5),px(18,12),teal,4)
+    local force=w.box(power,"Power",px(6,153),px(16,4),gold,5)
+    force.AnchorPoint=v(0,1)
+    local strength=w.text(power,"Value","",-34,159,96,25,18,cream,2)
+    local bar,barScale=panel("Reeling",.5,.65,296,82)
+    local help=w.text(bar,"Guide","Segure →    Solte ←",0,2,296,23,16,cream)
+    local track=w.box(bar,"Track",px(13,29),px(270,28),col("23547C"),10)
+    local zone=w.box(track,"Safe",px(0,0),px(74,28),teal,9)
+    local _,fish=w.picture(track,0,-4,36,"Sardine")
+    local goal=w.box(bar,"Goal",px(13,64),px(270,8),col("325571"),4)
+    local progress=w.box(goal,"Progress",px(0,0),px(60,8),gold,4)
+    local card,cardScale=panel("Landed",.5,.31,258,76)
+    local setFish=w.picture(card,6,6,64)
+    local speciesName=w.text(card,"Species","",68,9,184,27,21,cream)
+    local info=w.text(card,"Weight","",68,38,184,25,16,teal)
+    local tiers={"D4EAEC","78EB87","6CCAFF","D49AFE","FFCD48"}
+    local fill,fillScale=panel("RainCup",.5,.63,210,52)
+    w.text(fill,"Title","Coletando chuva",0,3,210,25,17,cream)
+    local trough=w.box(fill,"Track",px(12,31),px(186,10),col("325571"),5)
+    local water=w.box(trough,"Water",px(0,0),px(0,10),teal,5)
+    local scale=1
     local function resize()
         local size=screen.AbsoluteSize
         zoom.Scale=math.clamp(math.min(size.X/765,size.Y/445),.68,1.04)
         meters.Position=px(11,math.max(10,math.floor(size.Y*.46-46*zoom.Scale)))
-        bite.Position=at(.5,0,0,math.floor(math.min(size.Y*.66,size.Y-(ui.mobile and size.X<510 and size.Y>480 and 243 or 116))))
+        scale=math.clamp(math.min((size.X-24)/296,size.Y/440),.73,1)
+        biteScale.Scale,powerScale.Scale,barScale.Scale,fillScale.Scale=scale,scale,scale,scale
+        bar.Position=at(.5,0,0,math.floor(math.min(size.Y*.68,size.Y-(ui.mobile and size.X<510 and size.Y>480 and 228 or 107))))
+    end
+    local cursor,lastFight
+    local function fishing(active,t,phase,held,pull,dt)
+        local r=view.rigs[player]
+        bite.Visible=active and phase=="bite" and cue~=nil or false
+        if phase~="bite" then cue=nil end
+        if bite.Visible then
+            timeout.Size=px(146*math.clamp(1-(t-cue)/M.window,0,1),4)
+            bang.Rotation=10*math.sin(21*t)
+        end
+        power.Visible=active and phase=="windup" or false
+        if power.Visible then
+            local amount=M.power(held or 0)
+            force.Size=px(16,math.max(4,147*amount))
+            force.BackgroundColor3=amount>=.94 and teal or gold
+            strength.Text=amount>=.94 and "Perfeito!" or math.floor(100*amount).."%"
+        end
+        bar.Visible=active and phase=="fight" and r~=nil or false
+        if bar.Visible then
+            local width=M.zone(r.key)
+            if r.start~=lastFight then cursor,lastFight=r.cursor,r.start end
+            local age=t-r.start
+            if age>0 then
+                cursor=M.steer(cursor,pull,dt,width)
+                cursor=cursor+(r.cursor-cursor)*math.min(1,dt*3)
+            end
+            local target=M.fishPos(r.key,age,r.seed)
+            local tracking=not r.stalled and math.abs(target-cursor)<=width
+            zone.Position=px((cursor-width)*270,0)
+            zone.Size=px(width*540,28)
+            zone.BackgroundColor3=tracking and teal or col("F58A57")
+            fish.Position=px(target*270-18,-4)
+            progress.Size=px(270*math.clamp(r.progress,0,1),8)
+            help.Text=r.stalled and (pull and "Solte para voltar ←" or "Segure para puxar →") or age<0 and "Fisgou!" or "Solte ←    "..math.floor(r.progress*100).."%    → Segure"
+        end
+        local elapsed=r and r.landed and t-r.landed
+        card.Visible=active and phase=="land" and elapsed and elapsed>.62 and elapsed<2.75 or false
+        if card.Visible then
+            local def=M.items[r.key]
+            local tier=M.species[r.key].tier
+            setFish(r.key)
+            speciesName.Text=def.name
+            info.Text=def.rarity.."   •   "..string.format("%.2f kg",r.kg):gsub("%.",",")
+            info.TextColor3=col(tiers[tier])
+            speciesName.TextColor3=tier==5 and gold or cream
+            card.Rotation=tier==5 and math.sin(elapsed*9)*2 or 0
+            cardScale.Scale=scale*math.clamp(math.min((elapsed-.62)*6,(2.75-elapsed)*5),.05,1)
+        end
+        fill.Visible=active and phase=="fill" and r~=nil or false
+        if fill.Visible then water.Size=px(186*math.clamp((t-r.t)/M.fillTime,0,1),10) end
     end
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
@@ -122,7 +206,7 @@ return function(ui,remote,M,view,build,player)
         end
     end
     marker.Activated:Connect(H.use)
-    function H.update(part,t,phase)
+    function H.update(part,t,phase,held,pull,dt)
         local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
         local active=part and hum and hum.Health>0 and not ui.open and not ui.block
         meters.Visible=active and true or false
@@ -135,14 +219,7 @@ return function(ui,remote,M,view,build,player)
                 elseif g.warning then g.track.BackgroundColor3=ink g.warning=false end
             end
         end
-        bite.Visible=active and phase=="bite" and cue~=nil or false
-        if phase~="bite" then cue=nil end
-        if bite.Visible then
-            needle.Position=px(math.clamp((t-cue)*80,0,192)-2,-4)
-            local ok=t>=hit and t<=hit+M.window
-            message.Text=ok and "Puxe agora!" or "Puxe no verde!"
-            message.TextColor3=ok and col("7AF880") or cream
-        end
+        fishing(active,t,phase,held,pull,dt)
         chosen=nil
         local cam=workspace.CurrentCamera
         local best,x,y=math.huge

@@ -2,18 +2,12 @@
 local M = {
     range=40, chargeTime=1.05, reelSpeed=24, reach=7.5, maxCargo=3,
     radius=2.35, slots=30, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
-    window=.94,rodCost={Wood=3,Rope=1},
+    window=1.32,rodCost={Wood=3,Rope=1},
     items={
-        Rod={name="Vara de pesca",type="Ferramenta",desc="Lance e puxe na faixa verde.",max=1},
+        Rod={name="Vara de pesca",type="Ferramenta",desc="Segure e solte para lançar. Fisgue no sinal!",max=1},
         Coconut={name="Coco",type="Fruta",food=12,water=24,desc="+12 fome  +24 água",max=12},
         Mango={name="Manga",type="Fruta",food=22,water=10,desc="+22 fome  +10 água",max=12},
         Water={name="Água potável",type="Bebida",food=0,water=42,desc="+42 água",max=12},
-        Sardine={name="Sardinha",type="Peixe cru",cooks="GrilledSardine",max=12},
-        Snapper={name="Pargo",type="Peixe cru",cooks="GrilledSnapper",max=12},
-        Tuna={name="Atum",type="Peixe cru",cooks="GrilledTuna",max=12},
-        GrilledSardine={name="Sardinha assada",type="Refeição",food=32,water=0,desc="+32 fome",max=12},
-        GrilledSnapper={name="Pargo assado",type="Refeição",food=43,water=0,desc="+43 fome",max=12},
-        GrilledTuna={name="Atum assado",type="Refeição",food=56,water=0,desc="+56 fome",max=12},
         Hook={name="Gancho",type="Ferramenta",desc="Segure, solte para lançar e aperte de novo para puxar.",max=1},
         Wood={name="Madeira",type="Material",desc="Tábua de madeira recuperada do mar.",max=50},
         Leaf={name="Fibra",type="Material",desc="Fibra das folhas de palmeira. Duas fazem uma corda.",max=50},
@@ -30,8 +24,6 @@ M.balance={
     fed=55,heal=.85,hungerDamage=1.25,thirstDamage=1.7,rampSeconds=18,
     stormGrace=8,stormDamage=2.4,bandage=38,revive=42,reviveRange=8,
     harvestRange=9,toolDelay=.62,repair=48,repairCost={Wood=1},
-    fish={{45,"Sardine","Comum"},{72,"Snapper","Incomum"},{88,"Mackerel","Raro"},
-        {98,"Tuna","Épico"},{100,"Dorado","Lendário"}},
     shark={range=45,bite=6.6,spear=12,dash=13,patrol=7,chase=10,notice=2.25,
         escape=2.6,recover=4,first=22,deckDamage=32,biteDamage=22,hitDelay=.45,
         body=4.95,scan=.1,update=.1},
@@ -57,9 +49,9 @@ M.tools={Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="C
 local function item(k,name,category,desc,max)
     M.items[k]={name=name,type=category,desc=desc,max=max or 1}
 end
-item("Cup","Copo","Recipiente","Encha com água do mar na borda.")
+item("Cup","Copo","Recipiente","Chuva: olhe para cima e segure. Mar: use na borda.")
 item("SaltCup","Água do mar","Recipiente","Use no purificador com madeira.")
-item("FreshCup","Água filtrada","Bebida","+42 água • devolve o copo")
+item("FreshCup","Água potável","Bebida","+42 água • devolve o copo")
 M.items.FreshCup.food,M.items.FreshCup.water=0,42
 item("Axe","Machado de madeira","Ferramenta","Corte árvores nas ilhas.")
 item("Pick","Picareta de madeira","Ferramenta","Extraia pedra nas ilhas.")
@@ -67,14 +59,68 @@ item("Hammer","Martelo de reparo","Ferramenta","Gaste 1 madeira por reparo.")
 item("Spear","Lança de madeira","Defesa","Repila o tubarão a curta distância.")
 item("Bandage","Bandagem","Curativo","Cure-se ou reanime um aliado.",12)
 item("Stone","Pedra","Material","Reforce as fundações.",50)
-for _,f in ipairs({{"Mackerel","Cavala",49},{"Dorado","Dourado",74}}) do
-    local k,name,n=f[1],f[2],f[3]
-    item(k,name,"Peixe cru","Asse na grelha.",12)
+-- Key, name, tier, weight in kg, food, flank, fins, body proportions, pattern, movement.
+M.species={}
+M.schools={{48,"Comum"},{77,"Incomum"},{92,"Raro"},{98.5,"Épico"},{100,"Lendário"}}
+for _,f in ipairs({
+    {"Sardine","Sardinha",1,.09,.42,32,"7FC6DB","30698B",1.75,.48,"stripe","glide"},
+    {"Tilapia","Tilápia",1,.32,2.8,36,"89B999","386459",1.74,.84,"bars","pause"},
+    {"Anchovy","Anchova",1,.14,.69,30,"4CA9A9","215974",1.63,.4,"stripe","dart"},
+    {"Herring","Arenque",1,.2,.95,34,"AEBCE2","435B92",1.85,.55,"dots","glide"},
+    {"Snapper","Pargo",2,.55,4.5,43,"FC7968","B3354F",2,.78,"stripe","dart"},
+    {"Puffer","Baiacu",2,.24,1.65,39,"FFCC59","B66C32",1.27,1.1,"spikes","pause"},
+    {"Clown","Peixe-palhaço",2,.08,.32,38,"FF8332","B93624",1.48,.69,"bands","glide"},
+    {"Mackerel","Cavala",3,1.1,6.4,49,"57BCCC","205B81",2.25,.63,"bars","dart"},
+    {"Salmon","Salmão",3,2.1,9.4,51,"F49588","674062",2.32,.74,"dots","pause"},
+    {"Barracuda","Barracuda",3,3.2,14.3,52,"A4C4C8","416273",2.85,.49,"fang","rush"},
+    {"Tuna","Atum",4,7,64,56,"508ED7","FBD65B",2.74,1.05,"keel","rush"},
+    {"Swordfish","Peixe-espada",4,12,82,63,"5476BE","233B78",2.65,.71,"sword","dart"},
+    {"Mahi","Mahi-mahi",4,3,24,59,"3DCFAD","087892",2.61,.89,"crest","pause"},
+    {"Dorado","Dourado",5,9,48,74,"FFCA41","EC7021",2.86,1,"gold","rush"},
+    {"Sunfish","Peixe-lua",5,35,165,78,"B89AEE","54448E",1.97,1.73,"moon","pause"},
+}) do
+    local k,name,n=f[1],f[2],f[6]
+    local group=M.schools[f[3]]
+    group[#group+1]=k
+    M.species[k]={tier=f[3],min=f[4],max=f[5],color=f[7],fin=f[8],length=f[9],height=f[10],pattern=f[11],style=f[12]}
+    item(k,name,"Peixe cru","Asse na grelha com 1 madeira.",12)
     M.items[k].cooks="Grilled"..k
+    M.items[k].rarity=group[2]
     item("Grilled"..k,name.." na brasa","Refeição","+"..n.." fome",12)
     M.items["Grilled"..k].food,M.items["Grilled"..k].water=n,0
 end
-for _,row in ipairs(M.balance.fish) do M.items[row[2]].rarity=row[3] end
+function M.power(seconds)
+    local n=math.max(0,seconds)/M.chargeTime
+    return n<=1 and n or .6+.4*math.cos((n-1)*3.8)
+end
+function M.drawFish(rng,weather,rain,perfect)
+    -- Shift odds smoothly, without pushing all the extra probability into legendary.
+    local luck=(perfect and .14 or 0)+.28*rain+(weather=="storm" and .24 or weather=="fog" and .12 or 0)
+    local roll=100*rng:NextNumber(0,1)^(1/(1+luck))
+    for _,group in ipairs(M.schools) do
+        if roll<=group[1] then return group[rng:NextInteger(3,#group)] end
+    end
+end
+function M.zone(k) return .216-.019*M.species[k].tier end
+function M.fishPos(k,age,seed)
+    local f=M.species[k]
+    local u=math.max(0,age)*(1.23+.24*f.tier)+seed
+    local wave=math.sin(u)
+    if f.style=="dart" then wave=.65*wave+.35*math.sin(2.5*u+1)
+    elseif f.style=="pause" then wave=math.sin(u+.44*math.sin(2*u))
+    elseif f.style=="rush" then wave=.7*wave+.3*math.sin(3.3*u)
+    else wave=.78*wave+.22*math.sin(.62*u) end
+    return .5+.405*wave
+end
+function M.steer(pos,held,dt,zone)
+    return math.clamp(pos+(held and 1 or -1)*dt*1.07,zone,1-zone)
+end
+function M.rainLevel(t,start,duration,peak)
+    if not start or t<start or t>=start+duration then return 0 end
+    local age=t-start
+    return math.min(1,age/6,(duration-age)/7)*peak*(.9+.1*math.sin(age*.24))
+end
+M.fillTime=4
 M.crops={TomatoSeed={fruit="Tomato",seconds=90,qty=3},CarrotSeed={fruit="Carrot",seconds=110,qty=3},
     MelonSeed={fruit="Melon",seconds=145,qty=2}}
 for _,row in ipairs({{"Tomato","Tomate",16,12},{"Carrot","Cenoura",25,6},{"Melon","Melancia",18,30}}) do

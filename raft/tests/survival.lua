@@ -54,28 +54,76 @@ request(a,2,"craft",1) request(a,3,"craft","Rod")
 assert(B.total(s.bag,"Wood")==17 and B.total(s.bag,"Rope")==0)
 for i,item in ipairs(s.bag) do if item and item.k=="Rod" then s.selected=i end end
 assert(s.selected<=M.hotbar and s.bag[s.selected].k=="Rod")
-local function cast(t) S.cast(a,s,t,v(-1,0,0)) end
+local forms=dofile("src/AnglingModels.luau")
+local function cast(t)
+    S.windup(a,s,t-.5)
+    S.cast(a,s,t,v(-1,0,0))
+end
 water=false cast(5) assert(s.rig.phase=="idle")
 water=true
-S.cast(a,s,5,v(0/0,0,1)) assert(s.rig.phase=="idle")
-cast(6) assert(s.rig.phase=="fishing")
-S.strike(a,s,6.5) assert(s.rig.phase=="idle")
-cast(9) S.step(a,s,13,.1) S.step(a,s,18,.1)
+S.windup(a,s,6)
+S.cast(a,s,6.5,v(0/0,0,1)) assert(s.rig.phase=="idle")
+cast(8) assert(s.rig.phase=="fishing")
+S.strike(a,s,8.5) assert(s.rig.phase=="idle")
+cast(10) S.step(a,s,14,.1) S.step(a,s,18,.1)
 assert(s.rig.phase=="idle" and B.total(s.bag,"Sardine")==0)
 cast(19) root(a).Position=v(12,0,0)
 S.step(a,s,20,.1) assert(s.rig.phase=="idle")
 root(a).Position=v(0,4.35,4.5)
-for i,k in ipairs({"Sardine","Snapper","Tuna","Dorado","Mackerel"}) do
-    roll=({10,62,85,95,75})[i]
-    local t=30+10*i
+assert(M.power(0)==0 and M.power(M.chargeTime)==1 and M.power(1.8)<.5)
+local index=3
+rng.NextInteger=function(_,lo,hi) return index end
+rng.NextNumber=function(_,lo,hi) if lo==0 and hi==1 then return roll else return lo end end
+local count=0
+local function simulate(t,follow)
     cast(t)
     S.step(a,s,t+4,.1)
     local r=s.rig
-    assert(r.phase=="bite" and r.hit>t+4)
-    local weather=i==3 and "storm" or "fog"
-    S.strike(a,s,r.hit+.5,weather) S.strike(a,s,r.hit+.5,weather)
-    assert(B.total(s.bag,k)==1 and s.rig.phase=="idle")
+    assert(r.phase=="bite" and r.hit==t+4)
+    S.strike(a,s,r.hit+.5) S.strike(a,s,r.hit+.5)
+    assert(r.phase=="fight")
+    local pull=true
+    for step=0,790 do
+        local dt=step/30
+        if follow and step%4==0 then
+            pull=M.fishPos(r.key,dt+.06,r.seed)>r.cursor
+            S.pull(a,s,pull,r.start+dt)
+        end
+        S.step(a,s,r.start+dt,1/30)
+        if s.rig.phase~="fight" then break end
+    end
+    return r
 end
+roll=.1
+simulate(25,false)
+assert(s.rig.phase=="idle" and B.total(s.bag,"Sardine")==0,"constant hold must fail")
+for tier,school in ipairs(M.schools) do
+    roll=({.1,.6,.8,.94,.99})[tier]
+    for j=3,#school do
+        index=j
+        local k=school[j]
+        local f=M.species[k]
+        assert(f.tier==tier and M.items[M.items[k].cooks].food>0)
+        assert(#forms.fish(f)>=12 and B.total(s.bag,k)==0)
+        local t=60+count*40
+        local r=simulate(t,true)
+        assert(s.rig.phase=="land" and r.key==k and r.kg==f.min,k)
+        S.strike(a,s,t+30)
+        S.step(a,s,t+35,.1)
+        assert(B.total(s.bag,k)==1 and s.rig.phase=="idle")
+        count=count+1
+    end
+end
+assert(count==15)
+roll,index=.44,3
+assert(M.drawFish(rng,nil,0,false)=="Sardine" and M.drawFish(rng,nil,.95,true)=="Snapper")
+local bag=s.bag
+s.bag=M.bag()
+for i=1,M.slots do s.bag[i]={k="Wood",n=50} end
+s.bag[s.selected]={k="Rod",n=1}
+simulate(770,true)
+assert(s.rig.phase=="idle" and B.total(s.bag,"Sardine")==0)
+s.bag=bag
 request(a,80,"place","Grill",0,-1,0,0)
 request(a,80,"place","Purifier",-1,0,0,0)
 local g,p=w.layout.byId[1],w.layout.byId[2]
@@ -102,4 +150,40 @@ M.deck=deck
 local z=M.drift(f,3).Z
 deck.Position=v(0,1.05,-137.5)
 assert(M.drift(f,3).Z==z-142)
-print("OK: needs, healing, respawn, fish timing, invalid casts, 5 fish, 2 stations, full bag, shared claims, moving drift")
+-- A regular shower can overlap an island. A storm takes priority.
+local meta,exposed=nil,true
+api.setRain=function(v) meta=v end
+api.clearSky=function() return exposed end
+rng.NextInteger=function(_,lo) return lo end
+rng.NextNumber=function(_,lo) return lo end
+S.weather(0,nil) S.weather(64,nil) assert(api.rain==0)
+S.weather(65,"island") assert(meta and api.rain==0)
+S.weather(72,"island") assert(api.rain>.4)
+u.selected=2
+exposed=false S.fill(b,u,72) assert(u.rig.phase=="idle")
+exposed=true S.fill(b,u,73) assert(u.rig.phase=="fill")
+S.step(b,u,76,.1) assert(u.bag[2].k=="Cup")
+exposed=false S.step(b,u,77,.1) assert(u.bag[2].k=="Cup" and u.rig.phase=="idle")
+exposed=true S.fill(b,u,78) S.step(b,u,82,.1)
+assert(u.bag[2].k=="FreshCup" and u.rig.phase=="idle")
+S.weather(83,"storm") assert(api.rain==0 and meta=="")
+u.water=40 S.consume(b,u,210,2,"FreshCup")
+assert(u.bag[2].k=="Cup" and u.water==82)
+S.fill(b,u,211) assert(u.rig.phase=="idle")
+assert(M.rainLevel(44,0,45,.9)<.2 and M.rainLevel(45,0,45,.9)==0)
+api.create=function(q) q.model={PrimaryPart={Position=v(4,3,4)}} end
+s.bag=M.deposit(s.bag,{Wood=4,Plastic=3,Cup=1})
+for i,item in ipairs(s.bag) do if item and item.k=="Cup" then s.selected=i break end end
+request(a,222,"place","Collector",0,0,0,0)
+local tank=assert(w.layout.byId[3])
+exposed=false
+for i=1,40 do w.rain(i*.5,1) end
+assert(tank.stored==0)
+exposed=true
+for i=41,270 do w.rain(i*.5,1) end
+assert(tank.stored==8 and tank.sequence==8 and not B.removable(w.layout,tank))
+request(b,260,"use",3,8) request(a,260,"use",3,8)
+assert(u.bag[2].k=="FreshCup" and s.bag[s.selected].k=="Cup" and tank.stored==7)
+request(b,261,"use",3,9) assert(tank.stored==7)
+request(a,261,"use",3,9) assert(tank.stored==6 and s.bag[s.selected].k=="FreshCup")
+print("OK: vitals, 15 species and models, bite, minigame, invalid casts, overflow, rain, roofs, cups, 3 stations and multiplayer races")

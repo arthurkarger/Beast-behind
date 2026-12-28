@@ -17,15 +17,17 @@ A viagem começa no Dia 1. Após cair, aguarde resgate com bandagem ou use **Ret
 Rode os comandos na raiz do projeto com Python 3 e os executáveis luau e luau-compile disponíveis.
 
 ```sh
+python3 raft/build.py
 python3 raft/tests/verify.py
+python3 raft/tests/luau_checks.py
 python3 harbor/lobby.py
 python3 harbor/survival.py
 python3 harbor/check.py --compile
 ```
 
 - Lobby.rbxlx é gerado de forma independente. O Blender regenera os barcos com `blender -b -P harbor/skiff.py` e a vista da geometria com `blender -b -P harbor/preview.py`.
-- Survival.rbxlx parte do arquivo original 0.5.1 com a correção do tubarão. A transformação não grava por cima do arquivo de origem.
-- Em Actions, The Harbor permite escolher lobby, survival, both ou test. Para publicação, o destino é conferido novamente pelo conteúdo no script publish.sh. Os dois mapas ficam no artefato Harbor-Places.
+- Survival.rbxlx parte da versão [Rain & Fishing 0.7.0](../raft/README.md) gerada dos scripts da jangada. A transformação não grava por cima do arquivo de origem.
+- Em Actions, Rain and Fishing permite escolher lobby, survival, both ou test. Para publicação, o destino é conferido novamente pelo conteúdo no script publish.sh. Os dois mapas ficam no artefato Harbor-Places.
 - A gravação original Departure.ogg tem um ciclo de 20 s. Se a chave puder registrar áudio para o criador da experiência, a primeira inclusão tenta um único upload. Para reutilizar um ID aprovado, configure HARBOR_MUSIC nas variáveis do repositório e execute o destino lobby. Se o registro estiver pendente, verifique o Creator Hub antes de repetir qualquer envio.
 
 ## Teste no Roblox

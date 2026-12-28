@@ -110,7 +110,7 @@ modules.BuildPhysics=function(_,_,_,rootOf,api)
     api.standing=api.occupied
     api.create,api.rotate,api.extent,api.destroy=function() end,function() end,function() end,function() end
 end
-local folder={WaitForChild=function(_,k) return assert(modules[k]) end}
+local folder={SetAttribute=function() end,WaitForChild=function(_,k) return assert(modules[k]) end}
 local services={Players=players,RunService=run,ReplicatedStorage=folder,ServerScriptService=folder}
 local env=setmetatable({
     game={GetService=function(_,name) return services[name] end},

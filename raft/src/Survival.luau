@@ -62,55 +62,122 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         meters(p,s)
         note(p,recipe.name.."  •  "..recipe.desc)
     end
-    local function stop(p,s,t,why)
-        s.deadline=t+.65
-        idle(p,s,t,"finish")
+    local start,duration,peak,dryUntil
+    function S.weather(t,weather)
+        if weather=="storm" then
+            if start then api.setRain("") end
+            start,dryUntil=nil,nil
+        elseif start then
+            if t>=start+duration then
+                start,dryUntil=nil,t+rng:NextNumber(120,230)
+                api.setRain("")
+            end
+        else
+            dryUntil=dryUntil or t+rng:NextNumber(65,110)
+            if t>=dryUntil then
+                start,duration,peak=t,rng:NextInteger(45,120),rng:NextNumber(.62,1)
+                api.setRain(string.format("%.4f|%d|%.4f",start,duration,peak))
+            end
+        end
+        api.rain=M.rainLevel(t,start,duration,peak)
+    end
+    local function stop(p,s,t,why,action)
+        s.deadline=t+.45
+        idle(p,s,t,action or "cancel")
         if why then note(p,why) end
+    end
+    local function exposed(root)
+        return root and root.Position.Y>1 and (api.rain or 0)>.03
+            and api.clearSky(root.Position+Vector3.new(0,1,0))
+    end
+    function S.fill(p,s,t)
+        local slot=s.bag[s.selected]
+        if not slot or slot.k~="Cup" or s.rig.phase~="idle" then return end
+        if not exposed(rootOf(p)) then return note(p,"Procure chuva a céu aberto") end
+        s.rig={phase="fill",t=t,tool="Cup"}
+        s.checkAt=t
+        publish(p,s)
     end
     local function atSea(to)
         local ray=workspace:Raycast(to+Vector3.new(0,45,0),Vector3.new(0,-54,0))
         return ray and ray.Material==Enum.Material.Water
     end
-    function S.cast(p,s,t,dir)
+    local function aboard(root) return root and M.onDeck(root.Position,M.flat(deck.Position)) end
+    function S.windup(p,s,t)
         local slot=s.bag[s.selected]
-        if not slot or slot.k~="Rod" or s.rig.phase~="idle" or t<s.deadline or typeof(dir)~="Vector3" then return end
+        if not slot or slot.k~="Rod" or s.rig.phase~="idle" then return end
+        if t<s.deadline or not aboard(rootOf(p)) then return idle(p,s,t) end
+        s.rig={phase="windup",rod=true,equipped=true,t=t}
+        publish(p,s)
+    end
+    function S.cast(p,s,t,dir)
+        if s.rig.phase~="windup" then return end
         local root=rootOf(p)
+        if not aboard(root) or typeof(dir)~="Vector3" then return stop(p,s,t) end
         local aim=M.flat(dir)
-        if not root or not (aim.Magnitude>.001 and aim.Magnitude<10000) then return end
+        if not (aim.Magnitude>.001 and aim.Magnitude<10000) then return stop(p,s,t) end
         local center=M.flat(deck.Position)
-        if not M.onDeck(root.Position,center) then return note(p,"Pesque da jangada") end
-        local to=M.target(root.Position,aim.Unit,.48,center)
-        if not atSea(to) then return note(p,"Mire em água livre") end
+        local power=M.power(t-s.rig.t)
+        local to=M.target(root.Position,aim.Unit,power*M.chargeTime,center)
+        if not atSea(to) then return stop(p,s,t,"Mire em água livre") end
         s.rig={phase="fishing",rod=true,equipped=true,t=t,from=root.Position+Vector3.new(0,2,0),
-            to=to,duration=.59,height=4,baseZ=center.Z}
-        s.biteAt=t+rng:NextNumber(3.4,7.5)
+            to=to,duration=.6+.31*power,height=3+3*power,baseZ=center.Z,perfect=power>=.94}
+        s.biteAt=t+s.rig.duration+rng:NextNumber(2.25,5.8)*(1-.36*(api.rain or 0))
+        s.checkAt=t+.35
         publish(p,s)
     end
     function S.point(r)
         return r.to+Vector3.new(0,0,deck.Position.Z-r.baseZ)
     end
+    local function validLine(root,r)
+        return aboard(root) and (M.flat(root.Position)-S.point(r)).Magnitude<=43 and atSea(S.point(r))
+    end
     function S.strike(p,s,t,weather)
         local r=s.rig
-        if r.phase=="fishing" then return stop(p,s,t,"Puxou cedo demais") end
+        if r.phase=="fishing" then return stop(p,s,t,"Puxou cedo demais","escape") end
         if r.phase~="bite" then return end
-        local root=rootOf(p)
-        if not root or not M.onDeck(root.Position,M.flat(deck.Position)) or
-            (M.flat(root.Position)-S.point(r)).Magnitude>41 or not atSea(S.point(r)) then
-            return stop(p,s,t,"A linha soltou")
+        if not validLine(rootOf(p),r) then return stop(p,s,t,"A linha soltou","escape") end
+        if t<r.hit or t>r.hit+M.window+.16 then return stop(p,s,t,"O peixe escapou","escape") end
+        r.phase,r.start,r.pull="fight",t+.35,true
+        r.key=M.drawFish(rng,weather,api.rain or 0,r.perfect)
+        local f=M.species[r.key]
+        r.kg=math.floor(100*rng:NextNumber(f.min,f.max)+.5)/100
+        r.seed=rng:NextNumber(0,6.28)
+        r.cursor,r.progress=.5,.29
+        s.broadcastAt,s.integrated,s.changedAt=r.start,r.start,r.start
+        publish(p,s)
+    end
+    function S.pull(p,s,held,t)
+        local r=s.rig
+        if r.phase=="fight" and type(held)=="boolean" and held~=r.pull then
+            r.pull,s.changedAt=held,t
+            api.all("pull",p,held)
         end
-        if t<r.hit or t>r.hit+M.window+.16 then return stop(p,s,t,"O peixe escapou") end
-        local roll=rng:NextInteger(1,100)+(weather=="storm" and 12 or weather=="fog" and 6 or 0)
-        local k
-        for _,entry in ipairs(cfg.fish) do
-            if math.min(roll,100)<=entry[1] then k=entry[2] break end
+    end
+    local function fight(p,s,r,t,root)
+        if t<r.start then return end
+        local age=t-r.start
+        local dt=math.clamp(t-s.integrated,0,.12)
+        s.integrated=t
+        local zone=M.zone(r.key)
+        r.cursor=M.steer(r.cursor,r.pull,dt,zone)
+        r.stalled=t-s.changedAt>=1.65
+        local aligned=not r.stalled and math.abs(M.fishPos(r.key,age,r.seed)-r.cursor)<=zone
+        local tier=M.species[r.key].tier
+        r.progress=r.progress+dt*(aligned and (.29-.023*tier) or (-.095-.012*tier))
+        if age>25 or r.progress<=0 then return stop(p,s,t,"O peixe escapou","escape") end
+        if r.progress>=1 then
+            if not validLine(root,r) then return stop(p,s,t,"A linha soltou","escape") end
+            local bag=M.deposit(s.bag,{[r.key]=1})
+            if not bag then return stop(p,s,t,"Mochila cheia","escape") end
+            s.bag=bag
+            r.phase,r.landed="land",t
+            api.pack(p,s)
+            publish(p,s)
+        elseif t>=s.broadcastAt then
+            s.broadcastAt=t+.1
+            api.send(p,"tug",r.start,r.cursor,r.progress,r.stalled)
         end
-        local bag=M.deposit(s.bag,{[k]=1})
-        if not bag then return stop(p,s,t,"Mochila cheia") end
-        s.bag=bag
-        api.pack(p,s)
-        api.all("earned",p,k,{[k]=1},1)
-        note(p,M.items[k].name.."  •  "..M.items[k].rarity)
-        stop(p,s,t)
     end
     function S.step(p,s,t,dt,weather)
         s.elapsed=s.elapsed+dt
@@ -119,17 +186,38 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
             s.elapsed=0
         end
         local r=s.rig
-        if not r.rod or r.phase=="idle" then return end
+        if r.phase=="idle" then return end
         local root=rootOf(p)
-        if not root or not M.onDeck(root.Position,M.flat(deck.Position)) or
-            (M.flat(root.Position)-S.point(r)).Magnitude>41 then
-            stop(p,s,t)
-        elseif r.phase=="fishing" and t>=s.biteAt then
-            r.phase="bite"
-            r.cue,r.hit=t,t+rng:NextNumber(.52,1.28)
-            publish(p,s)
-            api.send(p,"bite",r.cue,r.hit)
-        elseif r.phase=="bite" and t>r.hit+M.window+.16 then stop(p,s,t,"O peixe escapou") end
+        if r.phase=="fill" then
+            if t<s.checkAt and t<r.t+M.fillTime then return end
+            s.checkAt=t+.16
+            local item=s.bag[s.selected]
+            if not item or item.k~="Cup" or not exposed(root) then
+                return stop(p,s,t,"Coleta interrompida")
+            elseif t-r.t>=M.fillTime then
+                item.k="FreshCup"
+                api.pack(p,s)
+                idle(p,s,t)
+                note(p,"Água da chuva  •  +42 água")
+            end
+            return
+        end
+        if not r.rod then return end
+        if r.phase=="land" then
+            if t-r.landed>=2.8 then idle(p,s,t,"finish") end
+        elseif not aboard(root) then stop(p,s,t)
+        elseif r.phase=="windup" then
+            if t-r.t>9 then stop(p,s,t) end
+        elseif t>=s.checkAt and not validLine(root,r) then stop(p,s,t,"A linha soltou","escape")
+        else
+            if t>=s.checkAt then s.checkAt=t+.35 end
+            if r.phase=="fishing" and t>=s.biteAt then
+                r.phase,r.hit="bite",t
+                publish(p,s)
+                api.send(p,"bite",t,t)
+            elseif r.phase=="bite" and t>r.hit+M.window+.16 then stop(p,s,t,"O peixe escapou","escape")
+            elseif r.phase=="fight" then fight(p,s,r,t,root) end
+        end
     end
     return S
 end

@@ -94,7 +94,10 @@ return function(ui,remote,M,view,root,phase,cancel)
         local ready=data and data.ready and data.ready<=t
         q.done=ready==true
         for _,p in ipairs(q.model:GetChildren()) do
-            if p.Name=="Shoot" then p.Transparency=data and 0 or 1
+            if q.k=="Collector" then
+                local n=tonumber(p.Name:match("^Level(%d+)$"))
+                if n then p.Transparency=n<=(q.stored or 0) and 0 or 1 end
+            elseif p.Name=="Shoot" then p.Transparency=data and 0 or 1
             elseif p.Name=="Soil" then p.Color=Color3.fromHex(data and not data.dry and "402925" or "75462A")
             elseif p.Name=="Crop" or p.Name=="Calyx" then
                 p.Transparency=ready and 0 or 1
@@ -373,6 +376,10 @@ return function(ui,remote,M,view,root,phase,cancel)
             view.buildEffect((visual()*at(q)).Position,true)
             q.model:Destroy()
             B.set(s,q,false) join(q,false)
+        elseif op=="waterLevel" and s.byId[a] then
+            local q=s.byId[a]
+            q.stored,q.sequence=b,c
+            batch(q,nil,now())
         elseif op=="station" and s.byId[a] then
             local q=s.byId[a]
             q.sequence=c
@@ -426,6 +433,7 @@ return function(ui,remote,M,view,root,phase,cancel)
                 local label
                 if q.k=="Door" then label=q.open and "Fechar" or "Abrir"
                 elseif q.k=="Net" then label="Rede  "..#q.catch.."/5"
+                elseif q.k=="Collector" then label="Água  "..(q.stored or 0).."/8"
                 elseif q.k=="Chest" then label="Abrir baú"
                 elseif q.batch and q.batch.dry then label="Regar"
                 elseif q.batch then

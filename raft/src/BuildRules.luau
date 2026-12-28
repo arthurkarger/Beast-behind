@@ -6,7 +6,7 @@ B.groups={
     {"Pisos e telhados","Floor","Roof","Flat"},
     {"Escadas e suportes","Stairs","Post"},
     {"Armazenamento","Chest"},
-    {"Utilidades","Net","Grill","Purifier","Planter"},
+    {"Utilidades","Net","Grill","Purifier","Planter","Collector"},
 }
 -- Display name, plank count, socket, placement hint.
 B.types={
@@ -24,17 +24,19 @@ B.types={
     Frame={"Moldura de porta",3,"edge","Instale uma porta nesta moldura."},
     Door={"Porta de madeira",3,"door","Encaixe em uma moldura livre."},
     Grill={"Grelha",4,"inside","Asse um peixe com uma madeira."},
+    Collector={"Coletor de chuva",4,"inside","Deixe a céu aberto. Armazena até 8 copos."},
     Purifier={"Purificador",4,"inside","Use água do mar e 1 madeira."},
     Chest={"Baú",6,"inside","Guarde até 12 pilhas compartilhadas."},
     Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
 }
 for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
+B.types.Collector.cost.Plastic=3
 B.types.Grill.cost.Scrap=2
 B.types.Purifier.cost.Plastic=3
 B.types.Reinforced.cost.Stone=3
 B.types.Planter.cost.Leaf=3
 B.durability={Foundation=100,Reinforced=220}
-B.stations={Planter={extra="Leaf"},Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
+B.stations={Collector={extra="Plastic",capacity=8},Planter={extra="Leaf"},Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
 local dx,dz={0,1,0,-1},{-1,0,1,0}
 function B.dir(r) return dx[r+1],dz[r+1] end
 function B.hinge(fraction)
@@ -216,6 +218,7 @@ end
 -- can contain cycles, so one flood fill there plus local support checks suffice.
 function B.removable(s,p)
     if not p or p.core then return false,"Fundação principal protegida" end
+    if (p.stored or 0)>0 then return false,"Esvazie o coletor" end
     if p.batch then return false,"Recolha o preparo primeiro" end
     if p.slots then for _,v in ipairs(p.slots) do if v then return false,"Esvazie o baú" end end end
     if p.cargo and #p.cargo>0 then return false,"Recolha os itens da rede" end
@@ -288,6 +291,7 @@ function B.shapes(origin,q,open,fn)
         elseif k=="Half" then return box(0,2,0,8,4,.45)
         elseif k=="Fence" then return box(0,1.45,0,8,2.9,.38)
         elseif k=="Post" then return box(0,4,0,.8,8,.8)
+        elseif k=="Collector" then return box(0,1.52,0,3.65,3.04,3.05)
         elseif k=="Grill" then return box(0,1.28,0,3.6,2.56,2.62)
         elseif k=="Purifier" then return box(0,1.69,0,3.88,3.38,2.44)
         elseif k=="Chest" then return box(0,1.45,0,4.4,2.9,3.2)

@@ -129,7 +129,7 @@ local function abort(p,s,t)
     for _,id in ipairs(s.rig.cargo or {}) do
         if claims[id]==p then release(id,t,true) end
     end
-    idle(p,s,t)
+    idle(p,s,t,s.rig.rod and "cancel" or nil)
 end
 local function award(p,s,id)
     local f=resources[id]
@@ -149,6 +149,17 @@ end
 local B=require(Rep:WaitForChild("BuildRules"))
 local server=game:GetService("ServerScriptService")
 local api={pack=pack,send=send,all=all,users=users}
+function api.setRain(value) Rep:SetAttribute("Shower",value) end
+function api.clearSky(origin)
+    local exclude={}
+    for p in pairs(users) do
+        if p.Character then exclude[#exclude+1]=p.Character end
+    end
+    local params=RaycastParams.new()
+    params.RespectCanCollide=true
+    params.FilterDescendantsInstances=exclude
+    return not workspace:Raycast(origin,Vector3.new(0,180,0),params)
+end
 function api.avatar(p)
     local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
     return h and h.Health>0 and h.RootPart or nil
@@ -218,10 +229,11 @@ local function request(p,op,a,b,c,d,e)
     if not root then return end
     local pos=root.Position
     local r=s.rig
-    if op=="fish" then
-        if r.phase=="idle" then life.cast(p,s,t,a) else life.strike(p,s,t,profile) end
-        return
-    end
+    if op=="windup" then return life.windup(p,s,t)
+    elseif op=="castRod" then return life.cast(p,s,t,a)
+    elseif op=="fish" then return life.strike(p,s,t,profile)
+    elseif op=="tension" then return life.pull(p,s,a,t)
+    elseif op=="rainCup" then return life.fill(p,s,t) end
     if op=="cancel" then
         if r.phase~="idle" then abort(p,s,t) end
         return
@@ -318,7 +330,7 @@ event.OnServerEvent:Connect(request)
 local function stepPlayer(p,s,t,dt)
     life.step(p,s,t,dt,profile)
     local r=s.rig
-    if r.rod or r.phase=="idle" then return end
+    if r.rod or r.phase=="fill" or r.phase=="idle" then return end
     local root=rootOf(p)
     if not root or not M.onDeck(root.Position,center) then abort(p,s,t) return end
     local dest=M.flat(root.Position)
@@ -451,6 +463,8 @@ Run.Heartbeat:Connect(function()
     center=M.flat(deck.Position)
     if not drift or not voyage.active(t) then last=t return end
     local day=world.events and world.events.current
+    life.weather(t,profile)
+    workshop.rain(t,api.rain)
     shark.step(day,t)
     for p,s in pairs(users) do
         if not s.down then

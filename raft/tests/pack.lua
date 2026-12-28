@@ -151,7 +151,7 @@ for _,touch in ipairs({false,true}) do
             seen=seen+1
         end
     end
-    assert(seen==17)
+    assert(seen==18)
     bag[5]={k="Leaf",n=9}
     workshop:modeTo("craft")
     local craft=child(modal,"CraftRope")
@@ -190,7 +190,8 @@ for _,touch in ipairs({false,true}) do
     workspace={CurrentCamera={ViewportSize=pt(844,390),WorldToScreenPoint=project,WorldToViewportPoint=project}}
     local user={Character={FindFirstChildOfClass=function() return {Health=92,MaxHealth=100} end}}
     local construction={targets=function(pos,t,offer) offer("use",7,pt(4,0,1),0,"Assar",2) end}
-    local H=dofile("src/SurvivalHUD.luau")(ui,remote,M,{rigs={},floats={}},construction,user)
+    local view={rigs={},floats={}}
+    local H=dofile("src/SurvivalHUD.luau")(ui,remote,M,view,construction,user)
     local marker=child(screen,"Context")
     local frame=child(child(marker,"Face"),"Badge")
     local part={Position=pt(0,0,0)}
@@ -208,13 +209,25 @@ for _,touch in ipairs({false,true}) do
     H.update(part,3,"idle")
     H.use()
     assert(sent[1]=="use" and sent[2]==7 and sent[3]==2)
+    H.update(part,4,"windup",1.05)
+    assert(child(screen,"RodPower").Visible and child(child(screen,"RodPower"),"Value").Text=="Perfeito!")
     H.bite(4,5)
     H.update(part,5.4,"bite")
     local cue=child(screen,"Strike")
     assert(cue.Visible and child(cue,"Title").Text=="Puxe agora!" and not marker.Visible)
+    view.rigs[user]={t=4,start=5.6,key="Sunfish",cursor=.5,seed=.12,progress=.55,kg=113.55}
+    H.update(part,5.9,"fight",0,true,.033)
+    assert(child(screen,"Reeling").Visible and not cue.Visible)
+    view.rigs[user].landed=7
+    H.update(part,8,"land")
+    local card=child(screen,"Landed")
+    assert(card.Visible and child(card,"Species").Text=="Peixe-lua" and child(card,"Weight").Text=="Lendário   •   113,55 kg")
+    view.rigs[user]={t=12}
+    H.update(part,14,"fill")
+    assert(child(screen,"RainCup").Visible and not card.Visible)
     ui.open=true
-    H.update(part,6,"idle")
+    H.update(part,15,"idle")
     assert(not cue.Visible and not marker.Visible and not child(screen,"Vitals").Visible)
     Vector3.new,Vector2.new=oldV,oldV2
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 17 menu choices, multi-craft and chest transfers")
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 18 menu choices, multi-craft and chest transfers")
 end

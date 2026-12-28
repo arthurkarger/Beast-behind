@@ -1,8 +1,8 @@
-name: The Harbor 0.6.1
+name: Rain and Fishing 0.7.0
 on:
   push:
     branches: [main]
-    paths: ['4WeeksOnARaft_0.5.1.rbxlx', 'raft/src/**', 'harbor/**', '.github/workflows/publish.yml']
+    paths: ['raft/build.py', 'raft/tests/**', 'raft/src/**', 'harbor/**', '.github/workflows/publish.yml']
   workflow_dispatch:
     inputs:
       destination:
@@ -39,7 +39,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             files=$(git diff --name-only HEAD^ HEAD)
             if grep -Eq '^harbor/(lobby\.py|skiff\.json|Boarding\.client|HarborView\.client|Port\.server|Rooms\.|Records\.server|Crossing\.|Departure\.ogg)' <<< "$files"; then lobby=true; fi
-            if grep -Eq '^(4WeeksOnARaft_0.5.1.rbxlx|harbor/(survival\.py|Passage\.|Arrival\.client|Crossing\.))' <<< "$files"; then survival=true; fi
+            if grep -Eq '^(raft/(src/|build\.py)|harbor/(survival\.py|Passage\.|Arrival\.client|Crossing\.))' <<< "$files"; then survival=true; fi
             if [[ "$GITHUB_RUN_ATTEMPT" == 1 && -z "$HARBOR_MUSIC" ]] && git diff --name-only --diff-filter=A HEAD^ HEAD | grep -Fxq harbor/Departure.ogg; then audio=true; fi
           else
             if [[ "$TARGET" == lobby || "$TARGET" == both ]]; then lobby=true; fi
@@ -57,7 +57,9 @@ jobs:
           echo "$RUNNER_TEMP/luau-cli" >> "$GITHUB_PATH"
       - name: Verify original map, both builds and boarding behavior
         run: |
+          python3 raft/build.py
           python3 raft/tests/verify.py
+          python3 raft/tests/luau_checks.py
           python3 harbor/survival.py
           python3 harbor/lobby.py
           python3 harbor/check.py --compile

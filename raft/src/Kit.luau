@@ -2,13 +2,15 @@
 local forms=require(script.Parent:WaitForChild("Forms"))
 local structures=require(script.Parent:WaitForChild("Structures"))
 local coast=require(script.Parent:WaitForChild("IslandForms"))
+local angling=require(script.Parent:WaitForChild("AnglingModels"))
+local species=require(script.Parent:WaitForChild("Scavenge")).species
 local Kit={}
 local cf,v=CFrame.new,Vector3.new
 local templates,spares={},{}
 local function build(name)
     local model=Instance.new("Model")
     model.Name=name
-    for _,r in ipairs(forms[name] or structures[name] or coast[name]) do
+    for _,r in ipairs(species[name] and angling.fish(species[name]) or angling[name] or forms[name] or structures[name] or coast[name]) do
         local p=Instance.new(r[2]=="wedge" and "WedgePart" or "Part")
         p.Name=r[1]
         if r[2]=="tube" then p.Shape=Enum.PartType.Cylinder end

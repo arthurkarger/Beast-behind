@@ -10,7 +10,7 @@ return function(B,M,api)
         return (pos.X-x)^2+(pos.Y-y)^2+(pos.Z-z)^2<=range^2
     end
     local function public(q)
-        local data={id=q.id,k=q.k,x=q.x,h=q.h,z=q.z,r=q.r,owner=q.owner,hp=q.hp,open=q.open,batch=q.batch,sequence=q.sequence}
+        local data={id=q.id,k=q.k,x=q.x,h=q.h,z=q.z,r=q.r,owner=q.owner,hp=q.hp,open=q.open,batch=q.batch,sequence=q.sequence,stored=q.stored}
         if q.cargo then
             data.catch={}
             for i,v in ipairs(q.cargo) do data.catch[i]={k=v.k,variant=v.variant} end
@@ -81,6 +81,22 @@ return function(B,M,api)
         W.damage(q,-math.min(M.balance.repair,B.durability[q.k]-q.hp))
         api.all("impact",p,"Hammer",q.hp)
     end
+    local sampleAt=0
+    function W.rain(t,intensity)
+        if t<sampleAt then return end
+        sampleAt=t+.5
+        if intensity<.03 then return end
+        for _,q in pairs(s.interact) do
+            if q.k=="Collector" and q.stored<B.stations.Collector.capacity
+                and api.clearSky(q.model.PrimaryPart.Position+Vector3.new(0,1.6,0)) then
+                q.water=q.water+.5*(.5+intensity*.75)
+                if q.water>=10 then
+                    q.water,q.stored,q.sequence=q.water-10,q.stored+1,q.sequence+1
+                    api.all("waterLevel",q.id,q.stored,q.sequence)
+                end
+            end
+        end
+    end
     function W.reset()
         for _,q in pairs(s.byId) do api.destroy(q) end
         for k in pairs(s) do s[k]=nil end
@@ -124,6 +140,7 @@ return function(B,M,api)
             if a=="Chest" then
                 q.slots,q.version={},0
                 for i=1,B.storage do q.slots[i]=false end
+            elseif a=="Collector" then q.stored,q.water,q.sequence=0,0,0
             elseif a=="Net" then q.cargo={}
             elseif a=="Door" then q.open=false end
             q.hp=B.durability[q.k]
@@ -157,6 +174,16 @@ return function(B,M,api)
         elseif op=="use" and B.stations[q.k] then
             -- A queued interaction for an old batch must never buy another.
             if (q.sequence or 0)~=b then return end
+            if q.k=="Collector" then
+                local slot=user.bag[user.selected]
+                if q.stored<1 then return report(p,"Coletor vazio") end
+                if not slot or slot.k~="Cup" then return report(p,"Equipe um copo vazio") end
+                slot.k="FreshCup"
+                q.stored,q.sequence=q.stored-1,b+1
+                api.pack(p,user)
+                api.all("waterLevel",q.id,q.stored,q.sequence)
+                return
+            end
             if q.k=="Planter" and not q.batch then
                 local slot=user.bag[user.selected]
                 local seed=slot and M.crops[slot.k]
