@@ -1,11 +1,33 @@
-# 4 Weeks on a Raft • The Harbor 0.6.0
+# 4 Weeks on a Raft • The Harbor 0.6.1
 
-Execute na raiz do repositório com Python 3. O arquivo original 0.5.1 continua intacto.
+![Vista da ilha renderizada pelo Blender, sem a interface gerada durante o jogo](Quay.jpg)
 
-- `python3 harbor/survival.py` gera Survival.rbxlx para 114663547468277. A transformação exige os trechos exatos da 0.5.1.
-- `python3 harbor/lobby.py` gera Lobby.rbxlx para 8505391483. O modelo nativo do barco vem do Blender (`blender -b -P harbor/skiff.py` para regenerar).
-- `python3 harbor/check.py` confere as Places e compila os scripts se luau-compile estiver no PATH.
-- No GitHub Actions, The Harbor permite republicar survival ou lobby individualmente. No Studio, use Publish to Roblox As e selecione a Place indicada acima na experiência 10795128460. Não troque os destinos.
-- Para música, importe o áudio original em Creator Hub, autorize o uso na experiência e informe o ID numérico em ReplicatedStorage.HarborMusic.Value no lobby ou substitua o 0 de HarborMusic em lobby.py antes de republicar.
-- Se a Place inicial for a sobrevivência, o servidor público encaminha os jogadores ao porto. Somente servidores reservados com lista autorizada iniciam personagens fora do Studio.
-- Valide no aplicativo Roblox com dois jogadores. Crie uma sala privada, troque o líder, saia e reentre, embarque e confira Dia 1. Teste também sala solo e outra equipe simultânea. Valide resgate com bandagem, derrota, retorno, recorde e ranking após 120 segundos. Confira lotação mínima de 5 na sobrevivência e de preferência 25 no lobby.
+O lobby usa a Place 8505391483. A sobrevivência usa a Place 114663547468277. Ambas fazem parte da experiência 10795128460. A visibilidade e a Start Place são administradas no Creator Hub. Se a entrada inicial for a sobrevivência, o servidor público encaminha quem chega ao porto. No Studio é possível abrir cada mapa separadamente.
+
+## Embarque
+
+Pise no quadrado de um dos cinco píeres ou use **Choose a pier** na praça. Cada botão leva ao píer da mesma cor e número. Em **Create a Party**, selecione de 1 a 5 vagas, **Public** ou **Friends Only**, e **Manual** ou **Auto 20s**. Confirme em **Create**. O líder pode usar **Start** mesmo com vagas abertas. Para jogar sozinho, selecione 1, Create e Start.
+
+A configuração expira em 45 s. O próximo integrante assume quando o líder sai. A sala fecha para novas entradas durante a viagem. Uma falha permite até três tentativas na mesma reserva. O servidor libera as vagas ao receber a saída ou ao atingir o limite de 50 segundos. A sobrevivência valida a origem, o servidor reservado e a lista temporária de embarque. Os dados de teleporte não autorizam jogadores.
+
+A viagem começa no Dia 1. Após cair, aguarde resgate com bandagem ou use **Return to Lobby**. Quando todos caem, a viagem termina. O servidor registra partidas, dias totais e recorde. O placar da praça usa os dez melhores resultados positivos, com atualização a cada dois minutos.
+
+## Arquivos e publicação
+
+Rode os comandos na raiz do projeto com Python 3 e os executáveis luau e luau-compile disponíveis.
+
+```sh
+python3 raft/tests/verify.py
+python3 harbor/lobby.py
+python3 harbor/survival.py
+python3 harbor/check.py --compile
+```
+
+- Lobby.rbxlx é gerado de forma independente. O Blender regenera os barcos com `blender -b -P harbor/skiff.py` e a vista da geometria com `blender -b -P harbor/preview.py`.
+- Survival.rbxlx parte do arquivo original 0.5.1 com a correção do tubarão. A transformação não grava por cima do arquivo de origem.
+- Em Actions, The Harbor permite escolher lobby, survival, both ou test. Para publicação, o destino é conferido novamente pelo conteúdo no script publish.sh. Os dois mapas ficam no artefato Harbor-Places.
+- A gravação original Departure.ogg tem um ciclo de 20 s. Se a chave puder registrar áudio para o criador da experiência, a primeira inclusão tenta um único upload. Para reutilizar um ID aprovado, configure HARBOR_MUSIC nas variáveis do repositório e execute o destino lobby. Se o registro estiver pendente, verifique o Creator Hub antes de repetir qualquer envio.
+
+## Teste no Roblox
+
+Entre em um servidor novo. Verifique a seleção por toque e por caminhada, uma sala de amigos com troca de líder, saída e reentrada, solo manual e dois grupos simultâneos. Confira a separação das jangadas, o Dia 1, a chegada com HUD, o resgate, o retorno individual e o retorno após derrota. Verifique o ranking após um dia completo. Os testes automatizados simulam o serviço de teleporte e não substituem a viagem real.

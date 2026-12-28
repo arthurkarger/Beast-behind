@@ -14,7 +14,11 @@ return function(M,B,W,api,deck,rootOf,rng)
     local function swimmer(p)
         local s=api.users[p]
         local root=s and not s.down and rootOf(p)
-        if root and root.Position.Y<1 and root.Position.Y> -5 then return localPoint(p) end
+        local hum=root and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health>0 and root.Position.Y>-12 and
+            (hum:GetState()==Enum.HumanoidStateType.Swimming or root.Position.Y<1) then
+            return localPoint(p)
+        end
     end
     local function clear(pt,r)
         -- Reserve the entire berth while the boat moves. This is conservative
@@ -142,17 +146,23 @@ return function(M,B,W,api,deck,rootOf,rng)
                 if delta.Magnitude>.01 then dir=delta.Unit end
                 if t>=untilAt then mode,untilAt="attack",t+.42 end
             elseif mode=="attack" then
-                if t>=untilAt then
+                local prey=not q and target.player
+                local at=prey and swimmer(prey)
+                if at and (at-pos).Magnitude<=cfg.bite then
+                    local diff=at-pos
+                    if clear(pos+diff*.4,0) and clear(pos+diff*.8,0) and clear(at,0) then
+                        local hum=prey.Character and prey.Character:FindFirstChildOfClass("Humanoid")
+                        if hum and hum.Health>0 then
+                            hum:TakeDamage(cfg.biteDamage)
+                            retreat(t)
+                        end
+                    end
+                end
+                if mode=="retreat" then
+                    -- A successful bite ends this attack, preventing duplicate damage.
+                elseif t>=untilAt then
                     if q and (target.point-pos).Magnitude<=cfg.bite and clear(target.goal,cfg.body) then
                         W.damage(q,cfg.deckDamage)
-                    elseif not q and (goal-pos).Magnitude<=cfg.bite then
-                        local diff=goal-pos
-                        if clear(pos+diff*.4,0) and clear(pos+diff*.8,0) and clear(goal,0) then
-                            local r=rootOf(target.player)
-                            if r and r.Position.Y<1 then
-                                target.player.Character:FindFirstChildOfClass("Humanoid"):TakeDamage(cfg.biteDamage)
-                            end
-                        end
                     end
                     retreat(t)
                 else move(goal-pos,cfg.dash,dt) end

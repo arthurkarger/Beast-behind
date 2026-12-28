@@ -4,6 +4,19 @@ case "$1" in
   Lobby) place=8505391483 ;;
   *) exit 1 ;;
 esac
+python3 - "$1" "$place" <<'PYTHON'
+from pathlib import Path
+import xml.etree.ElementTree as ET
+import sys
+name,place=sys.argv[1:]
+root=ET.parse(Path(name+'.rbxlx')).getroot()
+names=[o.findtext('Properties/string[@name="Name"]') for o in root.iter('Item')]
+assert root.get('version')=='4'
+if place=='8505391483':
+    assert name=='Lobby' and names.count('Pad')==5 and 'Rooms' in names and 'Raft' not in names and 'Harvest' not in names
+else:
+    assert place=='114663547468277' and name=='Survival' and 'Raft' in names and 'Passage' in names and 'Pier1' not in names and 'Boarding' not in names
+PYTHON
 test -n "$ROBLOX_API_KEY"
 status=$(curl -sS --max-time 120 -o response.json -w '%{http_code}' \
   -X POST -H "x-api-key: $ROBLOX_API_KEY" -H 'Content-Type: application/xml' \

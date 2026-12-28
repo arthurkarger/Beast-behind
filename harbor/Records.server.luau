@@ -2,9 +2,13 @@ local P=game:GetService("Players")
 local db=game:GetService("DataStoreService"):GetOrderedDataStore("HarborTop1")
 local remote=game.ReplicatedStorage.Top
 local rows={}
-P.PlayerAdded:Connect(function(p)
-    task.delay(4,function() if p.Parent then remote:FireClient(p,rows) end end)
+local requested={}
+remote.OnServerEvent:Connect(function(p)
+    if requested[p] then return end
+    requested[p]=true
+    remote:FireClient(p,rows)
 end)
+P.PlayerRemoving:Connect(function(p) requested[p]=nil end)
 while true do
     local ok,page=pcall(function() return db:GetSortedAsync(false,10):GetCurrentPage() end)
     if ok then

@@ -1,53 +1,96 @@
-name: Restore standalone Raft 0.5.1
-
+name: The Harbor 0.6.1
 on:
   push:
     branches: [main]
-    paths:
-      - '4WeeksOnARaft_0.5.1.rbxlx'
-      - '.github/workflows/publish.yml'
+    paths: ['4WeeksOnARaft_0.5.1.rbxlx', 'raft/src/**', 'harbor/**', '.github/workflows/publish.yml']
   workflow_dispatch:
-
+    inputs:
+      destination:
+        type: choice
+        description: Place to publish
+        options: [lobby, survival, both, test]
+        default: lobby
 permissions:
   contents: read
-
 concurrency:
   group: beast-behind-private-publish
   cancel-in-progress: false
-
 jobs:
-  publish:
+  release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
+    env:
+      HARBOR_MUSIC: ${{ vars.HARBOR_MUSIC }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify Roblox XML and embedded scripts
-        run: |
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          root = ET.parse('4WeeksOnARaft_0.5.1.rbxlx').getroot()
-          assert root.tag == 'roblox' and root.get('version') == '4'
-          scripts = {p.findtext('Properties/string[@name="Name"]') for p in root.iter('Item') if p.get('class','').endswith('Script')}
-          assert scripts == {'VoyageResult', 'ReefShark', 'Expedition', 'Health', 'Sailing', 'Ambience', 'Motion', 'Ocean', 'SeaLife', 'Current', 'Harvest', 'Salvage', 'Scavenge', 'Forms', 'Kit', 'PackView', 'HaulView', 'Icons', 'Workshop', 'BuildPhysics', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD', 'Dawn'}, scripts
-          PY
-          python3 raft/tests/verify.py
-      - name: Save compiled place
-        uses: actions/upload-artifact@v4
-        with:
-          name: Raft-${{ github.sha }}
-          path: 4WeeksOnARaft_0.5.1.rbxlx
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish standalone survival to both existing Places
+          fetch-depth: 2
+      - name: Select changed Places
+        id: places
         env:
-          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-        shell: bash
+          TARGET: ${{ inputs.destination }}
         run: |
           set -euo pipefail
-          cp 4WeeksOnARaft_0.5.1.rbxlx Survival.rbxlx
-          cp 4WeeksOnARaft_0.5.1.rbxlx Lobby.rbxlx
-          bash harbor/publish.sh Survival
-          bash harbor/publish.sh Lobby
+          lobby=false
+          survival=false
+          audio=false
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            files=$(git diff --name-only HEAD^ HEAD)
+            if grep -Eq '^harbor/(lobby\.py|skiff\.json|Boarding\.client|HarborView\.client|Port\.server|Rooms\.|Records\.server|Crossing\.|Departure\.ogg)' <<< "$files"; then lobby=true; fi
+            if grep -Eq '^(4WeeksOnARaft_0.5.1.rbxlx|harbor/(survival\.py|Passage\.|Arrival\.client|Crossing\.))' <<< "$files"; then survival=true; fi
+            if [[ "$GITHUB_RUN_ATTEMPT" == 1 && -z "$HARBOR_MUSIC" ]] && git diff --name-only --diff-filter=A HEAD^ HEAD | grep -Fxq harbor/Departure.ogg; then audio=true; fi
+          else
+            if [[ "$TARGET" == lobby || "$TARGET" == both ]]; then lobby=true; fi
+            if [[ "$TARGET" == survival || "$TARGET" == both ]]; then survival=true; fi
+          fi
+          echo "lobby=$lobby" >> "$GITHUB_OUTPUT"
+          echo "survival=$survival" >> "$GITHUB_OUTPUT"
+          echo "audio=$audio" >> "$GITHUB_OUTPUT"
+          echo "Targets: Lobby=$lobby Survival=$survival"
+      - name: Install Luau
+        run: |
+          curl -fsSL --retry 3 --max-time 60 https://github.com/luau-lang/luau/releases/download/0.742/luau-ubuntu.zip -o "$RUNNER_TEMP/luau.zip"
+          unzip -q "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/luau-cli"
+          chmod +x "$RUNNER_TEMP/luau-cli"/luau*
+          echo "$RUNNER_TEMP/luau-cli" >> "$GITHUB_PATH"
+      - name: Verify original map, both builds and boarding behavior
+        run: |
+          python3 raft/tests/verify.py
+          python3 harbor/survival.py
+          python3 harbor/lobby.py
+          python3 harbor/check.py --compile
+      - name: Register original harbor audio if the key can create assets
+        id: music
+        if: steps.places.outputs.audio == 'true'
+        continue-on-error: true
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: bash harbor/audio.sh
+      - name: Check final audio configuration
+        if: steps.places.outputs.audio == 'true'
+        run: |
+          if [[ -z "$HARBOR_MUSIC" ]]; then
+            echo "::warning::No authorized audio ID received. Only the ocean ambience will play."
+          else
+            python3 harbor/lobby.py
+            python3 harbor/check.py --compile
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Harbor-Places
+          if-no-files-found: error
+          path: |
+            Lobby.rbxlx
+            Survival.rbxlx
+      - name: Publish harbor only to 8505391483
+        if: steps.places.outputs.lobby == 'true'
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: bash harbor/publish.sh Lobby
+      - name: Publish survival only to 114663547468277
+        if: success() && steps.places.outputs.survival == 'true'
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: bash harbor/publish.sh Survival

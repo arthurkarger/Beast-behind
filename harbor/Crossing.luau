@@ -30,11 +30,17 @@ return function()
     shape(boat,.45,-2,5,76,"13253B")
     for j=1,6 do shape(boat,.5+j*.041,-4.3+j*.62,j*8,11,"FFF9E9") end
     for j=1,3 do shape(sun,.5,1+j*.079,204-j*43,5,"39E4D4") end
-    shape(bg,.5,.67,310,40,"FFF9E9","Preparing your voyage...",23)
+    local stage=shape(bg,.5,.67,310,40,"FFF9E9","Preparing your voyage...",22)
+    stage.Name="Stage"
+    stage.TextScaled=true
+    Instance.new("UITextSizeConstraint",stage).MaxTextSize=22
     local tips={"Use bandagens para reviver aliados.","Fique de olho na sede.","Proteja a jangada dos tubarões."}
     shape(bg,.5,.79,310,30,"39E4D4",tips[math.random(#tips)],15)
     local dots=shape(bg,.5,.89,120,24,"FFCA40","•",20)
-    service:SetTeleportGui(gui:Clone())
+    gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+        if not gui.Enabled then stage.Text="Preparing your voyage..." end
+    end)
+    pcall(function() service:SetTeleportGui(gui:Clone()) end)
     gui.Enabled=false
     gui.Parent=game.Players.LocalPlayer:WaitForChild("PlayerGui")
     task.spawn(function()

@@ -29,6 +29,7 @@ local function attachPlayer(p)
         if allowed and p.Parent then passage.back(p,true) end
         return
     end''')
+edit('Harvest','in ipairs(Players:GetPlayers()) do attachPlayer(p) end','in ipairs(Players:GetPlayers()) do task.spawn(attachPlayer,p) end')
 edit('Harvest','crew.attach(p,s)','crew.attach(p,s)\n    p:SetAttribute("Admitted",true)')
 edit('Harvest','if crew.over then\n        if op=="restart" and voyage then\n            shark.clear()\n            workshop.reset()\n            voyage.restart(t)\n            crew.restart(t)\n        end\n        return\n    end','''if op=="return" and (crew.over or s.down) then passage.back(p) return end
     if crew.over then return end''')
@@ -41,7 +42,12 @@ edit('Expedition','and not u.loading and','and not u.loading and not other:GetAt
 edit('Salvage','function(op,a,b,c,d,extra)','function(op,a,b,c,d,extra,newBest)')
 edit('Salvage','results.show(a,b,c,d,extra)','results.show(a,b,c,d,extra,newBest) player:SetAttribute("HudReady",true)')
 edit('Salvage','remote:FireServer("sync")','''while not player:GetAttribute("Admitted") do task.wait(.15) end
-remote:FireServer("sync")''')
+task.spawn(function()
+    repeat
+        remote:FireServer("sync")
+        task.wait(2.2)
+    until player:GetAttribute("HudReady")
+end)''')
 edit('VoyageResult','"Nova partida"','"Return to Lobby"')
 edit('VoyageResult','remote:FireServer("restart")','remote:FireServer("return")')
 edit('VoyageResult','12,151,316,63,17','12,211,316,21,13')

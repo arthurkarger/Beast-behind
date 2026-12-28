@@ -19,7 +19,7 @@ local function retry(fn)
     end
 end
 local function back(p,denied)
-    if returning[p] then return end
+    if returning[p] or not p.Parent then return end
     local token={}
     returning[p]=token
     p:SetAttribute("Returning",true)
@@ -30,6 +30,7 @@ local function back(p,denied)
             token.fail=false
             token.n=i
             local opt=Instance.new("TeleportOptions")
+            pcall(function() opt.ForcePublicServer=true end)
             opt:SetTeleportData({attempt=i})
             local ok=pcall(function() T:TeleportAsync(lobby,{p},opt) end)
             if ok then
@@ -57,11 +58,12 @@ end)
 game.Players.PlayerRemoving:Connect(function(p) returning[p]=nil end)
 function A.allow(p)
     if studio then return true end
-    if game.PrivateServerId~="" and game.PrivateServerOwnerId==0 and p:GetJoinData().SourcePlaceId==lobby then
+    local ok,join=pcall(function() return p:GetJoinData() end)
+    if ok and join and join.SourcePlaceId==lobby and game.PrivateServerId~="" and game.PrivateServerOwnerId==0 then
         local ids=retry(function()
             return game:GetService("MemoryStoreService"):GetHashMap("HarborPass1"):GetAsync(game.PrivateServerId)
         end)
-        if ids and table.find(ids,p.UserId) then return true end
+        if type(ids)=="table" and table.find(ids,p.UserId) then return true end
     end
     if p.Parent then back(p,true) end
     return false
@@ -87,11 +89,11 @@ function A.finish(p,s)
                 return old
             end)
         end)
-        if value then
+        if value and value.best>0 then
             retry(function()
                 return top:UpdateAsync(key,function(best) return math.max(best or 0,value.best) end)
             end)
-        else warn("Failed to save voyage",key) end
+        elseif not value then warn("Failed to save voyage",key) end
         active-=1
     end)
 end
