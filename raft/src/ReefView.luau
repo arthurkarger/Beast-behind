@@ -3,6 +3,7 @@ local Rep=game:GetService("ReplicatedStorage")
 local Kit=require(Rep:WaitForChild("Kit"))
 local Motion=require(Rep:WaitForChild("Motion"))
 local R=require(Rep:WaitForChild("Reef"))
+local banks=require(Rep:WaitForChild("TideKit"))
 local clips=require(Rep:WaitForChild("ReefKit")).clips
 local cf,v,sin,cos=CFrame.new,Vector3.new,math.sin,math.cos
 local ledges={"Shoal","Terrace","Spur"}
@@ -67,6 +68,8 @@ return function(M,deck,ui)
         local garden=gardens[i]
         local flora,rock=rig(name,scene,garden)
         rocks[i]=rock
+        local bank=R.banks[i]
+        Kit.habitat(bank,banks[bank],rock)
         local group=Instance.new("Folder")
         group.Name="Fauna"..i
         group.Parent=scene
@@ -102,7 +105,11 @@ return function(M,deck,ui)
         a.close=close
         if close then
             local key=ledges[i].."Detail"
-            a.detail=a.detail or Kit.habitat(key,gardens[i][key],nil)
+            if not a.detail then
+                a.detail=Kit.habitat(key,gardens[i][key],nil)
+                local bank=R.banks[i].."Detail"
+                Kit.habitat(bank,banks[bank],a.detail)
+            end
             a.detail:PivotTo(cf(base))
             a.detail.Parent=rocks[i]
         elseif a.detail then

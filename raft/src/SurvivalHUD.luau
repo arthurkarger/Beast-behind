@@ -96,7 +96,7 @@ return function(ui,remote,M,view,build,player)
     local function resize()
         local size=screen.AbsoluteSize
         zoom.Scale=math.clamp(math.min(size.X/765,size.Y/445),.68,1.04)
-        meters.Position=px(11,math.max(10,math.floor(size.Y*.46-46*zoom.Scale)))
+        meters.Position=px(11,math.max(10,math.floor(size.Y*.38-46*zoom.Scale)))
         scale=math.clamp(math.min((size.X-24)/296,size.Y/440),.73,1)
         biteScale.Scale,powerScale.Scale,barScale.Scale,fillScale.Scale=scale,scale,scale,scale
         bar.Position=at(.5,0,0,math.floor(math.min(size.Y*.68,size.Y-(ui.mobile and size.X<510 and size.Y>480 and 228 or 107))))

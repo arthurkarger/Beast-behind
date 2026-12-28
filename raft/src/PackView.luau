@@ -411,6 +411,8 @@ local function build(remote)
         local bottom=compact and 141 or 15
         local safeWidth=ui.mobile and not compact and math.max(w*.56,w-260) or w-30
         local s=math.clamp(math.min(safeWidth/480,h/415),.48,ui.mobile and .95 or 1.12)
+        -- Preserve small-screen hit targets when the bar is already constrained.
+        s=math.min(s,math.max(ui.mobile and .74 or .65,s*.85))
         barScale.Scale=s
         bar.Position=at(.5,0,1,-bottom)
         tip.Position=at(.5,0,1,-bottom-60*s-12)
@@ -481,6 +483,7 @@ local function build(remote)
         notices.Visible=not value and not self.open
     end
     local hasCast=false
+    local heldTool,hintUntil=nil,0
     local previousPhase,previousRod,previousRange,previousMeal
     function ui:update(phase,canCast,held,range)
         self.busy=phase~="idle"
@@ -528,6 +531,9 @@ local function build(remote)
                 (pull and "Clique para puxar    •    Q  Cancelar" or
                 (charging and "Solte para lançar    •    Q  Cancelar" or "Recolhendo    •    Q  Cancelar")))
         end
+        if self.tool~=heldTool then
+            heldTool,hintUntil=self.tool,os.clock()+2.6
+        end
         if self.tool then
             tip.Text=(self.mobile and "" or "Clique   •   ")..M.items[self.tool].desc
         elseif self.meal then
@@ -535,7 +541,10 @@ local function build(remote)
         elseif self.rod then
             tip.Text=idle and "Segure para mirar e solte para lançar" or "Espere a boia afundar…"
         end
-        tip.Visible=ready and phase~="fill" and (self.tool~=nil or self.meal~=nil or self.rod and (idle or phase=="fishing") or not self.rod and (not self.mobile or idle) and (not idle or not hasCast))
+        local hint=self.meal~=nil or self.rod and (idle or phase=="fishing") or
+            self.hook and (not self.mobile or idle) and (not idle or not hasCast)
+        if self.tool then hint=os.clock()<hintUntil end
+        tip.Visible=ready and phase~="fill" and hint==true
     end
     ui:update("idle",false,0,0,nil)
     return ui

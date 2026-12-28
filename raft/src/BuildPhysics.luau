@@ -21,20 +21,37 @@ return function(B,deck,players,rootOf,api)
         if root then return base():PointToObjectSpace(root.Position) end
     end
     function api.extent(n) deck:SetAttribute("ReachFromCenter",n) end
-    -- One solid seabed per ledge, outside the build raycast folder.
+    -- The banks are modeled once. Only the load-bearing faces need
+    -- server collision. Keep them outside the construction raycast folder.
+    local rep=game:GetService("ReplicatedStorage")
+    local reef=require(rep:WaitForChild("Reef"))
+    local banks=require(rep:WaitForChild("TideKit"))
     local beds={}
     function api.reefBeds(centers)
         for i,c in ipairs(centers) do
-            local frame=cf(deck.Position.X+c.X,c.Y-8,deck.Position.Z+c.Z)
+            local baseFrame=cf(deck.Position.X+c.X,c.Y,deck.Position.Z+c.Z)
             if not beds[i] then
-                local p=Instance.new("Part")
-                p.Name="ReefBed"
-                p.Size=Vector3.new(9.35,16,7.95)
-                p.CFrame,p.Transparency,p.CanTouch,p.CastShadow=frame,1,false,false
-                attach(p,frame)
-                p.Parent=deck.Parent
-                beds[i]=p
-            else beds[i].DeckJoint.C0=deck.CFrame:ToObjectSpace(frame) end
+                beds[i]={}
+                local function solid(offset,size)
+                    local p=Instance.new("Part")
+                    p.Name="ReefBed"
+                    p.Size=size
+                    p.CFrame,p.Transparency,p.CanTouch,p.CastShadow=baseFrame*offset,1,false,false
+                    attach(p,p.CFrame)
+                    p.Parent=deck.Parent
+                    table.insert(beds[i],{p.DeckJoint,offset})
+                end
+                solid(cf(0,-1.58,0),Vector3.new(9.35,3.16,7.95))
+                for _,r in ipairs(banks[reef.banks[i]]) do
+                    if r[1]=="Bank" or r[1]=="Arch" or r[1]=="Keel" or r[1]=="Spar" then
+                        local cap=r[1]=="Arch" and .21 or r[1]=="Bank" and .14 or 0
+                        solid(cf(r[4],r[5]+cap*.5,r[6],table.unpack(r,10,18)),Vector3.new(r[7],r[8]+cap,r[9]))
+                    end
+                end
+            else
+                local relative=deck.CFrame:ToObjectSpace(baseFrame)
+                for _,bed in ipairs(beds[i]) do bed[1].C0=relative*bed[2] end
+            end
         end
     end
     local function shapes(q,open,fn)

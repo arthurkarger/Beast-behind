@@ -169,6 +169,7 @@ for i=1,6 do
     fans[i]=fan
 end
 spray.Parent = workspace
+local tide=require(game:GetService("ReplicatedStorage"):WaitForChild("TideView"))(Motion,spray)
 
 local function launch(d,t,x,z,dx,dz,height,width)
     d.start,d.x,d.z,d.dx,d.dz = t,x,z,dx,dz
@@ -287,6 +288,7 @@ local function animate()
     local h,pitch,roll = Motion.heave(t,center.X,center.Z)
     hull:PivotTo(rest*cf(0,h,0)*rot(pitch,0,roll))
     updateEffects(t,eye)
+    tide(t,eye,center)
 end
 animate()
 RunService.RenderStepped:Connect(animate)

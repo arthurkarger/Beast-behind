@@ -2,6 +2,7 @@
 return function(server,rep,env,rng,config)
     local layouts=require(server:WaitForChild("IslandLayouts"))
     local shapes=require(rep:WaitForChild("IslandForms"))
+    local tide=require(rep:WaitForChild("TideKit"))
     local Kit=require(rep:WaitForChild("Kit"))
     local coast=require(rep:WaitForChild("Coast"))
     local cf,turn=CFrame.new,CFrame.Angles
@@ -93,32 +94,63 @@ return function(server,rep,env,rng,config)
             p.CanCollide,p.CanQuery,p.CastShadow=true,true,true
         end
         land:PivotTo(origin)
+        local function block(label,x0,z0,w,d,bottom,top,yaw,tint)
+            local part=Instance.new("Part")
+            part.Name=label
+            part.Anchored,part.CanTouch,part.CastShadow=true,false,top>0
+            part.Size=Vector3.new(w,top-bottom,d)
+            part.Color=Color3.fromHex(tint)
+            part.Material=Enum.Material.SmoothPlastic
+            part.CFrame=origin*cf(x0,(top+bottom)*.5,z0)*turn(0,math.rad(yaw),0)
+            part.Parent=land
+        end
+        coast.foundation(shapes[name],block)
+        local landmark=map.landmark
+        for i,row in ipairs(map.shelf) do
+            local sx,sz,w,d,rise,angle=table.unpack(row)
+            local h=assert(coast.height(shapes[name],sx,sz))
+            local surface=h+rise
+            block("Ledge",sx,sz,w,d,h-2.2,surface-.32,angle,i%2==0 and "65585A" or "806C5C")
+            block("Turf",sx,sz,w+.12,d+.12,surface-.33,surface,angle,
+                name=="RockyHaven" and "8D9882" or i%2==0 and "82BB44" or "6CAD43")
+        end
+        local solid={Trunk=true,Rock=true,Cap=true,Board=true,Canvas=true,Tower=true,
+            Roof=true,Pier=true,Lintel=true,Glow=true}
         local function place(k,row,scale,yaw)
-            local height=assert(coast.height(shapes[name],row[1],row[2]),k.." outside shore")
+            local height=assert(coast.ground(shapes[name],map.shelf,row[1],row[2]),k.." outside shore")
             if k=="TideChest" then
                 -- Bury the foot of the chest into the sloping sand.
                 local a=math.rad(yaw)
                 for _,dx in ipairs({-1.9,1.9}) do for _,dz in ipairs({-1.26,1.26}) do
-                    local floor=coast.height(shapes[name],row[1]+dx*math.cos(a)+dz*math.sin(a),row[2]-dx*math.sin(a)+dz*math.cos(a))
+                    local floor=coast.ground(shapes[name],map.shelf,row[1]+dx*math.cos(a)+dz*math.sin(a),row[2]-dx*math.sin(a)+dz*math.cos(a))
                     height=math.min(height,floor or height)
                 end end
             end
-            local m=Kit.prop(k,nil)
+            local m=tide[k] and Kit.habitat(k,tide[k],nil) or Kit.prop(k,nil)
             if scale then m:ScaleTo(scale) end
             m:PivotTo(origin*cf(row[1],height-.035,row[2])*turn(0,math.rad(yaw),0))
             for _,p in ipairs(m:GetChildren()) do
                 p.CastShadow=true
-                if p.Name=="Trunk" or p.Name=="Rock" or p.Name=="Cap" then
+                if solid[p.Name] then
                     p.CanCollide,p.CanQuery=true,true
                 end
             end
             m.Parent=land
             return m
         end
+        local mark=place(landmark[1],{landmark[2],landmark[3]},nil,landmark[4])
+        if landmark[1]=="Beacon" then
+            local lamp=Instance.new("PointLight")
+            lamp.Brightness,lamp.Range,lamp.Color=1.36,21,Color3.fromHex("FFBB68")
+            lamp.Parent=mark:FindFirstChild("Glow")
+        end
+        for _,row in ipairs(map.flowers) do place("Hibiscus",row,row[3],row[4]) end
         for _,k in ipairs({"Palm","Breadfruit","Basalt","Slate","FanFern"}) do
             for i,row in ipairs(map[k]) do
                 local fern=k=="FanFern"
-                local prop=place(k,row,row[3] or 1,row[4] or 0)
+                local asset=k
+                if k=="Palm" then asset=({"BentPalm","RoyalPalm","Palm"})[(i-1)%3+1] end
+                local prop=place(asset,row,row[3] or 1,row[4] or 0)
                 if not fern then resource(c,prop,k) end
             end
         end

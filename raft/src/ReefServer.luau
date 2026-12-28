@@ -24,10 +24,16 @@ return function(R,M,B,api,deck,rootOf)
         return false
     end
     function api.reefDepth(pos)
-        local floor=-24
-        for _,c in ipairs(centers or {}) do
+        local floor=-14.25
+        for i,c in ipairs(centers or {}) do
             local gap=math.max(math.abs(pos.X-c.X)-4.7,math.abs(pos.Z-c.Z)-4)
-            if gap<15 then floor=math.max(floor,c.Y+1.62-math.max(0,gap-4)*1.46) end
+            if gap<16 then floor=math.max(floor,c.Y+1.62-math.max(0,gap-4)*.56) end
+            -- Lead the shark over the outlying bridge and the broken mast.
+            if i==1 and math.abs(pos.Z-c.Z)<12 and math.abs(pos.X-c.X+17)<8 then
+                floor=math.max(floor,c.Y-.51)
+            elseif i==3 and math.abs(pos.X-c.X+2)<7 and math.abs(pos.Z-c.Z-15)<5 then
+                floor=math.max(floor,-6.55)
+            end
         end
         return floor
     end

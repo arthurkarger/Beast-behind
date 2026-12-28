@@ -9,12 +9,16 @@ local preview = workspace:FindFirstChild("StudioSea")
 
 -- The client starts the wave clock when it starts animating the scene.
 sea.WaterColor = Color3.fromRGB(7, 105, 173)
-sea.WaterTransparency = 0.28
+sea.WaterTransparency = 0.39
 sea.WaterReflectance = 0.065
 sea.WaterWaveSize = Motion.size
 sea.WaterWaveSpeed = 0
 -- Both faces of the volume line up with the 4-stud voxel grid.
-sea:FillBlock(CFrame.new(0, -12, 0), Vector3.new(1280, 24, 1280), Enum.Material.Water)
+-- The sand surface and the Blender banks meet at -16. Keep the water and
+-- sand in separate voxel layers, even while the deck sails to an island.
+sea:SetMaterialColor(Enum.Material.Sand,Color3.fromHex("C7B889"))
+sea:FillBlock(CFrame.new(0, -20, 0), Vector3.new(1280, 8, 1280), Enum.Material.Sand)
+sea:FillBlock(CFrame.new(0, -8, 0), Vector3.new(1280, 16, 1280), Enum.Material.Water)
 if preview then preview:Destroy() end
 
 -- Bring swimmers back before they reach the
@@ -27,7 +31,7 @@ while task.wait(0.5) do
         if root and not root.Anchored and hum and hum.Health > 0 then
             local delta = root.Position - deck.Position
             local radius=math.max(56,deck:GetAttribute("IslandReach") or 0,(deck:GetAttribute("ReachFromCenter") or 0)+24)
-            if delta.Y < -16 or delta.X ^ 2 + delta.Z ^ 2 > radius ^ 2 then
+            if root.Position.Y < -19 or delta.X ^ 2 + delta.Z ^ 2 > radius ^ 2 then
                 root.AssemblyLinearVelocity = Vector3.zero
                 root.AssemblyAngularVelocity = Vector3.zero
                 character:PivotTo(deck.CFrame * CFrame.new(0, 5, 0))

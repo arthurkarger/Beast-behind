@@ -1,6 +1,7 @@
 -- Shared deck-space habitat. The same clock drives the visible bell and its sting.
 local R={range=6.7,delay=75}
 local v,sin,cos=Vector3.new,math.sin,math.cos
+R.banks={"WestBank","NorthBank","SouthBank"}
 R.kinds={
     {"Clay","Sand","CopperOre"},
     {"Clay","Sand","IronOre"},

@@ -2,6 +2,18 @@
 
 **Recifes** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
 
+## Ocean & World Overhaul
+
+No primeiro dia, mergulhe até a areia a 16 studs de profundidade. Nade pelo arco do lado externo do recife oeste ou siga para o sul para encontrar o casco de um barco de pesca. A corrente perde força perto do fundo. Durante as paradas nas ilhas, procure a barraca na enseada, o farol nas rochas e o portal com trepadeiras na mata. São pontos de referência visuais. As recompensas continuam nos baús e nos recursos coletáveis.
+
+As referências foram os patamares submarinos de [Abyss](https://allthings.how/abyss-progression-guide-forgotten-deep-to-ancient-sands-roblox/), a costa de [Fisch](https://fischepedia.com/wiki/roslit-bay/), as cores das folhas de [Grow a Garden](https://viciados.net/grow-a-garden-roblox-gameplay-pets-codigos-crescer-um-jardim/) e o contraste entre rotas e objetos em [Steal a Brainrot](https://www.sportskeeda.com/roblox-news/all-brainrots-steal-brainrot). Os modelos são originais.
+
+### Edição e testes
+
+- O arquivo [Tide.blend](art/Tide.blend) contém as ilhas em peças e as extensões dos três recifes. Na raiz do projeto, use `blender -b raft/art/Tide.blend -P raft/art/tide.py -- bake` para exportar alterações em [TideKit](src/TideKit.luau). Sem o argumento `bake`, o gerador recria a cena e sobrescreve mudanças manuais.
+- O servidor usa as peças estruturais do mesmo arquivo para as colisões. As bases seguem os depósitos durante a viagem. O terreno de areia e a ilha ficam fixos. O cliente reaproveita os efeitos e monta os detalhes finos por proximidade.
+- Em `raft`, execute `texlua tests/tide.lua` e `texlua tests/reefview.lua`. No Roblox, verifique também a travessia do arco, a subida pelas praias, os nove pontos de coleta e o retorno à jangada. Meça o tempo de quadro no celular perto dos corais e durante a atracação.
+
 ## Recifes e oficina
 
 O recife a oeste tem coral ramificado alaranjado e um leque rosa. Ao norte, os corais crescem em patamares ao redor das esponjas roxas. Ao sul, procure o leque dourado e a colônia violeta. As algas ondulam na correnteza. As águas-vivas contraem a cúpula e arrastam seis tentáculos articulados e três braços curtos.

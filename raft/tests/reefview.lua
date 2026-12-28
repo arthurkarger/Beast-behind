@@ -55,7 +55,7 @@ local rep={WaitForChild=function(_,k) return k end}
 game={GetService=function() return rep end}
 script={Parent=rep}
 workspace={CurrentCamera={CFrame=cf(0,5,0)}}
-for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","ReefKit","Reef","Kit"}) do
+for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","TideKit","ReefKit","Reef","Kit"}) do
     package.loaded[k]=dofile("src/"..k..".luau")
 end
 local R,M=package.loaded.Reef,package.loaded.Scavenge
@@ -116,3 +116,49 @@ view.deposit(3,{2,12})
 view.show(c,states)
 assert(made==count)
 print("OK: desktop and touch reef detail, bell scale and moving vegetation, stable object count, remove and refill targets")
+
+-- Camera enters and leaves the water, then repeats across several grid cells.
+local root={Position=v(2,4,0),AssemblyLinearVelocity=v(0,-5,0)}
+local user={Character={FindFirstChild=function() return root end}}
+local created={}
+local sequence={new=function(x) return x end}
+local env=setmetatable({
+    Instance={new=function(class)
+        local o=instance(class)
+        created[#created+1]=o
+        return o
+    end},
+    ColorSequence=sequence,NumberSequence=sequence,NumberSequenceKeypoint=sequence,
+    Random={new=function() return {NextNumber=function(_,lo,hi) return (lo+hi)/2 end} end},
+    game={GetService=function() return {LocalPlayer=user,TouchEnabled=ui.mobile} end}
+},{__index=_G})
+local function visible(name)
+    local n=0
+    for _,o in ipairs(created) do
+        if o.Name==name and (o.Enabled or (type(o.Transparency)=="number" and o.Transparency<1)) then n=n+1 end
+    end
+    return n
+end
+for _,touch in ipairs({false,true}) do
+    ui.mobile=touch
+    created={}
+    local m={surface=function() return 0 end,sunlight=1}
+    local update=assert(loadfile("src/TideView.luau","t",env))()(m,{})
+    local center=v(0,0,0)
+    root.Position=v(2,4,0)
+    update(.1,v(0,5,0),center)
+    assert(visible("Wake")== (touch and 14 or 22))
+    root.Position=v(2,0,0)
+    update(.2,v(0,-3,0),center)
+    local warm=made
+    assert(visible("Wake")==0 and visible("Dive")==11 and visible("Sunshaft")== (touch and 5 or 9))
+    assert(visible("Lagoon")== (touch and 150 or 294))
+    for i=1,35 do update(.2+i*.1,v(-3*i,-4,9*i),center) end
+    assert(made==warm and visible("Dive")==0 and m.dive>.99)
+    m.sunlight,m.throttle=0,0
+    update(4,v(0,-1,0),center)
+    assert(visible("Sunshaft")==0)
+    for i=1,15 do update(4+i*.1,v(0,8,8),center) end
+    assert(made==warm and visible("Wake")==0 and m.dive<.001)
+end
+print("OK: PC and touch camera depth, splash, wake, shafts, night and allocation bounds")

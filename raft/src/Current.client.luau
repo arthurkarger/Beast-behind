@@ -67,6 +67,8 @@ local function update(dt)
     local stroke = hum.MoveDirection:Dot(axis)
     local swimming = 0.875*hum.WalkSpeed*(1-.21*(Motion.storm or 0))
     local drift = flowSpeed*(1+.42*(Motion.storm or 0))*(Motion.throttle or 1)*smooth(elapsed/0.38)
+    -- The deeper channels are sheltered from surface drift.
+    drift=drift*(1-.82*smooth((-root.Position.Y-3)/7))
     -- The ledges shelter swimmers while they line up a second pick strike.
     for _,c in ipairs(Motion.reefs or empty) do
         local d=(c.X-offset.X)^2+(c.Z-offset.Z)^2

@@ -77,4 +77,37 @@ function C.berth(B,layout)
     end
     return edge+9,along
 end
+-- A rotated tabletop may cover a plant or pickup that used to sit on sand.
+function C.ground(rows,shelves,x,z)
+    local h=C.height(rows,x,z)
+    if not h then return end
+    for _,r in ipairs(shelves) do
+        local a,b=x-r[1],z-r[2]
+        local angle=math.rad(r[6])
+        local co,si=math.cos(angle),math.sin(angle)
+        if math.abs(a*co-b*si)<=r[3]*.5 and math.abs(a*si+b*co)<=r[4]*.5 then
+            h=math.max(h,C.height(rows,r[1],r[2])+r[5])
+        end
+    end
+    return h
+end
+-- Follow each bay with short cross sections. These stop below the beach
+-- so a swimmer can still walk up the sloped outer wedges.
+function C.foundation(rows,add)
+    for z=-48,48,6 do
+        local lo,hi
+        for x=0,76,2 do
+            local h=C.height(rows,x,z)
+            if h and h>.05 then lo=lo or x hi=x end
+        end
+        if lo and hi>lo then
+            local w=hi-lo
+            local center=(hi+lo)*.5
+            local tilt=4*math.sin(z*.17)
+            add("Shale",center,z,w+1,6.4,-16.4,-1.86,tilt*.27,"225775")
+            add("Shelf",center,z,w+7,6.7,-16.46,-6.28+.8*math.cos(z),tilt,"307782")
+            add("Beachrock",center,z,w+13,7.4,-16.52,-11.46+math.sin(z),-tilt,"57948A")
+        end
+    end
+end
 return C

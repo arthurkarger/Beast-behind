@@ -38,7 +38,7 @@ local function group(p,name,w,h,y)
 end
 local hud=group(screen,"Day",238,52,22)
 local hudScale=scale(hud)
-local title=label(hud,"DAY 01",43,4,91,42,26,cream,2.8)
+local title=label(hud,"DIA 01",43,4,91,42,26,cream,2.8)
 box(hud,"Timer shadow",138,11,87,34,color("091B30"),17)
 box(hud,"Timer",138,8,87,34,ink,17)
 local clock=label(hud,"05:00",138,8,87,34,21,gold)
@@ -78,8 +78,8 @@ for i=1,5 do
 end
 local banner=group(screen,"Return",398,86,114)
 local bannerScale=scale(banner)
-label(banner,"RETURN TO THE RAFT!",4,6,390,42,29,gold,3)
-label(banner,"We set sail soon!",4,48,390,28,19,cream,2)
+label(banner,"VOLTE À JANGADA!",4,6,390,42,29,gold,3)
+label(banner,"Vamos partir em breve!",4,48,390,28,19,cream,2)
 banner.Visible=false
 local last=group(screen,"LastSeconds",98,72,100)
 local number=label(last,"10",4,4,90,64,47,coral,4)
@@ -91,8 +91,8 @@ bottom.Position=at(0,0,1,0)
 bottom.AnchorPoint=Vector2.new(0,1)
 local reveal=group(cinema,"Arrival",550,168,0)
 local revealScale=scale(reveal)
-label(reveal,"YOU SURVIVED ANOTHER DAY",5,12,540,36,24,cream,3)
-local dayText=label(reveal,"DAY 02",5,42,540,101,76,gold,5)
+label(reveal,"VOCÊ SOBREVIVEU MAIS UM DIA",5,12,540,36,22,cream,3)
+local dayText=label(reveal,"DIA 02",5,42,540,101,76,gold,5)
 box(reveal,"Wake",197,146,156,6,aqua,3)
 local wash=box(cinema,"Passage",0,0,1,1,ink)
 wash.Size=at(1,0,1,0)
@@ -102,7 +102,7 @@ local function resize()
     local size=screen.AbsoluteSize
     zoom=math.clamp(math.min((size.X-125)/254,size.Y/395),.61,1.12)
     hudScale.Scale=zoom*.74
-    hud.Position=at(.5,0,0,21*zoom+1)
+    hud.Position=at(.5,0,0,16*zoom+1)
     bannerScale.Scale=math.min(zoom,(size.X-12)/398)
     banner.Position=at(.5,0,0,82*zoom)
     last.Position=at(.5,0,0,76*zoom)
@@ -126,17 +126,17 @@ for _,note in ipairs({{.04,328},{.38,440},{.76,556},{1.22,660},{1.51,740},{1.62,
 end
 local function play(sound) sound.TimePosition=0 sound:Play() end
 local function smooth(n) n=math.clamp(n,0,1) return n*n*(3-2*n) end
-local function name(n) return string.format("DAY %02d",n) end
+local function name(n) return string.format("DIA %02d",n) end
 -- Compact discovery callout. Reuse the pack's illustrated layers.
 local art=require(game:GetService("ReplicatedStorage"):WaitForChild("Icons"))
 local motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
 local callout=group(screen,"Discovery",398,88,122)
 local callScale=scale(callout)
 local names={
-    island={"TROPICAL ISLAND","Land ahead!","70F199","Leaf",4.5},
-    supply={"SUPPLY WATERS","Resources are everywhere!","FFC84F","Barrel",2.2},
-    storm={"OCEAN STORM","A storm is approaching!","FFDE6A","Bolt",7},
-    fog={"LOST IN THE FOG","Visibility is decreasing...","A1F6FA","Mist",7},
+    island={"ILHA TROPICAL","Terra à vista!","70F199","Leaf",4.5},
+    supply={"SUPRIMENTOS","Recursos à deriva!","FFC84F","Barrel",2.2},
+    storm={"TEMPESTADE","Prepare a jangada!","FFDE6A","Bolt",7},
+    fog={"NEVOEIRO","A visibilidade está caindo…","A1F6FA","Mist",7},
 }
 local symbols={
     Bolt={{"13253B",32,22,19,39,3,33},{"13253B",30,34,32,14,4,-9},{"13253B",32,44,16,37,2,31},
@@ -175,11 +175,11 @@ local function notice(D,info,t,remaining)
         play(chime)
     end
     local age=t-showAt
-    callout.Visible=age<3.9
+    callout.Visible=age<3.1
     if not callout.Visible then return end
     local u=smooth(age/.32)
-    callout.Position=at(.5,0,0,(82+12*u)*zoom)
-    callout.GroupTransparency=1-u*smooth((3.9-age)/.43)
+    callout.Position=at(.5,0,0,(62+8*u)*zoom)
+    callout.GroupTransparency=1-u*smooth((3.1-age)/.43)
     callScale.Scale=math.min(zoom,(screen.AbsoluteSize.X-8)/398)*(.79+.21*u+.055*math.sin(math.pi*u))
 end
 local H={}
