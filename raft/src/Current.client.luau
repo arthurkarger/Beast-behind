@@ -64,8 +64,8 @@ local function update(dt)
     -- Only control the component along the current. Movement across it,
     -- vertical swim, buoyancy and jumping stay with the Humanoid.
     local stroke = hum.MoveDirection:Dot(axis)
-    local swimming = 0.875*hum.WalkSpeed
-    local drift = flowSpeed*(Motion.throttle or 1)*smooth(elapsed/0.38)
+    local swimming = 0.875*hum.WalkSpeed*(1-.21*(Motion.storm or 0))
+    local drift = flowSpeed*(1+.42*(Motion.storm or 0))*(Motion.throttle or 1)*smooth(elapsed/0.38)
     -- Soften the current for the last few strokes towards any edge.
     local gap = math.max(math.abs(offset.X)-deck.Size.X/2,math.abs(offset.Z)-deck.Size.Z/2)
     local radial = Vector3.new(offset.X,0,offset.Z)

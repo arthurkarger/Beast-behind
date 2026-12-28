@@ -44,71 +44,72 @@ def part(name,x,y,z,w,h,d,c,rx=0,ry=0,rz=0,shape='box'):
     o.rotation_quaternion=r.to_quaternion()
     o.scale=(w,h,d)
     o.location=parent.instance_offset+axes@Vector((x,y,z))
-# Authored contours in shoreline coordinates. Each row is (z,left,right).
-# The beach is on the western side. A low lip lets swimmers step onto sand.
-def layer(name,y,base,c,rows):
-    for (z,l,r),(end,a,b) in zip(rows,rows[1:]):
-        x1,x2=max(l,a),min(r,b)
-        assert x2>x1
-        cy,cz,h,d=(base+y)/2,(end+z)/2,y-base,end-z
-        part(name,(x1+x2)/2,cy,cz,x2-x1,h,d,c)
-        for side,u,v in [(-1,l,a),(1,r,b)]:
-            if u==v: continue
-            # Roblox wedges have the full edge on local +Z.
-            back=1 if (v-u)*side>0 else -1
-            part(name,(u+v)/2,cy,cz,h,abs(v-u),d,c,shape='wedge')
-            obj=parent.objects[-1]
-            obj.rotation_quaternion=(axes@Matrix(((0,side,0),(-side*back,0,0),(0,0,back)))).to_quaternion()
-sand,green='FFD580','79C838'
-group('PalmCove')
-layer('Shore',.57,-4,sand,[(-35,16,24),(-30,6,38),(-23,0,47),(-16,2,50),(-11,12,53),(-3,15,54),(5,14,51),(14,8,55),(21,1,51),(27,4,44),(32,19,41),(35,27,32)])
-layer('Turf',1.53,.43,green,[(-29,17,27),(-23,9,38),(-17,12,45),(-12,19,48),(-2,23,49),(7,20,46),(19,9,48),(25,13,39),(30,26,32)])
-layer('Rise',2.56,1.43,'64BA37',[(-17,31,36),(-10,25,43),(0,29,46),(11,24,42),(16,31,38)])
-layer('Crown',3.46,2.45,'8AD342',[(-8,32,39),(-1,31,42),(9,33,39)])
-group('RockyHaven')
-layer('Shore',.55,-4,sand,[(-42,24,34),(-37,16,45),(-29,4,54),(-22,0,53),(-13,3,61),(-6,13,64),(2,9,60),(9,4,62),(19,1,65),(27,9,62),(31,20,53),(39,25,50),(43,36,43)])
-layer('Turf',1.58,.42,'80C842',[(-36,22,35),(-25,13,47),(-17,16,51),(-8,21,57),(0,16,54),(11,15,56),(16,10,61),(24,16,55),(35,30,49),(38,38,43)])
-layer('Rise',2.65,1.47,'66B43B',[(-29,28,37),(-21,24,45),(-10,28,53),(2,23,51),(12,24,55),(24,31,53),(32,39,44)])
-layer('Plateau',3.68,2.5,'9AC64E',[(-24,32,38),(-16,29,42),(-6,33,49),(4,30,47),(19,34,48),(25,39,43)])
-layer('Crown',4.73,3.54,'89BD46',[(-15,34,40),(-4,36,46),(10,35,43),(16,38,41)])
-group('EmeraldIsle')
-layer('Shore',.58,-4,sand,[(-50,21,32),(-46,11,39),(-36,4,51),(-29,7,64),(-17,2,68),(-9,0,75),(3,6,73),(13,4,64),(19,13,61),(29,17,67),(39,23,57),(44,33,59),(50,44,51)])
-layer('Turf',1.6,.43,'71CA3E',[(-45,20,31),(-36,10,45),(-26,16,58),(-13,11,62),(-4,15,70),(4,13,65),(10,17,59),(19,21,55),(29,23,60),(36,32,54),(45,44,49)])
-layer('Grove',2.58,1.47,'52B744',[(-37,23,32),(-28,18,45),(-18,21,56),(-9,17,50),(-3,27,47)])
-layer('Glade',2.63,1.46,'83D348',[(4,25,52),(12,20,54),(21,29,51),(29,28,55),(39,44,49)])
-layer('Crown',3.57,2.55,'6CC534',[(18,37,46),(26,32,50),(34,42,47)])
-# Shared meshes. Replace Blender box placeholder with actual unit right prism.
+# Split each hand-modelled triangle into two right prisms for native Roblox
+# collision. Top faces stay on the original plane even on a tilted ridge.
+import runpy
+maps=runpy.run_path(str(out/'art/shores.py'))['maps']
+def face(kind,verts):
+    a,b,c=verts
+    a,b,c=max(((a,b,c),(b,c,a),(c,a,b)),key=lambda t:(t[0]-t[1]).length)
+    base=(b-a).normalized()
+    foot=a+base*(c-a).dot(base)
+    high=(c-foot).normalized()
+    color={'sand':'F3D69A','dune':'C8CE79','grass':'8CC659','grove':'6BAD50','stone':'8B9294','moss':'92B46A'}[kind]
+    for endpoint in [a,b]:
+        back=foot-endpoint
+        if back.length<.002: continue
+        nz=back.normalized()
+        side=high.cross(nz).normalized()
+        # The top surface is the side whose normal points toward the sky.
+        loc=(endpoint+c)*.5-side*(1 if side.y>0 else -1)*1.6
+        part(kind,*loc,3.2,(c-foot).length,back.length,color,shape='wedge')
+        parent.objects[-1].rotation_quaternion=(axes@Matrix((side,high,nz)).transposed()).to_quaternion()
+for name,(points,faces) in maps.items():
+    group(name)
+    coords=[Vector((x,y,z)) for x,z,y in points]
+    for kind,polys in faces.items():
+        for ids in polys:
+            face(kind,[coords[j] for j in ids[:3]])
+            if len(ids)==4: face(kind,[coords[j] for j in (ids[0],ids[2],ids[3])])
 m=meshes['wedge']
 m.clear_geometry()
 m.from_pydata([(x,y,z) for x in (-.5,.5) for y,z in [(-.5,-.5),(-.5,.5),(.5,.5)]],[],[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)])
 m.update()
 group('Palm')
-for i,(x,y,tilt) in enumerate([(0,1.7,-8),(.77,5.16,-17),(1.53,8.6,-8)]):
-    part('Trunk',x,y,0,1.7-i*.2,3.85,1.75-i*.2,['9A542A','B46834','C37C3C'][i],rz=tilt)
-    part('Ring',x+.21,y+1.16,0,1.86-i*.2,.38,1.88-i*.2,'82452C',rz=tilt)
+for x,y,w,h,angle,c in [(0,.8,1.46,2.45,-4,'935335'),(.44,2.91,1.22,2.23,-17,'AE6535'),(1.15,5.02,1.08,2.39,-20,'C78047'),(1.61,7.23,.91,2.4,-4,'CF9257')]:
+    part('Trunk',x,y,0,h,w,w,c,rz=90+angle,shape='tube')
+    part('Ring',x+.14,y+.77,0,.16,w+.085,w+.085,'945C3A',rz=90+angle,shape='tube')
 def frond(name,i,n,length,width,y,drop,c,x=0):
     a=i*360/n
-    part(name,x+length*.42*math.cos(math.radians(a)),y,-length*.42*math.sin(math.radians(a)),length,.56,width,c,ry=a,rz=drop)
-for i in range(7):
-    frond('Fan',i,7,7+(i%3)*.65,2.53,10.04+i%2*.52,-15+7*(i%3),['31A044','58C939','89D831'][i%3],1.75)
-for i in range(3): frond('New growth',i+.29,3,4.65,1.86,11.51,28,'A1DE38',1.75)
-for x,z in [(.85,1.06),(2.28,1.1),(2.71,-.78)]: part('Coconut',x,9.37,z,1.45,1.62,1.45,'8E472A',ry=x*28,rz=16)
+    part(name,x+length*.42*math.cos(math.radians(a)),y,-length*.42*math.sin(math.radians(a)),length,.34,width,c,ry=a,rz=drop)
+for a,r,angle,tilt,c in [(0,3,6,-35,'519F47'),(48,3.6,22,-22,'77B844'),(103,3.4,9,-28,'489D47'),(151,3.1,24,-14,'91C84E'),(198,3.8,10,-35,'499849'),(248,3,30,-20,'83C344'),(299,3.7,18,-27,'63AD43')]:
+    u,v=math.cos(math.radians(a)),-math.sin(math.radians(a))
+    reach=0
+    h=8.34
+    for length,width,bank in [(r,1.77,angle),(r*.87,1.3,tilt)]:
+        dr=length*math.cos(math.radians(bank))
+        dh=length*math.sin(math.radians(bank))
+        part('Frond',1.68+u*(reach+dr/2),h+dh/2,v*(reach+dr/2),length+.12,.34,width,c,ry=a,rz=bank)
+        reach+=dr
+        h+=dh
+for x,z in [(1,.68),(2.1,.75),(2.26,-.45)]: part('Coconut',x,7.88,z,.9,1.12,1,'874831',ry=x*28,rz=16)
 group('Breadfruit')
-part('Trunk',0,3,0,2.2,6.6,2,'87412C',rz=6)
-part('Fork',1.2,5,0,1.48,4,1.42,'A75C2E',rz=-39)
-for i,(x,y,z,w,h,col) in enumerate([(-2,7,0,6.4,4.75,'2C964B'),(2.5,7.9,1,6,5,'52BC3A'),(-.3,10,-1,7.4,4.8,'69CC32'),(-1,12,-1,5,2,'8CDC39')]):
-    part('Crown',x,y,z,w,h,w*.92,col,ry=17*i,rz=4-3*i,shape='stud')
-for x,y in [(-2,5),(3,5.8),(.3,6)]: part('Fruit',x,y,2.5,1.1,1.34,1.16,'FF9C25',rz=12)
+part('Trunk',0,2.55,0,1.57,6.22,1.6,'894E34',rz=6,ry=23)
+part('Fork',.94,4.25,.3,.98,3.9,1.04,'AD6F42',rz=-46)
+for x,y,z,w,h,angle,col in [(-2,6.2,.5,5,3.14,27,'388854'),(1.94,6.93,1,4.91,3.8,-8,'519F48'),(-.2,7.84,-1.66,6.47,4.6,38,'68B644'),(-1,9.53,-.42,4.85,2.8,67,'91C94E'),(-3.25,7.5,1.92,3.34,2.51,5,'7BB84B')]:
+    part('Crown',x,y,z,w,h,w*.81,col,ry=angle,rz=angle/6,shape='stud')
+for x,y in [(-2,5),(3,5.8),(.3,6)]: part('Fruit',x,y,2.5,.78,.99,.8,'FFAC37',rz=12)
 group('FanFern')
-for i in range(5): frond('Leaf',i,5,3.25,1.46,.82+i%2*.35,29+i%2*19,['329C48','91DC30','4FBA3D'][i%3])
-part('Bud',0,1.68,0,.84,1.55,.95,'FF6243',rz=-14)
+for i in [.1,1.16,2,3.23,4]: frond('Leaf',i,5,2.24,1.06,.53+i%2*.18,32+i%2*16,['328C50','87C64C','53A94C'][int(i)%3])
+part('Bud',0,1.22,0,.52,1.13,.61,'F7794C',rz=-14)
 group('BeachGrass')
-for i in range(-1,2): part('Tuft',.52*i,.68,i%2*.45,.56,1.97-abs(i)*.38,.48,['8BDB39','A9E642','65B435'][i],rz=-32*i)
-for name,colors in [('Basalt',['566078','767F91','9DA4AA']),('Slate',['62627B','858295','B5ADAF'])]:
+for i in range(-1,2): part('Tuft',.36*i,.46,i%2*.26,.28,1.32-abs(i)*.15,.27,['95C343','B8CE56','6FB050'][i],rz=-32*i)
+for name,colors in [('Basalt',['576072','727F89','929FA4']),('Slate',['767484','908F99','AAA8AA'])]:
     group(name)
-    part('Rock',0,1.42,0,5.84,4.15,4.2,colors[0],ry=9,rz=-8)
-    part('Rock',.33,3.34,.18,4.48,2.81,3.92,colors[1],ry=-9,rz=8)
-    part('Cap',.36,4.48,.23,3.87,.85,3.19,colors[2],ry=-9,rz=8)
+    part('Rock',0,.64,0,4.52,2.84,3.76,colors[0],ry=11,rz=-8)
+    part('Cap',.18,1.99,.18,3.89,1.14,3.31,colors[1],ry=12,rz=9,rx=-9)
+    part('Facet',-1.49,1.03,-.18,3.1,1.55,2.37,colors[2],ry=105,rz=6,shape='wedge')
+    part('Pebble',2,.34,1.29,1.76,1.41,1.97,colors[1],ry=23,rz=15)
 group('Kindling')
 for i in range(3):
     part('Branch',0,.28+i*.19,.42*(i-1),3.55-i*.2,.42,.43,['AE5B28','DC823A','F4A348'][i],ry=i*19-22,rz=3)

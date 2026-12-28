@@ -19,6 +19,17 @@ return function(ui,remote,M,view,root,phase,cancel)
     filter.FilterType=Enum.RaycastFilterType.Include
     filter.FilterDescendantsInstances={solids,deck}
     local s=B.new()
+    local function avatar(p)
+        local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+        return hum and hum.Health>0 and hum.RootPart or nil
+    end
+    local function berth()
+        local x,z=deck:GetAttribute("BerthX"),deck:GetAttribute("BerthZ")
+        s.coast=x and z and {x=x,z=z,span=142} or nil
+    end
+    deck:GetAttributeChangedSignal("BerthX"):Connect(berth)
+    deck:GetAttributeChangedSignal("BerthZ"):Connect(berth)
+    berth()
     M.rules,M.layout=B,s
     local actions={}
     local panel,ghost,preview,selected,kind,lastTint,lastPose,manualRotation
@@ -31,12 +42,38 @@ return function(ui,remote,M,view,root,phase,cancel)
     focus.DepthMode=Enum.HighlightDepthMode.Occluded
     focus.Parent=workspace
     local function at(p,opening)
-        local frame=cf(B.xyz(p))*rot(0,-p.r*math.pi/2,0)
-        if p.k=="Door" then frame=frame*B.hinge(opening or (p.open and 1 or 0)) end
-        return frame
+        return B.pose(p,opening)
     end
     local function visual()
         return hull:GetPivot()*cf(0,1.35,0)
+    end
+    local joints={}
+    local function join(q,adding)
+        local socket=B.types[q.k][3]
+        if socket~="edge" and socket~="corner" then return end
+        local function refresh(x,z)
+            local key=B.key(x,z,q.h)
+            local j=joints[key] or {edges={}}
+            joints[key]=j
+            if socket=="edge" then j.edges[q.id]=adding and q.k or nil end
+            local height=0
+            for _,k in pairs(j.edges) do height=math.max(height,k=="Fence" and 2.9 or k=="Half" and 4 or 8) end
+            local form
+            if not s.corner[key] and height>0 then form=height==8 and "Seam" or height==4 and "HalfEnd" or "RailEnd" end
+            if form~=j.form then
+                if j.model then j.model:Destroy() j.model=nil end
+                j.form=form
+                if form then
+                    j.model=Kit.prop(form,hull)
+                    j.model:PivotTo(visual()*cf(x*8,q.h*8,z*8))
+                end
+            end
+            if height==0 then joints[key]=nil end
+        end
+        if socket=="corner" then refresh(q.x,q.z) else
+            local x,z,u,w=B.ends(q)
+            refresh(x,z) refresh(u,w)
+        end
     end
     local function caught(q,list)
         if q.items then q.items:Destroy() end
@@ -54,23 +91,53 @@ return function(ui,remote,M,view,root,phase,cancel)
     end
     local function batch(q,data,t)
         q.batch=data
-        local ready=data and data.ready<=t
+        local ready=data and data.ready and data.ready<=t
         q.done=ready==true
         for _,p in ipairs(q.model:GetChildren()) do
-            if p.Name=="Embers" then p.Color=Color3.fromHex(data and not ready and "FF7824" or "542F28")
+            if p.Name=="Shoot" then p.Transparency=data and 0 or 1
+            elseif p.Name=="Soil" then p.Color=Color3.fromHex(data and not data.dry and "402925" or "75462A")
+            elseif p.Name=="Crop" or p.Name=="Calyx" then
+                p.Transparency=ready and 0 or 1
+                if ready and p.Name=="Crop" then
+                    p.Color=Color3.fromHex(({Melon="74BD3A",Carrot="FF932E",Tomato="EF5037"})[data.item])
+                    p.Size=data.item=="Carrot" and v(.48,.91,.48) or data.item=="Melon" and v(1.12,.97,1.05) or v(.79,.84,.8)
+                end
+            elseif p.Name=="Embers" then
+                if q.k=="Grill" then
+                    local smoke=p:FindFirstChildOfClass("Smoke")
+                    if not smoke then
+                        smoke=Instance.new("Smoke")
+                        smoke.Opacity,smoke.RiseVelocity,smoke.Size=.13,2,.8
+                        smoke.Parent=p
+                    end
+                    smoke.Enabled=data and not ready or false
+                end
+                p.Color=Color3.fromHex(data and not ready and "FF7824" or "542F28")
             elseif p.Name=="Meal" or p.Name=="Fin" or p.Name=="Sear" then
                 p.Transparency=(ready or (data and q.k=="Grill")) and 0 or 1
                 if p.Name=="Meal" and q.k=="Grill" then p.Color=Color3.fromHex(ready and "FFAC53" or "F97676") end
             end
         end
     end
+    local function integrity(q,hp)
+        q.hp=hp
+        if not hp then return end
+        q.colors=q.colors or {}
+        for _,part in ipairs(q.model:GetChildren()) do
+            if part.Name=="Board" then
+                q.colors[part]=q.colors[part] or part.Color
+                part.Color=q.colors[part]:Lerp(Color3.fromHex("522D27"),.73*(1-hp/B.durability[q.k]))
+            end
+        end
+    end
     local function add(q,live)
         if s.byId[q.id] then return end
-        B.set(s,q,true)
+        B.set(s,q,true) join(q,true)
         local model=Kit.prop(q.k,hull)
         q.model=model
         model:PivotTo(visual()*at(q))
         if q.catch then caught(q,q.catch) end
+        integrity(q,q.hp)
         if live then
             local pos=(visual()*at(q)).Position
             for _,part in ipairs(model:GetChildren()) do
@@ -135,7 +202,7 @@ return function(ui,remote,M,view,root,phase,cancel)
     end
     function actions.craft() panel.n=1 change("craft") end
     local function bounds()
-        if kind=="Foundation" or kind=="Net" then return 0,0 end
+        if B.durability[kind] or kind=="Net" then return 0,0 end
         local part=root()
         local floor=part and math.max(0,math.floor((part.Position.Y-base().Position.Y)/8)) or 0
         local higher=kind=="Floor" or kind=="Roof" or kind=="Flat"
@@ -147,15 +214,25 @@ return function(ui,remote,M,view,root,phase,cancel)
         layer,angle,manualRotation=start,0,false
         change("place")
         ghost=Kit.prop(k,nil)
+        if B.types[k][3]=="edge" then
+            local cap=k=="Fence" and "RailEnd" or k=="Half" and "HalfEnd" or "Seam"
+            for _,side in ipairs({-4,4}) do
+                local tip=Kit.prop(cap,nil)
+                tip:PivotTo(cf(side,0,0))
+                for _,part in ipairs(tip:GetChildren()) do part.Parent=ghost end
+                tip:Destroy()
+            end
+        end
         for _,p in ipairs(ghost:GetChildren()) do
-            p.Transparency=.46
+            local hidden=p.Name=="Meal" or p.Name=="Fin" or p.Name=="Sear" or p.Name=="Shoot" or p.Name=="Crop" or p.Name=="Calyx"
+            p.Transparency=hidden and 1 or .46
             p.Material=Enum.Material.SmoothPlastic
             p.CastShadow=false
         end
     end
     function actions.level(n)
         local low,initial=bounds()
-        if kind=="Foundation" or kind=="Net" then return end
+        if B.durability[kind] or kind=="Net" then return end
         layer=math.clamp(layer+n,low,initial+2)
     end
     function actions.rotate()
@@ -206,11 +283,12 @@ return function(ui,remote,M,view,root,phase,cancel)
         if (pos-v(B.xyz(p))).Magnitude>B.reach then return false,"Chegue mais perto",red end
         local ok,why=B.valid(s,p)
         if not ok then return false,why,red end
+        if B.occupied(base(),p,false,Players,avatar) then return false,"Há alguém nesse espaço",red end
         local def=B.types[kind]
         local have=B.total(ui.bag,"Wood")
         local line=def[1].."   •   "..have.."/"..def[2].." madeira"
-        if B.stations[kind] then
-            local key=B.stations[kind].extra
+        if B.stations[kind] or kind=="Reinforced" then
+            local key=kind=="Reinforced" and "Stone" or B.stations[kind].extra
             line=line.."   "..B.total(ui.bag,key).."/"..def.cost[key].." "..M.items[key].name
         end
         if kind=="Net" then line=line.."   "..B.total(ui.bag,"Rope").."/3 cordas" end
@@ -241,7 +319,7 @@ return function(ui,remote,M,view,root,phase,cancel)
             lastTint=tint
         end
         local goal=at(preview)
-        if lastPose and dt>0 then lastPose=lastPose:Lerp(goal,1-math.exp(-32*dt)) else lastPose=goal end
+        lastPose=goal
         ghost:PivotTo(visual()*lastPose)
         ghost.Parent=hull
     end
@@ -275,7 +353,17 @@ return function(ui,remote,M,view,root,phase,cancel)
         return false
     end
     function actions.message(op,a,b,c)
-        if op=="bag" then panel:refresh()
+        if op=="clearLayout" then
+            change("idle")
+            for _,q in pairs(s.byId) do q.model:Destroy() end
+            for _,j in pairs(joints) do if j.model then j.model:Destroy() end end
+            joints={}
+            s=B.new()
+            berth()
+            M.layout=s
+        elseif op=="durability" and s.byId[a] then
+            integrity(s.byId[a],b)
+        elseif op=="bag" then panel:refresh()
         elseif op=="layout" then for _,q in ipairs(a) do add(q,false) end
         elseif op=="built" then add(a,true)
         elseif op=="unowned" and s.byId[a] then s.byId[a].owner=0
@@ -284,7 +372,7 @@ return function(ui,remote,M,view,root,phase,cancel)
             if panel.id==a then actions.close() end
             view.buildEffect((visual()*at(q)).Position,true)
             q.model:Destroy()
-            B.set(s,q,false)
+            B.set(s,q,false) join(q,false)
         elseif op=="station" and s.byId[a] then
             local q=s.byId[a]
             q.sequence=c
@@ -296,7 +384,10 @@ return function(ui,remote,M,view,root,phase,cancel)
             if panel.mode=="chest" then panel:refresh() else change("chest") end
         elseif op=="gain" then
             ui:received(a)
-            if panel.mode=="craft" then ui:note(a.Rod and "Vara de pesca pronta" or "+"..a.Rope..(a.Rope==1 and " corda" or " cordas")) end
+            if panel.mode=="craft" then
+                local k,n=next(a)
+                ui:note("+"..n.."  "..M.items[k].name)
+            end
         elseif op=="note" and ui.block then view.buildError() end
     end
     function actions.update(part,t,dt)
@@ -312,13 +403,23 @@ return function(ui,remote,M,view,root,phase,cancel)
             return
         end
         for _,q in pairs(s.interact) do
-            if q.batch and not q.done and t>=q.batch.ready then batch(q,q.batch,t) end
+            if q.batch and q.batch.ready and not q.done and t>=q.batch.ready then batch(q,q.batch,t) end
         end
     end
     function actions.targets(position,t,offer)
         local frame=base()
         local pos=frame:PointToObjectSpace(position)
         if not B.onDeck(s,pos.X,pos.Y,pos.Z) then return end
+        if ui.tool=="Hammer" then
+            for _,q in pairs(s.byId) do
+                if q.hp and q.hp<B.durability[q.k] then
+                    local xyz=v(B.xyz(q))
+                    if (xyz-pos).Magnitude<=B.useRange then
+                        offer("tool",q.id,frame:PointToWorldSpace(xyz),1.4,"Reparar "..q.hp)
+                    end
+                end
+            end
+        end
         for _,q in pairs(s.interact) do
             local xyz=v(B.xyz(q))
             if (xyz-pos).Magnitude<=B.useRange then
@@ -326,9 +427,11 @@ return function(ui,remote,M,view,root,phase,cancel)
                 if q.k=="Door" then label=q.open and "Fechar" or "Abrir"
                 elseif q.k=="Net" then label="Rede  "..#q.catch.."/5"
                 elseif q.k=="Chest" then label="Abrir baú"
+                elseif q.batch and q.batch.dry then label="Regar"
                 elseif q.batch then
                     local left=math.ceil(q.batch.ready-t)
                     label=left>0 and left.." s" or "Recolher"
+                elseif q.k=="Planter" then label="Plantar"
                 else label=q.k=="Grill" and "Assar" or "Purificar" end
                 offer("use",q.id,frame:PointToWorldSpace(xyz),q.k=="Net" and .45 or 3.2,label,q.sequence or 0)
             end

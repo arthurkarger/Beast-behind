@@ -85,7 +85,7 @@ return function(ui,remote,B,M,Kit,actions)
                 row.title.Text=def[1]
                 row.cost.Text=value
                 row.cost.TextColor3=ok and aqua or gold
-                local extra=k=="Net" and "Rope" or B.stations[k] and B.stations[k].extra
+                local extra=k=="Reinforced" and "Stone" or k=="Net" and "Rope" or B.stations[k] and B.stations[k].extra
                 row.wood.Position=px(extra and 218 or 267,5)
                 row.rope.Visible=extra~=nil
                 if extra then
@@ -156,12 +156,29 @@ return function(ui,remote,B,M,Kit,actions)
         if B.total(ui.bag,"Leaf")>=panel.n*2 then remote:FireServer("craft",panel.n) else ui:note("Colete folhas para obter fibras") end
     end,23)
     panel.craftTitle,panel.craftFill=craftTitle,craftFill
-    local _,_,_,rodFace=button(craft,"Rod","",18,402,345,72,sea,function()
-        remote:FireServer("craft","Rod")
+    local index=1
+    local _,_,_,rodFace=button(craft,"Rod","",65,400,252,76,sea,function()
+        remote:FireServer("craft",M.recipeList[index])
     end)
-    picture(rodFace,9,5,60,"Rod")
-    text(rodFace,"Title","Fazer vara de pesca",68,5,265,32,21,gold)
-    text(rodFace,"Cost","3 madeiras  +  1 corda",68,34,265,29,17,cream)
+    local pictureOf=picture(rodFace,3,13,48,"Rod")
+    local itemTitle=text(rodFace,"Title","",49,4,196,32,17,gold)
+    local price=text(rodFace,"Cost","",47,34,198,34,15,cream)
+    price.TextWrapped=true
+    local function recipe(step)
+        index=(index+step-1)%#M.recipeList+1
+        local key=M.recipeList[index]
+        pictureOf(key)
+        itemTitle.Text=M.items[key].name
+        local costs={}
+        for _,k in ipairs({"Wood","Plastic","Scrap","Leaf","Rope"}) do
+            local n=M.recipes[key][k]
+            if n then costs[#costs+1]=n.." "..M.items[k].name end
+        end
+        price.Text=table.concat(costs," + ")
+    end
+    button(craft,"Previous","‹",13,400,45,76,blue,function() recipe(-1) end,30)
+    button(craft,"Next","›",324,400,45,76,blue,function() recipe(1) end,30)
+    recipe(0)
     local chest=pages.chest.frame
     local deposit= text(chest,"Deposit","Mochila   •   Depositar",14,52,382,31,20,aqua)
     local withdraw=text(chest,"Withdraw","Baú   •   Retirar",408,52,264,31,20,gold)
@@ -275,7 +292,7 @@ return function(ui,remote,B,M,Kit,actions)
         dock.Visible=mode=="place" or mode=="remove"
         cross.Visible=dock.Visible and ui.mobile
         spin.Visible=mode=="place"
-        levels.Visible=mode=="place" and k~="Foundation" and k~="Net"
+        levels.Visible=mode=="place" and not B.durability[k] and k~="Net"
         confirmTitle.Text=mode=="remove" and "Remover" or "Colocar"
         confirmFill.BackgroundColor3=mode=="remove" and red or aqua
         confirmTitle.TextColor3=mode=="remove" and cream or ink

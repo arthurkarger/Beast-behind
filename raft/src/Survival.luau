@@ -2,6 +2,7 @@
 -- visible equipment state go over the wire. No client time, luck or loot.
 return function(M,B,api,rng,rootOf,deck,idle,publish)
     local S={}
+    local cfg=M.balance
     local function note(p,msg) api.send(p,"note",msg) end
     local function meters(p,s)
         local a,b=math.ceil(s.food),math.ceil(s.water)
@@ -13,7 +14,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
     function S.reset(s,respawn)
         s.food,s.water=respawn and 70 or 100,respawn and 70 or 100
         s.shownFood,s.shownWater=nil,nil
-        s.meal,s.elapsed=0,0
+        s.meal,s.elapsed,s.starve,s.exposure=0,0,0,0
     end
     function S.sync(p,s)
         s.shownFood=nil
@@ -24,13 +25,23 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         if not hum or hum.Health<=0 or not hum.RootPart or hum.RootPart.Anchored then return end
         local root=hum.RootPart
         local swimming=root.Position.Y<1
-        local cost=dt*(swimming and 1.35 or 1)
-        s.food=math.max(0,s.food-cost/8)
-        s.water=math.max(0,s.water-cost/(weather=="storm" and 7 or 6))
-        if s.food==0 or s.water==0 then
-            hum:TakeDamage(dt*((s.food==0 and 2 or 0)+(s.water==0 and 3 or 0)))
-        elseif s.food>=55 and s.water>=55 and hum.Health<hum.MaxHealth then
-            hum.Health=math.min(hum.MaxHealth,hum.Health+dt*.85)
+        local storm=weather=="storm" and swimming
+        local cost=dt*(swimming and cfg.swimCost or 1)*(storm and cfg.stormCost or 1)
+        s.exposure=storm and s.exposure+dt or 0
+        if s.exposure>=cfg.stormGrace then
+            hum:TakeDamage(dt*cfg.stormDamage*(s.danger or 1))
+        end
+        s.food=math.max(0,s.food-cost/cfg.foodSeconds)
+        s.water=math.max(0,s.water-cost/cfg.waterSeconds)
+        s.starve=(s.food==0 or s.water==0) and s.starve+dt or 0
+        if storm and s.exposure>=2 and s.exposure-dt<2 then
+            note(p,"Mar agitado! Volte à jangada")
+        end
+        if s.starve>0 then
+            local rate=(s.food==0 and cfg.hungerDamage or 0)+(s.water==0 and cfg.thirstDamage or 0)
+            hum:TakeDamage(dt*rate*(1+math.min(1,s.starve/cfg.rampSeconds)))
+        elseif not storm and s.food>=cfg.fed and s.water>=cfg.fed and hum.Health>0 and hum.Health<hum.MaxHealth then
+            hum.Health=math.min(hum.MaxHealth,hum.Health+dt*cfg.heal)
         end
         meters(p,s)
     end
@@ -44,7 +55,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         end
         s.meal=t+.55
         item.n=item.n-1
-        if item.n==0 then s.bag[i]=false end
+        if item.n==0 then s.bag[i]=key=="FreshCup" and {k="Cup",n=1} or false end
         s.food=math.clamp(s.food+recipe.food,0,100)
         s.water=math.clamp(s.water+recipe.water,0,100)
         api.pack(p,s)
@@ -89,12 +100,16 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         end
         if t<r.hit or t>r.hit+M.window+.16 then return stop(p,s,t,"O peixe escapou") end
         local roll=rng:NextInteger(1,100)+(weather=="storm" and 12 or weather=="fog" and 6 or 0)
-        local k=roll>89 and "Tuna" or roll>55 and "Snapper" or "Sardine"
+        local k
+        for _,entry in ipairs(cfg.fish) do
+            if math.min(roll,100)<=entry[1] then k=entry[2] break end
+        end
         local bag=M.deposit(s.bag,{[k]=1})
         if not bag then return stop(p,s,t,"Mochila cheia") end
         s.bag=bag
         api.pack(p,s)
         api.all("earned",p,k,{[k]=1},1)
+        note(p,M.items[k].name.."  •  "..M.items[k].rarity)
         stop(p,s,t)
     end
     function S.step(p,s,t,dt,weather)

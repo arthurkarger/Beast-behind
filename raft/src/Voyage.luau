@@ -17,6 +17,7 @@ return function(D,env)
         start=t
         publish("Ending")
         env.settle()
+        if env.complete then env.complete() end
         crew.hold()
         holdAt=t+.1
     end
@@ -43,6 +44,13 @@ return function(D,env)
             day=day+1
             begin(t)
         end
+    end
+    function V.restart(t)
+        crew.release()
+        events.reset()
+        day,forced,nextLength=1,nil,D.length
+        events.prepare(1)
+        begin(t)
     end
     function V.debug(command,value,t)
         if not env.studio then return end

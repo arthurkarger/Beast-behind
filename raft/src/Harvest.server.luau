@@ -122,7 +122,7 @@ local function pack(p,s) send(p,"bag",s.bag,s.selected) end
 local function idle(p,s,t,action)
     local slot=s.bag[s.selected]
     s.rig={phase="idle",t=t,equipped=slot and (slot.k=="Hook" or slot.k=="Rod") or false,
-        rod=slot and slot.k=="Rod" or false,action=action}
+        rod=slot and slot.k=="Rod" or false,tool=slot and M.tools[slot.k] and slot.k or nil,action=action}
     publish(p,s)
 end
 local function abort(p,s,t)
@@ -149,10 +149,17 @@ end
 local B=require(Rep:WaitForChild("BuildRules"))
 local server=game:GetService("ServerScriptService")
 local api={pack=pack,send=send,all=all,users=users}
+function api.avatar(p)
+    local h=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+    return h and h.Health>0 and h.RootPart or nil
+end
 require(server:WaitForChild("BuildPhysics"))(B,deck,Players,rootOf,api)
 local workshop=require(server:WaitForChild("Workshop"))(B,M,api)
 M.rules,M.layout=B,workshop.layout
 local life=require(server:WaitForChild("Survival"))(M,B,api,Random.new(),rootOf,deck,idle,publish)
+Players.CharacterAutoLoads=false
+local crew=require(server:WaitForChild("Expedition"))(Players,api,M,B,deck,life,abort,idle,now)
+local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new())
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
@@ -160,14 +167,15 @@ local function attachPlayer(p)
     users[p]=s
     life.reset(s,false)
     idle(p,s,t,"equip")
+    crew.attach(p,s)
     p.CharacterRemoving:Connect(function()
-        if users[p] then s.chest=nil life.reset(s,true) abort(p,s,now()) end
+        if users[p] then s.chest=nil abort(p,s,now()) end
     end)
 end
 Players.PlayerAdded:Connect(attachPlayer)
 Players.PlayerRemoving:Connect(function(p)
     if users[p] then workshop.leave(p,users[p]) abort(p,users[p],now()) end
-    users[p]=nil
+    if users[p] then crew.leave(p,users[p]) end
 end)
 for _,p in ipairs(Players:GetPlayers()) do attachPlayer(p) end
 
@@ -190,12 +198,22 @@ local function request(p,op,a,b,c,d,e)
         s.sync=t+2
         pack(p,s)
         life.sync(p,s)
+        crew.score(p,s)
         workshop.sync(p)
         for _,f in pairs(resources) do send(p,"add",f) end
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
         return
     end
-    if not voyage or not voyage.active(t) then return end
+    if crew.over then
+        if op=="restart" and voyage then
+            shark.clear()
+            workshop.reset()
+            voyage.restart(t)
+            crew.restart(t)
+        end
+        return
+    end
+    if s.down or not voyage or not voyage.active(t) then return end
     local root=rootOf(p)
     if not root then return end
     local pos=root.Position
@@ -209,11 +227,52 @@ local function request(p,op,a,b,c,d,e)
         return
     end
     if r.phase=="idle" then
-        if op=="shore" then
+        if op=="revive" then
+            crew.help(p,s,a,root,t)
+        elseif op=="tool" and t>=s.manual then
+            local slot=s.bag[s.selected]
+            local key=slot and slot.k
+            if not M.tools[key] then return end
+            local day=world.events.current
+            if key=="Axe" or key=="Pick" then
+                local node=day and day.nodes and typeof(a)=="Instance" and day.nodes[a]
+                if node then node(p) end
+                return
+            end
+            s.manual=t+(key=="Spear" and M.balance.shark.hitDelay or M.balance.toolDelay)
+            if key=="Spear" then
+                shark.repel(p,t)
+            elseif key=="Hammer" then
+                workshop.repair(p,s,api.position(p),a)
+            elseif key=="Cup" then
+                if pos.Y>6 or pos.Y< -3 then return send(p,"note","Aproxime-se do mar") end
+                local water=false
+                for j=0,3 do
+                    local x,z=B.dir(j)
+                    local pt=pos+Vector3.new(x*5,0,z*5)
+                    local hit=workspace:Raycast(Vector3.new(pt.X,5,pt.Z),Vector3.new(0,-7,0))
+                    if hit and hit.Material==Enum.Material.Water then water=true break end
+                end
+                if not water then return send(p,"note","Encha o copo na borda") end
+                s.bag[s.selected]={k="SaltCup",n=1}
+                pack(p,s)
+                idle(p,s,t)
+                all("impact",p,key)
+            elseif key=="Bandage" then
+                local h=p.Character:FindFirstChildOfClass("Humanoid")
+                if h.Health>=h.MaxHealth then return send(p,"note","Vida cheia") end
+                slot.n=slot.n-1
+                if slot.n==0 then s.bag[s.selected]=false end
+                h.Health=math.min(h.MaxHealth,h.Health+M.balance.bandage)
+                pack(p,s)
+                idle(p,s,t)
+                all("impact",p,key)
+            end
+        elseif op=="shore" then
             local day=world.events.current
             local take=day and day.targets and typeof(a)=="Instance" and day.targets[a]
             if take and t>=s.manual then take(p) end
-        elseif op=="eat" then life.consume(p,s,t,a,b)
+        elseif op=="eat" then life.consume(p,s,t,a,b) if b=="FreshCup" then idle(p,s,t) end
         elseif op=="select" and integer(a,M.hotbar) then
             s.selected=a
             idle(p,s,t,"equip")
@@ -233,7 +292,7 @@ local function request(p,op,a,b,c,d,e)
             workshop.request(p,s,api.position(p),t,op,a,b,c,d,e)
             local after=s.bag[s.selected]
             if k~=(after and after.k) then idle(p,s,t) end
-        elseif op=="charge" and not r.rod and r.equipped and t>=s.deadline then
+        elseif op=="charge" and not r.tool and not r.rod and r.equipped and t>=s.deadline then
             if not M.onDeck(pos,center) then send(p,"note","Lance da jangada") return end
             s.rig={phase="charge",t=t,equipped=true}
             publish(p,s)
@@ -346,7 +405,21 @@ local function settle()
     end
 end
 world={
-    deck=deck,rules=B,layout=workshop.layout,
+    deck=deck,rules=B,layout=workshop.layout,balance=M.balance,tier=M.tier,
+    complete=function() crew.complete() shark.clear() end,
+    work=function(p,point,tool,hits,loot)
+        local s=users[p]
+        local root=rootOf(p)
+        local slot=s and s.bag[s.selected]
+        if not root or not slot or slot.k~=tool or s.down or s.rig.phase~="idle" or now()<s.manual
+            or (root.Position-point.Position).Magnitude>M.balance.harvestRange then return false end
+        local bag=hits==1 and M.deposit(s.bag,loot)
+        if hits==1 and not bag then send(p,"note","Mochila cheia") return false end
+        s.manual=now()+M.balance.toolDelay
+        if bag then s.bag=bag pack(p,s) send(p,"gain",loot) end
+        all("impact",p,tool,hits-1,point.Position)
+        return true
+    end,
     collect=function(p,at,k,loot)
         local s=users[p]
         local t=now()
@@ -372,10 +445,19 @@ local last,netTick=t0,t0
 Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
+    if crew.over then shark.clear() last=t return end
     voyage.step(t)
+    crew.follow()
     center=M.flat(deck.Position)
     if not drift or not voyage.active(t) then last=t return end
-    for p,s in pairs(users) do stepPlayer(p,s,t,t-last) end
+    local day=world.events and world.events.current
+    shark.step(day,t)
+    for p,s in pairs(users) do
+        if not s.down then
+            s.danger=day and day.intensity
+            stepPlayer(p,s,t,t-last)
+        end
+    end
     local sample=t>=netTick and next(workshop.layout.nets)
     if sample then netTick=t+.1 end
     for id,f in pairs(resources) do

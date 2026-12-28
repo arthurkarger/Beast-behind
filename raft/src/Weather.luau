@@ -72,7 +72,7 @@ local function pool()
             banks[#banks+1]={p,base*cf(j*21,math.abs(j)*-3,j*4)*rot(0,.16*j,.05*j)}
         end
     end
-    for i=1,(touch and 46 or 78) do
+    for i=1,(touch and 58 or 96) do
         drops[i]=part("Rain",v(.065,1.2+i%4*.27,.065),"B4E9FF")
     end
     for i=1,4 do
@@ -90,13 +90,13 @@ local function squall(t,eye,level,film)
         b[1].CFrame=anchor*b[2]
     end
     local rain=math.clamp((level-.21)*1.36,0,1)
-    local speed=32+intensity*14
+    local speed=39+intensity*19
     for i,p in ipairs(drops) do
         local y=(i*7.37-t*speed)%24
         local x=(i*17.29+seed)%36-18
         local z=(i*11.91+seed)%37-18
         frames[i]=cf(eye.X+x-y*.17,eye.Y+y-11,eye.Z+z)*rot(.05,0,.17)
-        p.Transparency=eye.Y>.1 and 1-.62*rain or 1
+        p.Transparency=eye.Y>.1 and 1-.78*rain or 1
     end
     workspace:BulkMoveTo(drops,frames,Enum.BulkMoveMode.FireCFrameChanged)
     if not film and t>=lightning then
@@ -134,7 +134,7 @@ local function update(info,t,now)
         Motion.storm=level
         squall(t,camera.CFrame.Position,level,info.film)
         wind.PlaybackSpeed=.69+.18*math.sin(t*.64)
-        volume(wind,.24*level)
+        volume(wind,.31*level)
     else
         Motion.fog=level
         wind.PlaybackSpeed=.39+.08*math.sin(seed+t*.17)

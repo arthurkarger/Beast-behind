@@ -19,13 +19,13 @@ for name,m in pairs(layouts) do
     local h=assert(coast.height(g,4,m.landing))
     assert(h<1)
     local count=#g
-    for _,k in ipairs({"Palm","Breadfruit","Basalt","Slate","FanFern","sites","chests"}) do
+    for _,k in ipairs({"Palm","Breadfruit","Basalt","Slate","FanFern","BeachGrass","sites","chests"}) do
         for _,p in ipairs(m[k]) do
             local function check(dx,dz)
                 assert(coast.height(g,p[1]+dx,p[2]+dz),name.." "..k.." "..p[1]..","..p[2])
             end
             check(0,0)
-            if k=="FanFern" then check(1.86,1.8) end
+            if k=="FanFern" then assert(coast.height(g,p[1],p[2])>0) end
             if k=="sites" or k=="chests" then
                 if k=="chests" then
                     local a=math.rad(p[3])
@@ -34,7 +34,7 @@ for name,m in pairs(layouts) do
                         local xx,zz=dx*1.04,dz*.74
                         local x1=p[1]+xx*math.cos(a)+zz*math.sin(a)
                         local z1=p[2]-xx*math.sin(a)+zz*math.cos(a)
-                        assert(coast.height(g,x1,z1)==h,name.." uneven chest")
+                        assert(math.abs(assert(coast.height(g,x1,z1))-h)<.85,name.." uneven chest")
                     end end
                 end
                 for _,j in ipairs({"Palm","Breadfruit","Basalt","Slate","chests"}) do
@@ -50,7 +50,7 @@ for name,m in pairs(layouts) do
             else count=count+#forms[k] end
         end
     end
-    print(name,count,"before grass & loot")
+    print(name,count,"before loot")
 end
 for _,duration in ipairs({3,20,36,90}) do
     local d,speed=142,1
@@ -105,7 +105,7 @@ warn=error
 local drift,awards,folders=0,0,0
 local deck=new("Deck")
 deck.Position={X=0,Z=4.5}
-local env={resetCourse=function() end,deck=deck,layout=s,rules=B,studio=true,difficulty=function() return 1 end,
+local env={balance={woodHits=3,stoneHits=4},resetCourse=function() end,deck=deck,layout=s,rules=B,studio=true,difficulty=function() return 1 end,
     startDrift=function() assert(drift==0) drift=1 end,stopDrift=function() end,
     clearDrift=function() drift=0 end,collect=function(p) if p==3 then return false end awards=awards+1 return true end,
     folder=function() folders=folders+1 return {Destroy=function() folders=folders-1 end} end}
@@ -162,7 +162,7 @@ for i=1,200 do
     E.begin(i*300)
     E.tick(i*300+40)
     local k=E.current.def.id
-    assert(C.weights[k] and (k~=a or k~=b))
+    assert((i==1 and k=="open") or (i>1 and C.weights[k] and (k~=a or k~=b)))
     assert(folders==1 and drift==1)
     a,b=b,k
 end

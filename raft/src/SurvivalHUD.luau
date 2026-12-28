@@ -28,6 +28,7 @@ return function(ui,remote,M,view,build,player)
         amount=math.clamp(math.ceil(amount),0,100)
         if g.last==amount then return end
         if i>1 and amount<=20 and (not g.last or g.last>20) then
+            view.chime()
             ui:note(i==2 and "Coma algo logo" or "Beba água logo")
         end
         g.last=amount
@@ -92,7 +93,25 @@ return function(ui,remote,M,view,build,player)
                 offer("shore",point,point.Position,item=="TideChest" and 1.8 or .88,shoreNames[item])
             end
         end
+        for _,point in ipairs(tags:GetTagged("Rescue")) do
+            if (point.Position-pos).Magnitude<=M.balance.reviveRange then
+                offer("revive",point,point.Position,1.7,"Reanimar")
+            end
+        end
+        if ui.tool=="Axe" or ui.tool=="Pick" then
+            for _,point in ipairs(tags:GetTagged("HarvestNode")) do
+                if point:GetAttribute("Tool")==ui.tool and (point.Position-pos).Magnitude<=M.balance.harvestRange then
+                    offer("tool",point,point.Position,2,M.tools[ui.tool].." "..point:GetAttribute("Hits"))
+                end
+            end
+        end
         build.targets(pos,t,offer)
+    end
+    function H.tool()
+        if ui.tool=="Axe" or ui.tool=="Pick" or ui.tool=="Hammer" then
+            if chosen and chosen.op=="tool" then H.use() else ui:note("Mire mais perto do alvo") end
+        elseif chosen and chosen.op=="revive" and ui.tool=="Bandage" then H.use()
+        else remote:FireServer("tool") end
     end
     function H.use()
         if chosen and not ui.open and not ui.block and screen.Enabled then
@@ -135,13 +154,14 @@ return function(ui,remote,M,view,build,player)
                 if a.op=="take" then
                     local entry=view.floats[a.id]
                     pt=entry and M.drift(entry.f,t)
-                elseif a.op=="shore" and not a.id.Parent then pt=nil end
+                elseif (a.op=="shore" or a.op=="revive" or (a.op=="tool" and type(a.id)~="number")) and not a.id.Parent then pt=nil end
                 if pt then
                     local p,visible=cam:WorldToViewportPoint(pt+Vector3.new(0,a.lift,0))
                     if visible then
                         local aim=(v(p.X,p.Y)-cursor).Magnitude
                         local d=(pt-part.Position).Magnitude
                         local score=math.min(1,aim/math.max(92,cam.ViewportSize.Y*.34))*8+d
+                        if a.op=="revive" or a.op=="tool" then score=score-8 end
                         if prior and a.op==prior.op and a.id==prior.id then score=score-.65 end
                         if score<best then
                             best,chosen=score,a

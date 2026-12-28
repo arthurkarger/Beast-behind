@@ -20,6 +20,7 @@ return function(server,rep,env,rng,config)
     local function collect(c,m,k)
         local chest=k=="TideChest"
         local loot=config.reward(rng,k)
+        if chest then loot.TomatoSeed,loot.CarrotSeed,loot.MelonSeed=2,2,1 end
         -- One client selector arbitrates deck, water and shore input.
         local point=m:FindFirstChild("Coffer") or m:FindFirstChild("Stem") or m:FindFirstChild("Binding") or m:FindFirstChild("Fruit")
         point:SetAttribute("Item",k)
@@ -32,6 +33,29 @@ return function(server,rep,env,rng,config)
             if chest then reveal(m) else m:Destroy() end
         end
     end
+    local function resource(c,m,k)
+        local tree=k=="Palm" or k=="Breadfruit"
+        local point=m:FindFirstChild(tree and "Trunk" or "Rock")
+        local tool=tree and "Axe" or "Pick"
+        local hits=tree and env.balance.woodHits or env.balance.stoneHits
+        local loot=tree and {Wood=rng:NextInteger(3,5),Leaf=2,[k=="Palm" and "Coconut" or "Mango"]=1} or {Stone=rng:NextInteger(2,4)}
+        point:SetAttribute("Tool",tool)
+        point:SetAttribute("Hits",hits)
+        point:AddTag("HarvestNode")
+        c.nodes[point]=function(p)
+            if not c.started or not m:IsDescendantOf(c.folder) then return end
+            if not env.work(p,point,tool,hits,loot) then return end
+            hits=hits-1
+            point:SetAttribute("Hits",hits)
+            if hits==0 then
+                c.nodes[point]=nil
+                point:RemoveTag("HarvestNode")
+                m:Destroy()
+            else
+                point.Color=point.Color:Lerp(Color3.fromHex("6C4C39"),.24)
+            end
+        end
+    end
     local function shuffle(list)
         local a={}
         for i,v in ipairs(list) do
@@ -42,7 +66,7 @@ return function(server,rep,env,rng,config)
         return a
     end
     return function(c)
-        c.targets={}
+        c.targets,c.nodes={},{}
         local name=c.variant
         local map=layouts[name]
         local x,z=coast.berth(env.rules,env.layout)
@@ -52,14 +76,18 @@ return function(server,rep,env,rng,config)
         local land=Kit.prop(name,nil)
         land.Name="Landfall_"..c.day
         c.own(function()
-            c.targets={}
+            c.targets,c.nodes={},{}
             c.docked=false
             deck:SetAttribute("IslandReach",nil)
             deck:SetAttribute("Course",nil)
             env.resetCourse()
+            deck:SetAttribute("BerthX",nil)
+            deck:SetAttribute("BerthZ",nil)
             env.layout.coast=nil
             land:Destroy()
         end)
+        deck:SetAttribute("BerthX",x)
+        deck:SetAttribute("BerthZ",z)
         env.layout.coast={x=x,z=z,span=coast.distance}
         for _,p in ipairs(land:GetChildren()) do
             p.CanCollide,p.CanQuery,p.CastShadow=true,true,true
@@ -67,6 +95,14 @@ return function(server,rep,env,rng,config)
         land:PivotTo(origin)
         local function place(k,row,scale,yaw)
             local height=assert(coast.height(shapes[name],row[1],row[2]),k.." outside shore")
+            if k=="TideChest" then
+                -- Bury the foot of the chest into the sloping sand.
+                local a=math.rad(yaw)
+                for _,dx in ipairs({-1.9,1.9}) do for _,dz in ipairs({-1.26,1.26}) do
+                    local floor=coast.height(shapes[name],row[1]+dx*math.cos(a)+dz*math.sin(a),row[2]-dx*math.sin(a)+dz*math.cos(a))
+                    height=math.min(height,floor or height)
+                end end
+            end
             local m=Kit.prop(k,nil)
             if scale then m:ScaleTo(scale) end
             m:PivotTo(origin*cf(row[1],height-.035,row[2])*turn(0,math.rad(yaw),0))
@@ -80,14 +116,13 @@ return function(server,rep,env,rng,config)
             return m
         end
         for _,k in ipairs({"Palm","Breadfruit","Basalt","Slate","FanFern"}) do
-            for _,row in ipairs(map[k]) do
+            for i,row in ipairs(map[k]) do
                 local fern=k=="FanFern"
-                place(k,row,row[3] or rng:NextNumber(.7,1.12),row[4] or rng:NextInteger(1,360))
-                if fern and rng:NextNumber()<.83 then
-                    place("BeachGrass",{row[1]+1.86,row[2]+1.8},rng:NextNumber(.66,1.1),rng:NextInteger(1,360))
-                end
+                local prop=place(k,row,row[3] or 1,row[4] or 0)
+                if not fern then resource(c,prop,k) end
             end
         end
+        for _,row in ipairs(map.BeachGrass) do place("BeachGrass",row,row[3],row[4]) end
         local caches=shuffle(map.chests)
         for i=1,rng:NextInteger(1,2) do
             local row=caches[i]

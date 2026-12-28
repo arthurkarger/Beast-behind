@@ -3,7 +3,7 @@ return function(server,rep,players,env)
     local function import(key) return require(server:WaitForChild(key)) end
     local D=require(rep:WaitForChild("DayConfig"))
     env.studio=run:IsStudio()
-    env.difficulty=function() return D.difficulty end
+    env.difficulty=function(day) return env.tier(day).weather end
     env.folder=function(day)
         local f=Instance.new("Folder")
         f.Name="OceanDay_"..day

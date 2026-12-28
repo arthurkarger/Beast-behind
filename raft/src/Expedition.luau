@@ -1,0 +1,182 @@
+-- A player is down until revived or a new voyage starts. Keep the server's
+-- inventory intact across character replacement. No automatic respawn.
+return function(players,api,M,B,deck,life,abort,idle,now)
+    local E={over=false}
+    local cfg=M.balance
+    local users=api.users
+    local storage
+    local ok,data=pcall(function()
+        return game:GetService("DataStoreService"):GetDataStore("RaftDays_v1")
+    end)
+    if ok then storage=data else warn("Recordes locais",data) end
+    local function score(p,s)
+        if p.Parent then api.send(p,"score",s.days,s.best,E.over,s.down==true,s.saved==true) end
+    end
+    local function persist(p,s)
+        local days=s.days
+        s.best=math.max(s.best,days)
+        if not storage or p.UserId<=0 or s.best<=s.written or s.saving then return end
+        s.saving=true
+        local high=s.best
+        task.spawn(function()
+            local success,result
+            for i=1,3 do
+                success,result=pcall(function()
+                    return storage:UpdateAsync(tostring(p.UserId),function(old)
+                        return math.max(tonumber(old) or 0,high)
+                    end)
+                end)
+                if success then break end
+                task.wait(i)
+            end
+            s.saving=false
+            s.saved=success
+            if success then
+                s.written=result
+                s.best=math.max(s.best,result)
+                if s.best>result then persist(p,s) end
+            else warn("Não foi possível salvar o recorde",result) end
+            score(p,s)
+        end)
+    end
+    local function spawn(p,s,revive)
+        if s.loading or not p.Parent then return end
+        s.loading=true
+        s.revive=revive
+        task.spawn(function()
+            local success,reason=pcall(function() p:LoadCharacterAsync() end)
+            s.loading=false
+            if not success and users[p]==s then
+                warn("Falha ao carregar personagem",reason)
+                if not s.down and not E.over then task.delay(2,function()
+                    if users[p]==s and not s.down and not E.over then spawn(p,s,revive) end
+                end) end
+            end
+        end)
+    end
+    local function marker(p,s)
+        if s.marker then s.marker:Destroy() end
+        s.marker=nil
+        if not s.down or E.over then return end
+        local part=Instance.new("Part")
+        part.Name="Rescue"
+        part.Size=Vector3.new(1.45,.44,1.45)
+        part.Anchored,part.CanCollide,part.CanQuery,part.CanTouch=true,false,false,false
+        part.Color=Color3.fromHex("FF674E")
+        part.Material=Enum.Material.Neon
+        part.Position=s.at
+        part:SetAttribute("Crew",p.UserId)
+        part:AddTag("Rescue")
+        part.Parent=workspace
+        s.marker=part
+    end
+    local function check()
+        if E.over or not next(users) then return end
+        for _,s in pairs(users) do if not s.down then return end end
+        E.over=true
+        for p,s in pairs(users) do
+            marker(p,s)
+            persist(p,s)
+            score(p,s)
+        end
+    end
+    function E.attach(p,s)
+        s.days,s.best,s.written=0,0,0
+        s.down=E.over
+        local function bind(ch)
+            local h=ch:WaitForChild("Humanoid",10)
+            if not h or users[p]~=s or ch~=p.Character then return end
+            if s.revive then
+                h.Health=math.min(cfg.revive,h.MaxHealth)
+                s.revive=nil
+                ch:PivotTo(deck.CFrame*CFrame.new(0,5,0))
+            end
+            h.Died:Connect(function()
+                if p.Character~=ch or users[p]~=s or s.down or E.over then return end
+                s.down=true
+                s.chest=nil
+                abort(p,s,now())
+                local at=ch:GetPivot().Position
+                s.at=Vector3.new(at.X,math.max(at.Y,1.1),at.Z)
+                if M.onDeck(s.at,M.flat(deck.Position)) or at.Y< -12 then
+                    s.localPoint=deck.CFrame:PointToObjectSpace(s.at)
+                    if at.Y< -12 then s.localPoint=Vector3.new(0,2,0) end
+                end
+                marker(p,s)
+                score(p,s)
+                check()
+            end)
+        end
+        p.CharacterAdded:Connect(bind)
+        if p.Character then task.spawn(bind,p.Character) elseif not s.down then spawn(p,s) end
+        if storage and p.UserId>0 then task.spawn(function()
+            local success,value=pcall(function() return storage:GetAsync(tostring(p.UserId)) end)
+            if users[p]~=s then return end
+            s.saved=success
+            if success then
+                s.written=math.max(s.written,tonumber(value) or 0)
+                s.best=math.max(s.best,s.written)
+            end
+            score(p,s)
+        end) end
+    end
+    function E.leave(p,s)
+        if s.marker then s.marker:Destroy() end
+        persist(p,s)
+        users[p]=nil
+        check()
+    end
+    function E.complete()
+        for p,s in pairs(users) do
+            if not s.down then
+                s.days=s.days+1
+                persist(p,s)
+            elseif s.marker then
+                s.localPoint=Vector3.new(0,2,0)
+            end
+        end
+    end
+    function E.follow()
+        for _,s in pairs(users) do
+            if s.marker and s.localPoint then s.marker.Position=deck.CFrame:PointToWorldSpace(s.localPoint) end
+        end
+    end
+    function E.help(p,s,part,root,t)
+        if typeof(part)~="Instance" or t<s.manual then return end
+        for other,u in pairs(users) do
+            if u.marker==part and u.down and other~=p and not u.loading and (root.Position-part.Position).Magnitude<=cfg.reviveRange then
+                local rest=B.spend(s.bag,{Bandage=1})
+                if not rest then return api.send(p,"note","Precisa de uma bandagem") end
+                s.manual=t+cfg.toolDelay
+                s.bag=rest
+                api.pack(p,s)
+                idle(p,s,t)
+                api.all("impact",p,"Bandage")
+                u.down,u.localPoint=false,nil
+                marker(other,u)
+                life.reset(u,true)
+                life.sync(other,u)
+                score(other,u)
+                spawn(other,u,true)
+                return
+            end
+        end
+    end
+    function E.restart(t)
+        E.over=false
+        for p,s in pairs(users) do
+            s.days,s.down,s.localPoint,s.selected,s.bag=0,false,nil,1,M.bag()
+            s.manual,s.deadline=t,t
+            s.chest=nil
+            marker(p,s)
+            life.reset(s,false)
+            idle(p,s,t,"equip")
+            api.pack(p,s)
+            life.sync(p,s)
+            score(p,s)
+            spawn(p,s)
+        end
+    end
+    E.score=score
+    return E
+end

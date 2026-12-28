@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.6.0.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.5.1.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -127,13 +127,13 @@ woods = ['AA5D35','BD713B','DC934B','BE6937','C8793A','DF9044','BD753D','A95B34'
 for i in range(8):
     z = -7 + 2*i
     split = [-1.5,2,0,-2.5,1,2.5,-1,1.5][i]
-    cut = [8.05,7.94,8.19,7.96,8.12,7.92,8.16,8.05]
+    cut = [8]*8
     for j,(start,end) in enumerate(((-cut[i],split),(split,cut[7-i]))):
         x = (start+end)*0.5
-        top = 1.35 + rng.uniform(-0.009,0.009)
+        top = 1.35
         col = woods[(i + j*(3 if i%2 else 2)) % len(woods)]
         part(boards,f'Plank_{i+1}{"AB"[j]}',(x,top-0.315,z),
-             (end-start-0.053,0.63,1.956),col,studs=i!=5)
+             (end-start,0.63,2),col,studs=i!=5)
         if i==5:
             # Contrasting short chisel cuts on the one smooth row.
             for k in range(3):
@@ -148,9 +148,9 @@ for i in range(8):
                 part(boards,'Plug',(split+0.35*side,top+0.017,z-0.28),
                      (0.052,0.16,0.16),'804526',rot=rz(90),cyl=True,shade=False)
 for sign in (-1,1):
-    part(frame,'Keel',(sign*4.72,0.255,0),(1.02,0.88,16.49),'703829')
-    part(frame,'Transom',(0,0.34,sign*7.46),(16.57,0.78,1.05),'864526')
-    part(frame,'Teak trim',(0,0.585,sign*8.021),(15.42,0.115,0.101),'BE7535')
+    part(frame,'Keel',(sign*4.72,0.255,0),(1.02,0.88,16.0),'703829')
+    part(frame,'Transom',(0,0.34,sign*7.46),(16.0,0.78,1.05),'864526')
+    part(frame,'Teak trim',(0,0.585,sign*7.94),(15.42,0.115,0.101),'BE7535')
     for end in (-1,1):
         x,z = sign*7.68, end*3.65
         part(pontoons,'Barrel',(x,-0.27,z),(6.07,2.06,2.06),'EE5725',rot=yaw(90),cyl=True)
@@ -284,10 +284,10 @@ script(scripts,'Dawn','LocalScript','Dawn.client.luau')
 server=item(root,'ServerScriptService')
 script(server,'Ocean','Script','Ocean.server.luau')
 script(server,'Harvest','Script','Harvest.server.luau')
-for module in ['Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
+for module in ['Expedition','ReefShark','Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
     script(server,module,'ModuleScript',module+'.luau')
 rep=item(root,'ReplicatedStorage')
-for module in ['Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
+for module in ['VoyageResult','Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
     script(rep,module,'ModuleScript',module+'.luau')
 if __name__ == '__main__':
     file = Path(sys.argv[1]) if len(sys.argv)>1 else DEFAULT

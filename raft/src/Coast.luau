@@ -46,18 +46,18 @@ function C.bind(deck,run)
     deck:GetAttributeChangedSignal("Course"):Connect(changed)
     changed()
 end
--- Match a Blender shoreline prism in its own axes, including the diagonal edge.
+-- Intersect the vertical line with the upward prism face. Project that
+-- point onto the two in-plane axes and test the right triangle.
 function C.height(rows,x,z)
     local h
     for _,r in ipairs(rows) do
         local a,b=x-r[4],z-r[6]
-        if r[2]=="wedge" then
-            local u,v=a*r[11]/r[8],b*r[18]/r[9]
-            if math.abs(u)<=.50001 and math.abs(v)<=.50001 and u<=v+.00001 then
-                h=math.max(h or 0,r[5]+r[7]*.5)
-            end
-        elseif math.abs(a)<=r[7]*.5 and math.abs(b)<=r[9]*.5 then
-            h=math.max(h or 0,r[5]+r[8]*.5)
+        local dy=((r[13]>0 and 1 or -1)*r[7]*.5-r[10]*a-r[16]*b)/r[13]
+        -- The side distance is measured along the unit normal.
+        local u=(a*r[11]+dy*r[14]+b*r[17])/r[8]
+        local w=(a*r[12]+dy*r[15]+b*r[18])/r[9]
+        if u>=-.5001 and w<=.5001 and u<=w+.0001 then
+            h=math.max(h or -10,r[5]+dy)
         end
     end
     return h

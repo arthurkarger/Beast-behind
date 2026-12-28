@@ -31,6 +31,7 @@ return function(random,environment)
         if not ok then warn(err) end
         return ok
     end
+    function E.reset() E.finish() history={} end
     function E.finish()
         if not E.current then return end
         local c=E.current
@@ -45,7 +46,7 @@ return function(random,environment)
         local ctx={day=day,difficulty=environment.difficulty(day),studio=environment.studio,
             disposables={},startDrift=environment.startDrift,stopDrift=environment.stopDrift,
             clearDrift=environment.clearDrift}
-        local d=recover and pool.open or E.draw(ctx,force)
+        local d=(recover or (day==1 and not (ctx.studio and force))) and pool.open or E.draw(ctx,force)
         ctx.def,ctx.intensity=d,d.intensity
         ctx.variant=d.variations[random:NextInteger(1,#d.variations)]
         ctx.folder=environment.folder(day)

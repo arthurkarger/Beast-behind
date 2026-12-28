@@ -55,6 +55,45 @@ function view.buildEffect(pos,removing)
     splash(pos+v(0,.7,0),9,true)
     sound("action_jump_land.mp3",removing and .82 or 1.32,.34)
 end
+function view.chime() sound("volume_slider.ogg",.76,.26) end
+local swings={}
+function view.impact(p,tool,left,where)
+    if not p then return end
+    swings[p]=clock()
+    local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    if p==player then
+        if tool=="Cup" then sound("impact_water.mp3",1.25,.32)
+        elseif tool=="Bandage" then sound("volume_slider.ogg",1.38,.24)
+        elseif tool=="Spear" then sound("action_falling.ogg",2,.27,.26)
+        else sound("action_jump_land.mp3",tool=="Pick" and 1.72 or tool=="Hammer" and 1.37 or .91,.43) end
+    end
+    local at=where or root.Position+root.CFrame.LookVector*2
+    if (workspace.CurrentCamera.CFrame.Position-at).Magnitude<52 then splash(at,left==0 and 13 or 5,tool~="Cup") end
+end
+local fin,tail,aim,heading,mode,pose
+function view.shark(pos,dir,state)
+    if not pos then
+        if fin then fin:Destroy() tail:Destroy() end
+        fin,tail,pose,aim=nil,nil,nil,nil
+        return
+    end
+    if not fin then fin=Kit.prop("Shark",folder) tail=Kit.prop("SharkTail",folder) end
+    if state~=mode and (state=="attack" or state=="warning") then splash(center+pos,14,false) end
+    aim,heading,mode=pos,dir,state
+end
+local function swim(t,dt)
+    if not aim then return end
+    local frequency=mode=="patrol" and 4.5 or mode=="recover" and 3 or 9
+    local height=mode=="attack" and .15 or mode=="warning" and -.48 or mode=="recover" and -2.1 or -1.05
+    local pt=aim+v(0,height+.11*sin(t*3),0)
+    local goal=CFrame.lookAt(pt,pt+heading)
+    pose=pose and pose:Lerp(goal,1-math.exp(-15*dt)) or goal
+    local base=cf(center)*pose*rot(.035*sin(t*3),.055*sin(t*frequency),.058*sin(t*frequency*.5))
+    fin:PivotTo(base)
+    fin.Jaw.CFrame=base*cf(0,-.92,-2.55)*rot(mode=="warning" and -.42 or .087,0,0)
+    tail:PivotTo(base*cf(0,0,2.93)*rot(0,.42*sin(t*frequency-.58),0))
+end
 function view.buildError() sound("volume_slider.ogg",.6,.19) end
 local trail={}
 for i=1,11 do trail[i]=ball(i==11 and .58 or .135,i==11 and rgb(255,189,55) or rgb(255,255,245)) end
@@ -82,11 +121,11 @@ local function dropGear(p)
     local g=gear[p]
     if not g then return end
     g.grip:Destroy()
-    g.hook:Destroy()
+    if g.hook then g.hook:Destroy() end
     gear[p]=nil
 end
 function view.leave(p)
-    view.rigs[p]=nil
+    view.rigs[p]=nil swings[p]=nil
     dropGear(p)
 end
 local function equip(p,rod)
@@ -112,6 +151,10 @@ function view.rig(p,r)
     if not p then return end
     local prev=view.rigs[p]
     view.rigs[p]=r
+    if r.rod and r.phase=="idle" and prev and prev.rod and prev.phase~="idle" then
+        local g=gear[p]
+        if g and g.hook then g.returnAt,g.returnFrom=clock(),g.hook:GetPivot().Position end
+    end
     if r.phase=="float" and prev and prev.phase=="fly" then splash(r.to,10,false) end
     if p~=player or (prev and prev.phase==r.phase and r.action~="equip") then return end
     if charging then charging:Stop() charging=nil end
@@ -129,6 +172,16 @@ function view.earned(p,key,variant)
     local root=p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
     if not root then return end
     local base=root.CFrame*cf(1.65,-.75,-2.1)
+    if M.items[key] and M.items[key].cooks then
+        local fish=Kit.prop(key,folder)
+        fish:PivotTo(base)
+        game:GetService("Debris"):AddItem(fish,1.05)
+        local tween=game:GetService("TweenService")
+        for _,part in ipairs(fish:GetChildren()) do
+            tween:Create(part,TweenInfo.new(.95,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
+                CFrame=part.CFrame+v(0,3,0),Transparency=1}):Play()
+        end
+    end
     if key=="Barrel" or key=="Crate" then
         local barrel=Kit.prop(key..variant,folder)
         barrel:PivotTo(base)
@@ -159,10 +212,13 @@ Run.PreSimulation:Connect(function()
         local torso=ch and ch:FindFirstChild("Torso")
         local motor=torso and torso:FindFirstChild("Right Shoulder")
         local hum=ch and ch:FindFirstChildOfClass("Humanoid")
-        if r.equipped and motor and hum and hum.Health>0 and hum:GetState()~=Enum.HumanoidStateType.Swimming then
+        if (r.equipped or r.tool or (swings[p] and t-swings[p]<.5)) and motor and hum and hum.Health>0 and hum:GetState()~=Enum.HumanoidStateType.Swimming then
             local age=math.max(0,t-r.t)
             local angle=.44+.024*sin(3*t)
-            if r.rod then angle=r.phase=="bite" and 1.24+.08*sin(age*17) or r.phase=="fishing" and 1.13 or .77
+            if swings[p] and t-swings[p]<.48 then
+                angle=.88+1.26*sin((t-swings[p])/.48*pi)
+            elseif r.tool then angle=.7
+            elseif r.rod then angle=r.phase=="bite" and 1.24+.08*sin(age*17) or r.phase=="fishing" and 1.13 or .77
             elseif r.phase=="charge" then angle=.44+1.95*ease(age/.42)
             elseif r.phase=="fly" then angle=2.39-1.37*ease(age/.22)+.19*ease((age-.22)/.3)
             elseif r.phase=="float" then angle=1.21+.04*sin(t*4)
@@ -185,9 +241,23 @@ local function drawGear(p,r,t,wave,dt,cargo)
     local arm=ch and (ch:FindFirstChild("Right Arm") or ch:FindFirstChild("RightHand"))
     local root=ch and ch:FindFirstChild("HumanoidRootPart")
     local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+    if r.tool and arm and root and hum and hum.Health>0 then
+        local g=gear[p]
+        if not g or g.tool~=r.tool then
+            dropGear(p)
+            g={grip=Kit.prop(r.tool,folder),tool=r.tool}
+            gear[p]=g
+        end
+        local swing=swings[p] and sin(clamp((t-swings[p])/.48)*pi) or 0
+        local spear=r.tool=="Spear"
+        local hand=arm.CFrame*cf(0,-arm.Size.Y*.41,-.16)
+        local frame=cf(hand.Position)*root.CFrame.Rotation
+        g.grip:PivotTo(frame*cf(0,0,spear and -1.9*swing or 0)*rot(spear and -1.49 or -.33-1.08*swing,0,.1))
+        return
+    end
     if not arm or not root or not hum or hum.Health<=0 or not r.equipped
         or hum:GetState()==Enum.HumanoidStateType.Swimming then dropGear(p) return end
-    if gear[p] and gear[p].rod~=r.rod then dropGear(p) end
+    if gear[p] and (gear[p].tool or gear[p].rod~=r.rod) then dropGear(p) end
     local g=gear[p] or equip(p,r.rod)
     if r.rod then
         local casting=r.phase=="fishing" or r.phase=="bite"
@@ -206,7 +276,14 @@ local function drawGear(p,r,t,wave,dt,cargo)
             bob=tip:Lerp(water(wave,face),u)+v(0,11*u*(1-u),0)
             if u==1 and not g.landed then splash(bob,8,false) g.landed=true end
             if r.phase=="bite" then bob=bob+v(0,.17*sin(t*19)-.18,0) end
-        else g.landed=false end
+        else
+            g.landed=false
+            if g.returnAt then
+                local u=clamp((t-g.returnAt)/.38)
+                bob=g.returnFrom:Lerp(bob,ease(u))+v(0,8*u*(1-u),0)
+                if u==1 then g.returnAt=nil end
+            end
+        end
         g.hook:PivotTo(cf(bob))
         g.rope.Enabled=true
         return
@@ -263,6 +340,7 @@ local cargo={}
 function view.update(t,dt)
     center=M.flat(deck.Position)
     local wave=time()-start
+    swim(t,dt)
     table.clear(cargo)
     for p,r in pairs(view.rigs) do drawGear(p,r,t,wave,dt,cargo) end
     accumulator=accumulator+dt

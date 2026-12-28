@@ -10,7 +10,7 @@ return function(B,M,api)
         return (pos.X-x)^2+(pos.Y-y)^2+(pos.Z-z)^2<=range^2
     end
     local function public(q)
-        local data={id=q.id,k=q.k,x=q.x,h=q.h,z=q.z,r=q.r,owner=q.owner,open=q.open,batch=q.batch,sequence=q.sequence}
+        local data={id=q.id,k=q.k,x=q.x,h=q.h,z=q.z,r=q.r,owner=q.owner,hp=q.hp,open=q.open,batch=q.batch,sequence=q.sequence}
         if q.cargo then
             data.catch={}
             for i,v in ipairs(q.cargo) do data.catch[i]={k=v.k,variant=v.variant} end
@@ -57,15 +57,46 @@ return function(B,M,api)
         api.all("caught",q.id,public(q).catch)
         return true
     end
+    function W.damage(q,amount)
+        if not q or not q.hp or s.byId[q.id]~=q then return end
+        q.hp=math.max(0,q.hp-amount)
+        if q.hp==0 and B.removable(s,q) and not api.standing(q) then
+            B.set(s,q,false)
+            api.destroy(q)
+            extent()
+            api.all("removed",q.id)
+        else
+            -- A load-bearing tile always leaves a repairable frame.
+            q.hp=math.max(1,q.hp)
+            api.all("durability",q.id,q.hp)
+        end
+    end
+    function W.repair(p,user,pos,id)
+        if not integer(id,1,nextId) then return end
+        local q=s.byId[id]
+        if not q or not q.hp or not near(pos,q,B.useRange) or q.hp>=B.durability[q.k] then return end
+        local rest=B.spend(user.bag,M.balance.repairCost)
+        if not rest then return report(p,"Precisa de madeira") end
+        store(p,user,rest)
+        W.damage(q,-math.min(M.balance.repair,B.durability[q.k]-q.hp))
+        api.all("impact",p,"Hammer",q.hp)
+    end
+    function W.reset()
+        for _,q in pairs(s.byId) do api.destroy(q) end
+        for k in pairs(s) do s[k]=nil end
+        for k,v in pairs(B.new()) do s[k]=v end
+        extent()
+        api.all("clearLayout")
+    end
     function W.request(p,user,pos,t,op,a,b,c,d,e)
         if op=="closeChest" then user.chest=nil return end
-        if op=="craft" and a=="Rod" then
-            local rest=B.spend(user.bag,M.rodCost)
-            if not rest then return report(p,"Precisa de 3 madeiras e 1 corda") end
-            local bag=M.deposit(rest,{Rod=1})
+        if op=="craft" and type(a)=="string" and M.recipes[a] then
+            local rest=B.spend(user.bag,M.recipes[a])
+            if not rest then return report(p,"Faltam materiais") end
+            local bag=M.deposit(rest,{[a]=1})
             if not bag then return report(p,"Mochila cheia") end
             store(p,user,bag)
-            api.send(p,"gain",{Rod=1})
+            api.send(p,"gain",{[a]=1})
             return
         end
         if op=="craft" then
@@ -85,11 +116,6 @@ return function(B,M,api)
                 or not integer(c,-100000,100000) or not integer(d,0,100000) or not integer(e,0,3) then return end
             local q={id=nextId+1,k=a,x=b,z=c,h=d,r=e,owner=p.UserId}
             if not near(pos,q,B.reach) then return report(p,"Chegue mais perto") end
-            local coast=s.coast
-            local x,_,z=B.xyz(q)
-            if coast and x+6>=coast.x and x<coast.x+83 and z>=coast.z-57-coast.span and z<=coast.z+57 then
-                return report(p,"Deixe espaço para a ilha")
-            end
             local ok,reason=B.valid(s,q)
             if not ok then return report(p,reason) end
             local bag=B.spend(user.bag,B.types[a].cost)
@@ -100,10 +126,11 @@ return function(B,M,api)
                 for i=1,B.storage do q.slots[i]=false end
             elseif a=="Net" then q.cargo={}
             elseif a=="Door" then q.open=false end
+            q.hp=B.durability[q.k]
             api.create(q)
             nextId=q.id
             B.set(s,q,true)
-            if a=="Foundation" or a=="Net" then extent() end
+            if B.durability[a] or a=="Net" then extent() end
             store(p,user,bag)
             api.all("built",public(q))
             return
@@ -123,16 +150,33 @@ return function(B,M,api)
             if not bag then return report(p,"Libere espaço na mochila") end
             B.set(s,q,false)
             api.destroy(q)
-            if q.k=="Foundation" or q.k=="Net" then extent() end
+            if B.durability[q.k] or q.k=="Net" then extent() end
             store(p,user,bag)
             api.send(p,"gain",refund)
             api.all("removed",q.id)
         elseif op=="use" and B.stations[q.k] then
             -- A queued interaction for an old batch must never buy another.
             if (q.sequence or 0)~=b then return end
-            if q.batch then
+            if q.k=="Planter" and not q.batch then
+                local slot=user.bag[user.selected]
+                local seed=slot and M.crops[slot.k]
+                if not seed then return report(p,"Selecione uma semente") end
+                local rest=B.spend(user.bag,{[slot.k]=1})
+                if not rest then return end
+                q.batch={seed=slot.k,item=seed.fruit,dry=true}
+                store(p,user,rest)
+            elseif q.batch and q.batch.dry then
+                local rest=B.spend(user.bag,{FreshCup=1})
+                if rest then rest=M.deposit(rest,{Cup=1}) else rest=B.spend(user.bag,{Water=1}) end
+                if not rest then return report(p,"Precisa de água potável") end
+                q.batch.dry=nil
+                q.batch.ready=t+M.crops[q.batch.seed].seconds
+                store(p,user,rest)
+            elseif q.batch then
                 if t<q.batch.ready then return report(p,"Ainda preparando") end
-                local loot={[q.batch.item]=1}
+                local crop=q.batch.seed and M.crops[q.batch.seed]
+                local loot={[q.batch.item]=crop and crop.qty or 1}
+                if crop then loot[q.batch.seed]=1 end
                 local bag=M.deposit(user.bag,loot)
                 if not bag then return report(p,"Mochila cheia") end
                 q.batch=nil
@@ -140,7 +184,11 @@ return function(B,M,api)
                 api.send(p,"gain",loot)
             else
                 local cost={Wood=1}
-                local product="Water"
+                local product="FreshCup"
+                if q.k=="Purifier" then
+                    if B.total(user.bag,"SaltCup")==0 then return report(p,"Encha o copo no mar") end
+                    cost.SaltCup=1
+                end
                 if q.k=="Grill" then
                     local slot=user.bag[user.selected]
                     if not slot or not M.items[slot.k].cooks then

@@ -23,11 +23,13 @@ RaycastParams={new=function() return {} end}
 Instance={new=function() return {} end}
 local t=1000
 local user={UserId=7,CharacterRemoving=signal()}
-local services={Players={LocalPlayer=user},UserInputService={GetMouseLocation=function() return v(10,10) end},
+local services={Players={LocalPlayer=user,GetPlayers=function() return {} end},UserInputService={GetMouseLocation=function() return v(10,10) end},
     GuiService={MenuOpened=signal()},ReplicatedStorage={WaitForChild=function(_,k) return k end}}
 game={GetService=function(_,k) return assert(services[k]) end}
 local function cast() return {Origin=v(12,13,8.5),Direction=v(0,-1,0)} end
 local raft={Deck={CFrame=cf(0,1.05,4.5),Size=v(16,.6,16)},Hull={GetPivot=function() return cf(0,0,4.5) end},StructureCollision={}}
+raft.Deck.GetAttribute=function() end
+raft.Deck.GetAttributeChangedSignal=signal
 function raft:WaitForChild(k) return assert(self[k]) end
 workspace={CurrentCamera={ScreenPointToRay=cast,ViewportPointToRay=cast},GetServerTimeNow=function() return t end,
     WaitForChild=function() return raft end,Raycast=function() return {Instance={Parent={GetAttribute=function() return 1 end}}} end}

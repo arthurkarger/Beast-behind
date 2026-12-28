@@ -19,7 +19,7 @@ for _,group in ipairs(B.groups) do
         definitions,primitives=definitions+1,primitives+#object
     end
 end
-assert(definitions==15)
+assert(definitions==17)
 local function pos(x,y,z) return {X=x,Y=y,Z=z} end
 local a,b={UserId=1},{UserId=2}
 local users,views={},{}
@@ -146,3 +146,11 @@ end
 W.sync(b)
 assert(copy.count==s.count)
 print("OK:",definitions,"pieces,",primitives,"parts, costs, upper floors, support flood fill, ownership, chest races, crafting, net limit, overflow and join")
+for r=0,3 do
+    local a,b=B.dir(r)
+    local x,z,u,w=B.ends({r=r,x=-2,z=3})
+    assert((x-u)^2+(z-w)^2==1 and x%1==0 and z%1==0)
+    assert(B.edge(-2,3,1,r)==B.edge(-2+a,3+b,1,(r+2)%4))
+    local cx,cy,cz=B.xyz({k="Wall",x=-2,z=3,h=1,r=r})
+    assert(cx==(x+u)*4 and cz==(z+w)*4 and cy==8)
+end

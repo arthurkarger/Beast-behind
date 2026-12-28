@@ -201,10 +201,10 @@ local function build(remote)
         if eat.Visible then
             info.Text=item.desc
             info.TextSize=14
-            eatLabel.Text=slot.k=="Water" and "Beber" or "Comer"
+            eatLabel.Text=(slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
-        elseif item and slot.k=="Rod" then hint.Text=item.desc
+        elseif item and (slot.k=="Rod" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup") then hint.Text=item.desc
         elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else
@@ -216,6 +216,7 @@ local function build(remote)
         self.bag=data
         self.selected=index
         local selected=slots[index]
+        self.tool=selected and M.tools[selected.k] and selected.k or nil
         self.meal=selected and M.items[selected.k].food and selected.k or nil
         self.rod=slots[index] and slots[index].k=="Rod" or false
         self.hook=slots[index] and slots[index].k=="Hook" or false
@@ -444,7 +445,7 @@ local function build(remote)
             gauge.Visible,dot.Visible,tip.Visible=false,false,false
             return
         end
-        local ready=not self.open and (self.meal~=nil or (self.hook==true or self.rod==true) and canCast==true)
+        local ready=not self.open and (self.tool~=nil or self.meal~=nil or (self.hook==true or self.rod==true) and canCast==true)
         local charging=phase=="charge"
         local pull=phase=="fly" or phase=="float"
         local idle=phase=="idle"
@@ -459,7 +460,8 @@ local function build(remote)
             local meters=math.floor(range+.5)
             if previousRange~=meters then distance.Text=meters.." studs" previousRange=meters end
         end
-        if phase~=previousPhase or self.rod~=previousRod or self.meal~=previousMeal then
+        if self.tool~=self.previousTool or phase~=previousPhase or self.rod~=previousRod or self.meal~=previousMeal then
+            self.previousTool=self.tool
             previousMeal=self.meal
             previousRod=self.rod
             previousPhase=phase
@@ -471,20 +473,23 @@ local function build(remote)
                 if self.rod then
                     caption.Text=idle and "Pescar" or phase=="bite" and "Puxar" or "Esperar"
                 end
-                if self.meal then caption.Text=self.meal=="Water" and "Beber" or "Comer" end
-                actionIcon(self.meal or self.rod and "Rod" or pull and "Pull" or "Cast")
+                if self.meal then caption.Text=(self.meal=="Water" or self.meal=="FreshCup") and "Beber" or "Comer" end
+                if self.tool then caption.Text=M.tools[self.tool] end
+                actionIcon(self.tool or self.meal or self.rod and "Rod" or pull and "Pull" or "Cast")
             end
             tip.Text=self.mobile and "Segure para mirar e solte para lançar" or
                 (idle and "Lançar com clique    •    B  Construir    •    I  Mochila" or
                 (pull and "Clique para puxar    •    Q  Cancelar" or
                 (charging and "Solte para lançar    •    Q  Cancelar" or "Recolhendo    •    Q  Cancelar")))
         end
-        if self.meal then
+        if self.tool then
+            tip.Text=(self.mobile and "" or "Clique   •   ")..M.items[self.tool].desc
+        elseif self.meal then
             tip.Text=(self.mobile and "" or "Clique   •   ")..M.items[self.meal].name.."   "..M.items[self.meal].desc
         elseif self.rod then
             tip.Text=idle and (self.mobile and "Mire na água e toque em Pescar" or "Clique para pescar") or "Espere o peixe morder..."
         end
-        tip.Visible=ready and (self.meal~=nil or self.rod and (idle or phase=="fishing") or not self.rod and (not self.mobile or idle) and (not idle or not hasCast))
+        tip.Visible=ready and (self.tool~=nil or self.meal~=nil or self.rod and (idle or phase=="fishing") or not self.rod and (not self.mobile or idle) and (not idle or not hasCast))
     end
     ui:update("idle",false,0,0,nil)
     return ui

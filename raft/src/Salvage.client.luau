@@ -41,6 +41,7 @@ local function cancel()
 end
 local build=require(Rep:WaitForChild("Construction"))(ui,remote,M,view,root,phase,cancel)
 local life=require(Rep:WaitForChild("SurvivalHUD"))(ui,remote,M,view,build,player)
+local results=require(Rep:WaitForChild("VoyageResult"))(ui,remote,player,view)
 local frozen=false
 local function freeze()
     local value=player:GetAttribute("TravelCamera")==true
@@ -51,13 +52,14 @@ local function freeze()
         view.aim(nil)
     end
     frozen=value
-    ui.screen.Enabled=not value
+    ui.screen.Enabled=not value and not results.blocked
 end
 player:GetAttributeChangedSignal("TravelCamera"):Connect(freeze)
 freeze()
 local function press(input)
     if ui.block or ui.open or holding then return end
     local ph=phase()
+    if ui.tool then life.tool() return end
     if ui.meal then remote:FireServer("eat",ui.selected,ui.meal) return end
     if ui.rod then
         local part=root()
@@ -80,7 +82,7 @@ local function up(input)
 end
 local codes={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six}
 UIS.InputBegan:Connect(function(input,processed)
-    if frozen or build.input(input,processed) then return end
+    if frozen or results.blocked or build.input(input,processed) then return end
     local code=input.KeyCode
     if code==Enum.KeyCode.I then ui:toggle()
     elseif code==Enum.KeyCode.Q then cancel()
@@ -98,8 +100,12 @@ end)
 ui.cancel.Activated:Connect(cancel)
 player.CharacterRemoving:Connect(function() holding=nil end)
 Players.PlayerRemoving:Connect(view.leave)
-remote.OnClientEvent:Connect(function(op,a,b,c,d)
-    if op=="vitals" then life.vitals(a,b)
+remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
+    if op=="score" then results.show(a,b,c,d,extra)
+    elseif op=="impact" then view.impact(a,b,c,d)
+    elseif op=="shark" then M.layout.predator=a or nil view.shark(a,b,c)
+    elseif op=="alert" then results.alert(a,b)
+    elseif op=="vitals" then life.vitals(a,b)
     elseif op=="bite" then life.bite(a,b)
     elseif op=="bag" then ui:setBag(a,b)
     elseif op=="rig" then
@@ -117,7 +123,7 @@ remote:FireServer("sync")
 Run.RenderStepped:Connect(function(dt)
     center=M.flat(deck.Position)
     local t=clock()
-    if frozen then view.update(t,dt) return end
+    if frozen or results.blocked then view.update(t,dt) return end
     local part=root()
     local ph=phase()
     local canCast=part~=nil and M.onDeck(part.Position,center)

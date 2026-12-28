@@ -48,7 +48,7 @@ S.reset(s,true) assert(s.food==70 and s.water==70 and s.bag[2].n==1)
 S.step(a,s,605,1) assert(a.hum.Health>last)
 local pos=v(0,3,0)
 local function request(p,t,op,...) w.request(p,users[p],pos,t,op,...) end
-s.bag=M.deposit(M.bag(),{Wood=20,Plastic=3,Scrap=2,Leaf=2})
+s.bag=M.deposit(M.bag(),{Wood=20,Plastic=3,Scrap=2,Leaf=2,SaltCup=1})
 request(a,1,"craft","Rod") assert(B.total(s.bag,"Rod")==0)
 request(a,2,"craft",1) request(a,3,"craft","Rod")
 assert(B.total(s.bag,"Wood")==17 and B.total(s.bag,"Rope")==0)
@@ -65,8 +65,8 @@ assert(s.rig.phase=="idle" and B.total(s.bag,"Sardine")==0)
 cast(19) root(a).Position=v(12,0,0)
 S.step(a,s,20,.1) assert(s.rig.phase=="idle")
 root(a).Position=v(0,4.35,4.5)
-for i,k in ipairs({"Sardine","Snapper","Tuna"}) do
-    roll=({10,62,85})[i]
+for i,k in ipairs({"Sardine","Snapper","Tuna","Dorado","Mackerel"}) do
+    roll=({10,62,85,95,75})[i]
     local t=30+10*i
     cast(t)
     S.step(a,s,t+4,.1)
@@ -82,7 +82,7 @@ local g,p=w.layout.byId[1],w.layout.byId[2]
 assert(g and p and B.total(s.bag,"Wood")==9)
 for i,item in ipairs(s.bag) do if item and item.k=="Snapper" then s.selected=i end end
 request(a,82,"use",g.id,0) request(a,82,"use",p.id,0)
-assert(g.batch.item=="GrilledSnapper" and p.batch.item=="Water")
+assert(g.batch.item=="GrilledSnapper" and p.batch.item=="FreshCup")
 assert(B.total(s.bag,"Wood")==7 and B.total(s.bag,"Snapper")==0)
 request(a,83,"salvage",p.id) request(b,84,"use",p.id,1)
 assert(w.layout.count==2 and p.batch and p.sequence==1)
@@ -93,13 +93,13 @@ for i=2,30 do u.bag[i]={k="Wood",n=50} end
 request(b,101,"use",p.id,1) assert(p.batch and p.sequence==1)
 u.bag[2]=false
 request(b,102,"use",p.id,1) request(a,102,"use",p.id,1)
-assert(not p.batch and p.sequence==2 and u.bag[2].k=="Water" and B.total(s.bag,"Wood")==7)
-S.consume(b,u,105,2,"Water") assert(u.bag[2],"do not waste water")
+assert(not p.batch and p.sequence==2 and u.bag[2].k=="FreshCup" and B.total(s.bag,"Wood")==7)
+S.consume(b,u,105,2,"FreshCup") assert(u.bag[2],"do not waste water")
 u.water=50
-S.consume(b,u,106,2,"Water") assert(not u.bag[2] and u.water==92)
+S.consume(b,u,106,2,"FreshCup") assert(u.bag[2].k=="Cup" and u.water==92)
 local f={t=0,x=20,z=4.5,speed=5,origin=4.5,mid=0,seed=0,slope=0,swing=0,sign=1,rate=0}
 M.deck=deck
 local z=M.drift(f,3).Z
 deck.Position=v(0,1.05,-137.5)
 assert(M.drift(f,3).Z==z-142)
-print("OK: needs, healing, respawn, fish timing, invalid casts, 3 fish, 2 stations, full bag, shared claims, moving drift")
+print("OK: needs, healing, respawn, fish timing, invalid casts, 5 fish, 2 stations, full bag, shared claims, moving drift")

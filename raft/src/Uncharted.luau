@@ -11,6 +11,7 @@ return function(server,rep,env,events,rng)
         local id=c.def.id
         c.seed=rng:NextInteger(10,1000000)
         c.intensity=id=="island" and 1 or c.variant
+        if id=="storm" or id=="fog" then c.intensity=math.min(1,c.difficulty*c.variant+.07) end
         c.density=C.density[id]*(id=="supply" and c.variant or 1)
         if id=="island" then
             c.variant=options.model or c.variant

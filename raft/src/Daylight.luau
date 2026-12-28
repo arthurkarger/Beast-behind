@@ -79,13 +79,13 @@ return function(D,info,t)
     if Motion.coast then scale=math.max(2,scale) end
     local distant=(462-dark*80)*scale
     local clear=(235-dark*38)*scale
-    local visibility=math.min(1,mist*1.25)
+    local visibility=math.min(1,math.max(mist*1.25,storm*.88))
     L.FogStart=clear+(22-clear)*visibility
     L.FogEnd=distant+(79+(1-mist)*34-distant)*visibility
     L.Brightness=mix(10)*(1-.26*storm-.13*mist)+flash*.36
     L.ShadowSoftness=math.min(1,mix(11)+.44*haze)
     L.OutdoorAmbient=shade(8):Lerp(overcast,haze*.33)
-    sea.WaterWaveSize=Motion.size*(1+.36*storm)
+    sea.WaterWaveSize=Motion.size*(1+.61*storm)
     sea.WaterColor=shade(6):Lerp(color("36607D"),.61*storm):Lerp(overcast,.28*mist)
     local gradient=ColorSequence.new({key(0,high),key(.14,high),key(.58,mid),key(.89,low),key(1,fog)})
     for _,p in ipairs(panels) do

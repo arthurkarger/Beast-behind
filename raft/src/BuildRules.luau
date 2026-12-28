@@ -1,15 +1,17 @@
 -- All positions are relative to Deck. Ground tiles straddle its origin.
 local B={unit=8, rise=8, reach=23, useRange=11, capacity=5, storage=12}
 B.groups={
-    {"Fundações","Foundation"},
+    {"Fundações","Foundation","Reinforced"},
     {"Paredes","Wall","Half","Fence","Frame","Door"},
     {"Pisos e telhados","Floor","Roof","Flat"},
     {"Escadas e suportes","Stairs","Post"},
     {"Armazenamento","Chest"},
-    {"Utilidades","Net","Grill","Purifier"},
+    {"Utilidades","Net","Grill","Purifier","Planter"},
 }
 -- Display name, plank count, socket, placement hint.
 B.types={
+    Reinforced={"Fundação reforçada",4,"tile","Use pedra para resistir a mais ataques."},
+    Planter={"Canteiro",4,"inside","Plante uma semente e regue."},
     Foundation={"Fundação de madeira",4,"tile","Encoste na lateral de uma fundação."},
     Floor={"Piso superior",3,"tile","Apoie em pilar, parede ou escada."},
     Wall={"Parede de madeira",3,"edge","Feche uma lateral do piso."},
@@ -22,14 +24,17 @@ B.types={
     Frame={"Moldura de porta",3,"edge","Instale uma porta nesta moldura."},
     Door={"Porta de madeira",3,"door","Encaixe em uma moldura livre."},
     Grill={"Grelha",4,"inside","Asse um peixe com uma madeira."},
-    Purifier={"Purificador",4,"inside","Destile água do mar com uma madeira."},
+    Purifier={"Purificador",4,"inside","Use água do mar e 1 madeira."},
     Chest={"Baú",6,"inside","Guarde até 12 pilhas compartilhadas."},
     Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
 }
 for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
 B.types.Grill.cost.Scrap=2
 B.types.Purifier.cost.Plastic=3
-B.stations={Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
+B.types.Reinforced.cost.Stone=3
+B.types.Planter.cost.Leaf=3
+B.durability={Foundation=100,Reinforced=220}
+B.stations={Planter={extra="Leaf"},Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
 local dx,dz={0,1,0,-1},{-1,0,1,0}
 function B.dir(r) return dx[r+1],dz[r+1] end
 function B.hinge(fraction)
@@ -64,6 +69,17 @@ function B.xyz(p)
     end
     return x,p.h*8,z
 end
+-- One shared corner cap for up to four edges. A full post replaces it.
+function B.ends(q)
+    local a,b=B.dir(q.r)
+    local x,z=q.x+(1+a)/2,q.z+(1+b)/2
+    return x-b/2,z-a/2,x+b/2,z+a/2
+end
+function B.pose(q,angle)
+    local frame=CFrame.new(B.xyz(q))*CFrame.Angles(0,-math.pi*q.r/2,0)
+    if q.k=="Door" then frame=frame*B.hinge(angle or (q.open and 1 or 0)) end
+    return frame
+end
 function B.set(s,p,add)
     local t,i=B.socket(p)
     local value=add and p or nil
@@ -74,7 +90,7 @@ function B.set(s,p,add)
 end
 function B.walk(s,x,z,h)
     local p=s.tile[key(x,z,h)]
-    return p and (p.k=="Foundation" or p.k=="Floor" or p.k=="Flat" or p.k=="Net")
+    return p and (B.durability[p.k]~=nil or p.k=="Floor" or p.k=="Flat" or p.k=="Net")
 end
 function B.onDeck(s,x,y,z)
     if y<.55 then return false end
@@ -91,7 +107,7 @@ function B.onDeck(s,x,y,z)
 end
 local function floor(s,x,z,h)
     local q=s.tile[key(x,z,h)]
-    return q and (q.k=="Foundation" or q.k=="Floor")
+    return q and (B.durability[q.k]~=nil or q.k=="Floor")
 end
 local function supported(s,p)
     local x,z,h,k=p.x,p.z,p.h,p.k
@@ -131,11 +147,24 @@ local function enclosed(s,x,z)
     return true
 end
 function B.valid(s,p)
+    if p.h==0 and s.predator and B.types[p.k][3]=="tile" then
+        local x,_,z=B.xyz(p)
+        if math.abs(x-s.predator.X)<9.3 and math.abs(z-s.predator.Z)<9.3 then
+            return false,"Aguarde o tubarão passar"
+        end
+    end
+    local coast=s.coast
+    if coast then
+        local u,_,w=B.xyz(p)
+        if u+6>=coast.x and u<coast.x+83 and w>=coast.z-57-coast.span and w<=coast.z+57 then
+            return false,"Deixe espaço para a ilha"
+        end
+    end
     local x,z,h,r,k=p.x,p.z,p.h,p.r,p.k
     local t,i=B.socket(p)
     if s[t][i] then return false,"Espaço ocupado" end
     if t=="tile" then
-        if (h==0)~=(k=="Foundation" or k=="Net") then return false,"Andar incorreto" end
+        if (h==0)~=(B.durability[k]~=nil or k=="Net") then return false,"Andar incorreto" end
         if h==0 then
             if k=="Net" and enclosed(s,x,z) then return false,"Use uma borda livre" end
             s.tile[i]=p
@@ -153,15 +182,24 @@ function B.valid(s,p)
             local under=s.tile[key(x,z,h-1)]
             if under and under.k=="Roof" then return false,"Há um telhado inclinado" end
         end
+    elseif t=="door" then
+        local dx,dz=B.dir(r)
+        if s.inside[key(x+dx,z+dz,h)] then return false,"Deixe a porta abrir" end
     elseif t=="inside" then
+        for j=0,3 do
+            local door=s.door[B.edge(x,z,h,j)]
+            if door and door.r==(j+2)%4 then return false,"Área de abertura da porta" end
+        end
         if k=="Stairs" then
-            if s.tile[key(x,z,h+1)] or s.edge[B.edge(x,z,h,r)] or s.edge[B.edge(x,z,h,(r+2)%4)] then
+            if s.edge[B.edge(x,z,h+1,r)] or s.tile[key(x,z,h+1)] or s.edge[B.edge(x,z,h,r)] or s.edge[B.edge(x,z,h,(r+2)%4)] then
                 return false,"Libere a passagem da escada"
             end
         end
     elseif t=="edge" then
         local a,b=B.dir(r)
         for j=0,1 do
+            local stair=s.inside[key(x+a*j,z+b*j,h-1)]
+            if stair and stair.k=="Stairs" and stair.r==(r+j*2)%4 then return false,"Saída da escada" end
             local o=s.inside[key(x+a*j,z+b*j,h)]
             if o and o.k=="Stairs" and o.r%2==r%2 then return false,"Passagem da escada" end
         end
@@ -183,7 +221,7 @@ function B.removable(s,p)
     if p.cargo and #p.cargo>0 then return false,"Recolha os itens da rede" end
     B.set(s,p,false)
     local ok=true
-    if p.k=="Foundation" then
+    if B.durability[p.k]~=nil then
         local queue,seen={{0,0}},{[key(0,0,0)]=true}
         local head=1
         while head<=#queue do
@@ -199,10 +237,10 @@ function B.removable(s,p)
                 end
             end
         end
-        for i,q in pairs(s.tile) do if q.k=="Foundation" and not seen[i] then ok=false break end end
+        for i,q in pairs(s.tile) do if B.durability[q.k]~=nil and not seen[i] then ok=false break end end
     end
     for _,q in pairs(s.byId) do
-        if q.k~="Foundation" and not supported(s,q) then ok=false break end
+        if not B.durability[q.k] and not supported(s,q) then ok=false break end
     end
     B.set(s,p,true)
     if not ok then return false,"Outra peça depende deste apoio" end
@@ -238,4 +276,41 @@ function B.refund(p)
     for k,n in pairs(B.types[p.k].cost) do if n>=2 then out[k]=math.floor(n/2) end end
     return out
 end
+function B.shapes(origin,q,open,fn)
+        local cf,rot,v=CFrame.new,CFrame.Angles,Vector3.new
+        local k=q.k
+        local frame=origin*B.pose(q,0)
+        local function box(x,y,z,w,h,d,slope)
+            return fn(frame*cf(x,y,z)*rot(slope or 0,0,0),v(w,h,d))
+        end
+        if k=="Planter" then return box(0,.75,0,5,1.5,3.1)
+        elseif k=="Wall" then return box(0,4,0,8,8,.45)
+        elseif k=="Half" then return box(0,2,0,8,4,.45)
+        elseif k=="Fence" then return box(0,1.45,0,8,2.9,.38)
+        elseif k=="Post" then return box(0,4,0,.8,8,.8)
+        elseif k=="Grill" then return box(0,1.28,0,3.6,2.56,2.62)
+        elseif k=="Purifier" then return box(0,1.69,0,3.88,3.38,2.44)
+        elseif k=="Chest" then return box(0,1.45,0,4.4,2.9,3.2)
+        elseif k=="Frame" then
+            return box(-3.25,3.44,0,1.5,6.88,.56) or box(3.25,3.44,0,1.5,6.88,.56)
+                or box(0,7.44,0,8,1.12,.56)
+        elseif k=="Door" then
+            return fn(frame*B.hinge(open and 1 or 0)*cf(0,3.44,0),v(5,6.88,.35))
+        elseif k=="Stairs" then return box(0,4-.19*math.sqrt(2),0,5.9,.38,math.sqrt(128),math.pi/4)
+        elseif k=="Roof" then return box(0,2,0,8,.39,math.sqrt(80),math.atan(.5))
+        else return box(0,-.3,0,8,.6,8) end
+    end
+function B.occupied(origin,q,open,players,rootOf)
+        return B.shapes(origin,q,open,function(frame,size)
+            for _,p in ipairs(players:GetPlayers()) do
+                local root=rootOf(p)
+                if root then
+                    local d=frame:PointToObjectSpace(root.Position)
+                    if math.abs(d.X)<size.X/2+.94 and math.abs(d.Z)<size.Z/2+.94
+                        and math.abs(d.Y)<size.Y/2+2.25 then return true end
+                end
+            end
+            return false
+        end)
+    end
 return B

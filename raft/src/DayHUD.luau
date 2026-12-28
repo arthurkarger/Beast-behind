@@ -36,19 +36,17 @@ local function group(p,name,w,h,y)
     return make(p,"CanvasGroup",name,{Size=px(w,h),AnchorPoint=mid,Position=at(.5,0,0,y),
         BackgroundTransparency=1})
 end
-local hud=group(screen,"Day",254,74,40)
+local hud=group(screen,"Day",238,52,22)
 local hudScale=scale(hud)
-local track=box(hud,"Track",28,52,200,10,ink,5)
-local progress=box(track,"Elapsed",3,3,1,4,aqua,3)
-local title=label(hud,"DAY 01",48,9,91,42,26,cream,2.8)
-box(hud,"Timer shadow",144,16,87,34,color("091B30"),17)
-box(hud,"Timer",144,13,87,34,ink,17)
-local clock=label(hud,"05:00",144,13,87,34,21,gold)
+local title=label(hud,"DAY 01",43,4,91,42,26,cream,2.8)
+box(hud,"Timer shadow",138,11,87,34,color("091B30"),17)
+box(hud,"Timer",138,8,87,34,ink,17)
+local clock=label(hud,"05:00",138,8,87,34,21,gold)
 local icons={}
 for i=1,5 do
     local holder=box(hud,"Period"..i,0,0,42,42)
     holder.AnchorPoint=mid
-    holder.Position=px(29,30)
+    holder.Position=px(23,25)
     local z=scale(holder)
     if i==5 then
         box(holder,"Night",3,3,36,36,ink,18)
@@ -103,11 +101,11 @@ local zoom=1
 local function resize()
     local size=screen.AbsoluteSize
     zoom=math.clamp(math.min((size.X-125)/254,size.Y/395),.61,1.12)
-    hudScale.Scale=zoom
-    hud.Position=at(.5,0,0,40*zoom)
+    hudScale.Scale=zoom*.74
+    hud.Position=at(.5,0,0,21*zoom+1)
     bannerScale.Scale=math.min(zoom,(size.X-12)/398)
-    banner.Position=at(.5,0,0,113*zoom)
-    last.Position=at(.5,0,0,107*zoom)
+    banner.Position=at(.5,0,0,82*zoom)
+    last.Position=at(.5,0,0,76*zoom)
 end
 screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 resize()
@@ -167,6 +165,7 @@ local chime=voice(ping,1.31,.23)
 local greeted,showAt
 callout.Visible=false
 local function notice(D,info,t,remaining)
+    if info.day==1 then greeted=nil callout.Visible=false return end
     local id=motion.discovery
     local r=names[id]
     if not r or t<r[5] or remaining<=D.final or (remaining<=D.warning and remaining>D.warning-D.holdWarning) then callout.Visible=false return end
@@ -179,7 +178,7 @@ local function notice(D,info,t,remaining)
     callout.Visible=age<3.9
     if not callout.Visible then return end
     local u=smooth(age/.32)
-    callout.Position=at(.5,0,0,(110+12*u)*zoom)
+    callout.Position=at(.5,0,0,(82+12*u)*zoom)
     callout.GroupTransparency=1-u*smooth((3.9-age)/.43)
     callScale.Scale=math.min(zoom,(screen.AbsoluteSize.X-8)/398)*(.79+.21*u+.055*math.sin(math.pi*u))
 end
@@ -194,8 +193,8 @@ function H.active(D,info,t,remaining)
         title.Text=name(previous)
         title.TextSize=previous>=1000 and 17 or previous>=100 and 21 or 26
         hud.Visible=true
-        hudScale.Scale=zoom*.78
-        animate(hudScale,{Scale=zoom},.35)
+        hudScale.Scale=zoom*.74*.78
+        animate(hudScale,{Scale=zoom*.74},.35)
         animate(hud,{GroupTransparency=0},.26)
     end
     notice(D,info,t,remaining)
@@ -207,10 +206,9 @@ function H.active(D,info,t,remaining)
         icon.node.Visible=true
         icon.zoom.Scale=.44
         icon.node.Rotation=-27
-        animate(icon.zoom,{Scale=1},.26)
+        animate(icon.zoom,{Scale=.84},.26)
         animate(icon.node,{Rotation=0},.25)
     end
-    progress.Size=px(math.max(1,194*math.min(t/info.length,1)),4)
     local left=info.length-t
     local warn=left<=D.warning and left>D.warning-D.holdWarning and left>D.final
     if warn and not announced then
@@ -228,7 +226,6 @@ function H.active(D,info,t,remaining)
     clock.Text=string.format("%02d:%02d",math.floor(seconds/60),seconds%60)
     last.Visible=seconds<=D.final and seconds>0
     clock.TextColor3=last.Visible and coral or gold
-    progress.BackgroundColor3=last.Visible and coral or seconds<=D.warning and gold or aqua
     if last.Visible then
         play(tick)
         lastScale.Scale=zoom*1.26

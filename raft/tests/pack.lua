@@ -151,7 +151,7 @@ for _,touch in ipairs({false,true}) do
             seen=seen+1
         end
     end
-    assert(seen==15)
+    assert(seen==17)
     bag[5]={k="Leaf",n=9}
     workshop:modeTo("craft")
     local craft=child(modal,"CraftRope")
@@ -183,7 +183,7 @@ for _,touch in ipairs({false,true}) do
     Vector3.new,Vector2.new=pt,pt
     table.clear=table.clear or function(tab) for k in pairs(tab) do tab[k]=nil end end
     local target={Position=pt(0,0,5),Parent=true,GetAttribute=function() return "Coconut" end}
-    services.CollectionService={GetTagged=function() return {target} end}
+    services.CollectionService={GetTagged=function(_,tag) return tag=="ShorePickup" and {target} or {} end}
     services.UserInputService.GetMouseLocation=function() return pt(422,195) end
     local zoom=52
     local function project(_,p) return pt(422+p.X*zoom,195-p.Y*zoom),p.Z>0 end
@@ -216,5 +216,5 @@ for _,touch in ipairs({false,true}) do
     H.update(part,6,"idle")
     assert(not cue.Visible and not marker.Visible and not child(screen,"Vitals").Visible)
     Vector3.new,Vector2.new=oldV,oldV2
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 15 menu choices, multi-craft and chest transfers")
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 17 menu choices, multi-craft and chest transfers")
 end

@@ -81,6 +81,8 @@ local t=1000
 local B=dofile("src/BuildRules.luau")
 a.UserId,b.UserId=100,101
 local modules={Survival=dofile("src/Survival.luau"),WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
+modules.Expedition=function() return {attach=function() end,leave=function() end,score=function() end,follow=function() end,complete=function() end} end
+modules.ReefShark=function() return {step=function() end,clear=function() end} end
 local day,manager
 modules.DayServer=function(_,_,_,env)
     if arg[1]=="profile" then

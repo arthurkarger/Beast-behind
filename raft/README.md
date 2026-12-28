@@ -1,45 +1,30 @@
-# 4 Weeks on a Raft · 0.6.0
+# 4 Weeks on a Raft · 0.5.1
 
-O arquivo publicado é [4WeeksOnARaft_0.6.0.rbxlx](../4WeeksOnARaft_0.6.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+[Mapa para Roblox Studio](../4WeeksOnARaft_0.5.1.rbxlx) · [Telas no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=15-958)
 
-## Survival Instinct
+**Survival & World Refinement** usa o código da 0.6.0, commit cc0966b. A numeração 0.5.1 identifica esta entrega. A publicação automática do Place só acontece na main.
 
-**Pode nadar até a ilha assim que ela aparecer.** A jangada percorre 142 studs em 36 segundos e freia perto da praia. A ilha fica parada, com colisão e coleta ativas. Se você ainda estiver em terra ou na água ao entardecer, o retorno acontece durante a transição. A ilha só é removida depois desse retorno.
+## Primeira viagem
 
-Use **E** ou toque na ação junto ao objeto. A tecla F também funciona. Só aparece um alvo de cada vez. Mirar ajuda a escolher entre objetos próximos. A etiqueta mede 116 × 28 pixels, com área de toque de 116 × 48. O [estudo de interface no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=11-958) mostra os ícones, as barras e a janela de pesca.
+1. Use o gancho ou pegue objetos próximos com **E** ou toque. No primeiro dia há apenas materiais à deriva. Aproveite os cinco minutos para montar uma fonte de água.
+2. Abra a mochila com **I** ou o botão da mochila e escolha **Fabricar**. Duas fibras dão uma corda. As setas na receita inferior alternam entre vara, copo, machado, picareta, lança, martelo e bandagem. Toque na receita para fabricar. Mova a ferramenta para um dos seis atalhos e selecione-o.
+3. Encha o copo perto da borda com um clique ou **Encher**. Em **Construir → Utilidades**, instale o purificador. Ele recebe o copo com água do mar e uma madeira. Após 18 segundos, recolha a água. Beber ou regar devolve o copo vazio.
+4. Lance a vara da jangada, espere a mordida e puxe quando o ponteiro entrar no verde. A captura pode ser sardinha, pargo, cavala, atum ou dourado. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
+5. Nas ilhas, use o machado nas árvores e a picareta nas rochas. Cada árvore ou rocha acaba depois da última coleta. Procure frutas, fibras, madeira e baús. Os baús incluem sementes de tomate, cenoura e melancia. Selecione uma semente e interaja com o canteiro duas vezes para plantar e regar. A colheita devolve uma semente. Preparos e plantações permanecem na jangada durante a viagem.
+6. A partir do segundo dia, se o tubarão sinalizar o ataque, saia da água ou aproxime-se com a lança equipada e golpeie. O martelo repara 48 pontos de uma fundação por madeira. Uma fundação comum tem 100 pontos e uma reforçada tem 220. Se outra peça depende dela ou há alguém em cima, sobra um apoio com 1 ponto até o reparo.
+7. Use a bandagem no atalho para recuperar 38 de vida. Para reanimar, chegue a até 8 studs do marcador de um aliado e use **E** ou toque em **Reanimar** com uma bandagem na mochila. O aliado retorna ao convés com 42 de vida e o inventário preservado. Se todos caírem, **Nova partida** reinicia o servidor de jogo para toda a equipe, com a jangada original.
 
-### Primeiros dias
+O recorde individual conta os dias concluídos com vida durante a participação. A gravação usa UpdateAsync e mantém o maior valor. Se o DataStore estiver indisponível, a tela de resultado informa que a gravação ficou sem confirmação.
 
-1. Recolha madeira, fibras, plástico e sucata. Abra a mochila e use **Fabricar** para trançar uma corda com duas fibras. Faça a vara com três madeiras e uma corda. Se ela estiver na mochila, mova-a para um dos seis atalhos e selecione-o.
-2. Na jangada, mire em água livre e clique ou toque em **Pescar**. Espere a mordida e puxe quando o cursor estiver na faixa verde. Q ou o botão de cancelar solta a linha. No nevoeiro e na tempestade cresce a chance de peixes maiores.
-3. Em **Construir → Utilidades**, coloque a grelha e o purificador no piso. Cada uso consome uma madeira. O purificador capta água do mar automaticamente. Para assar um peixe específico, selecione-o. Sem seleção de peixe, a grelha usa o primeiro peixe cru na mochila.
-4. Interaja de novo quando aparecer **Recolher**. Qualquer tripulante pode buscar o resultado. Se não couber, o item fica na estação. Coma ou beba pela mochila ou selecione o atalho e clique ou toque no botão de ação.
+## Ajustes de jogo
 
-| Estação | Materiais de construção | Tempo por uso |
-| --- | --- | --- |
-| Grelha | 4 madeiras e 2 sucatas | 14 s |
-| Purificador | 4 madeiras e 3 plásticos | 18 s |
+- [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21, quando alcança o limite. A frequência de ataques usa um intervalo médio de 78, 60, 48 ou 38 segundos, além da busca e da aproximação.
+- [BuildRules](src/BuildRules.luau) define encaixes, volumes de colisão, custos de construção, estações e resistência. O convés estável e o casco visual usam a mesma transformação local de cada peça. Os cantos compartilham um arremate que dá lugar ao pilar.
+- [DayConfig](src/DayConfig.luau) controla os 300 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Após dois eventos iguais seguidos, o próximo sorteio redistribui os pesos entre os demais.
 
-| Consumo | Saciedade | Hidratação |
-| --- | ---: | ---: |
-| Coco | 12 | 24 |
-| Manga | 22 | 10 |
-| Água potável | 0 | 42 |
-| Sardinha assada | 32 | 0 |
-| Pargo assado | 43 | 0 |
-| Atum assado | 56 | 0 |
+## Ilhas e eventos
 
-Cada jogador começa com 100 de saciedade e hidratação. A saciedade cai um ponto a cada 8 segundos e a hidratação a cada 6 segundos, ou 7 durante tempestades. Na água o consumo sobe 35%. Abaixo de 21 há um aviso. Com qualquer barra vazia o jogador perde vida. Com as duas em 55 ou mais a vida se recupera. O desgaste para durante a transição. Quem renasce mantém o inventário da sessão e volta com 70 nos dois medidores.
-
-### Navegação e testes
-
-O servidor cria uma única ilha ancorada no espaço do dia. O atributo Course do convés sincroniza origem, duração e horário com os clientes. Os volumes de colisão e o ponto de renascimento estão soldados ao convés. A corrente simulada de mar aberto é desligada durante o evento. O servidor reserva o trajeto para impedir a construção dentro da costa. Na transição, o grupo volta a bordo antes que o servidor recoloque a jangada e os passageiros na origem, sob o escurecimento da câmera.
-
-No Studio, force cada variante com os comandos abaixo. Em dois clientes, pule na água antes da atracação, suba na praia e pegue uma fruta enquanto o outro jogador continua no convés. Confira a estabilidade ao saltar, andar em pisos superiores e entrar no servidor durante a aproximação. Teste a pesca antes e depois de atracar e dispute a mesma refeição. Confira ainda a passagem de dia com alguém na ilha e o retorno da câmera.
-
-## Uncharted Waters
-
-O servidor sorteia um acontecimento por dia, inclusive no primeiro. Se o mesmo evento ocorrer por dois dias seguidos, o próximo sorteio o exclui e mantém os pesos relativos dos demais. Os pesos, as variantes, a densidade e as recompensas ficam em [WatersConfig](src/WatersConfig.luau).
+O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 segundos e a terra permanece fixa desde o primeiro instante. O jogador pode nadar até a praia antes da ancoragem. Durante a tempestade, a corrente e a queda de visibilidade dificultam a coleta. Depois de 8 segundos contínuos no mar, o nadador sofre dano até sair.
 
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
@@ -48,15 +33,15 @@ O servidor sorteia um acontecimento por dia, inclusive no primeiro. Se o mesmo e
 | Ocean Storm | 20% | Entram nuvens, vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
 | Lost in the Fog | 15% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
 
-![Estudo das três ilhas no Blender](art/Coasts.jpg)
+![Emerald Isle, Rocky Haven e Palm Cove no Blender](art/Coasts.jpg)
 
 Da esquerda para a direita, Emerald Isle, Rocky Haven e Palm Cove. Esta imagem mostra os modelos no Blender com os pontos possíveis de coleta. Cada partida usa uma seleção desses pontos. [Avisos de descoberta no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=9-921).
 
-Para reconstruir os modelos, execute `blender -b -t 3 --python-exit-code 1 -P art/islands.py` em raft. O script atualiza [IslandForms.blend](art/IslandForms.blend) e a tabela Luau. As posições ficam em [IslandLayouts](src/IslandLayouts.luau).
+Para reconstruir os modelos, execute `blender -b -t 3 --python-exit-code 1 -P art/islands.py` em raft. O script atualiza [IslandForms.blend](art/IslandForms.blend) e a tabela Luau. Os vértices e faces de cada terreno estão em [shores.py](art/shores.py). A exportação converte essas faces desenhadas à mão em prismas nativos. As posições ficam em [IslandLayouts](src/IslandLayouts.luau).
 
 ## A New Dawn
 
-Cada servidor inicia no dia 1 e repete dias de cinco minutos com uma viagem de seis segundos entre eles. O aviso aparece no último minuto. Os dez segundos finais têm contagem sonora. Até o fim dos cinco minutos, todos podem construir, fabricar e recolher materiais. Quem está na água volta automaticamente durante a transição. A jangada, as construções e os itens armazenados permanecem na partida.
+Cada partida inicia no dia 1 e repete dias de cinco minutos com uma viagem de seis segundos entre eles. O aviso aparece no último minuto. Os dez segundos finais têm contagem sonora. Até o fim dos cinco minutos, todos podem construir, fabricar e recolher materiais. Quem está na água volta automaticamente durante a transição. A jangada, as construções e os itens armazenados permanecem na partida.
 
 | Período | Segundos de jogo |
 | --- | --- |
@@ -95,7 +80,7 @@ O comando de evento escolhe a próxima preparação. O marcador de diagnóstico 
 
 ## Construção e fabricação
 
-Entre em um servidor novo. Recolha quatro madeiras, abra **Construir**, escolha **Fundações** e mire na água ao lado do convés. As estruturas são compartilhadas e duram a partida inteira, inclusive depois de morrer ou sair. Uma nova partida começa na jangada original.
+Entre em um servidor novo. Recolha quatro madeiras, abra **Construir**, escolha **Fundações** e mire na água ao lado do convés. As estruturas são compartilhadas e duram a partida inteira, enquanto restar algum sobrevivente. Uma nova partida começa na jangada original.
 
 | Ação | PC | Celular |
 | --- | --- | --- |
@@ -126,7 +111,7 @@ Verde indica encaixe válido. Amarelo indica que faltam materiais. Vermelho sina
 - O baú aceita 12 pilhas. Escolha uma pilha na mochila para depositar ou no baú para retirar. O gancho fica com o jogador. A rede ocupa uma célula da borda. Instale-a no caminho dos objetos, por exemplo ao lado dos barris laranja da jangada. Cada objeto ocupa uma das cinco vagas e o barril mantém o conteúdo original.
 - O autor pode remover uma peça enquanto estiver conectado. Ao sair, libera a peça para a tripulação. A remoção devolve metade de cada material, arredondada para baixo. A base inicial é protegida. Esvazie depósitos e redes e remova as peças dependentes antes dos apoios.
 - O servidor administra inventários e encaixes em uma fila de eventos sem esperas. A colisão usa o mesmo referencial estável de Deck. Os modelos visuais ficam no Hull local que já navega com as ondas. O servidor envia as mudanças e o estado inicial para quem entra depois.
-- [Planejamento no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=7-796). Os 19 modelos editáveis de construção, pesca e coleta ficam em [Structures.blend](art/Structures.blend). Rode `blender -b -t 3 --python-exit-code 1 -P art/structures.py` na pasta raft para regenerar a cena e a tabela Structures.luau.
+- [Planejamento no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=7-796). Os 39 modelos editáveis de construção, pesca e coleta ficam em [Structures.blend](art/Structures.blend). Rode `blender -b -t 3 --python-exit-code 1 -P art/structures.py` na pasta raft para regenerar a cena e a tabela Structures.luau.
 
 ## O que mudou na 0.2.1
 
@@ -137,7 +122,7 @@ Verde indica encaixe válido. Amarelo indica que faltam materiais. Vermelho sina
 
 ## Coleta no mar
 
-Cada jogador entra com um gancho de madeira no primeiro atalho. Os recursos são compartilhados no oceano. A mochila é individual e dura até sair do servidor, inclusive ao renascer.
+Cada jogador entra com um gancho de madeira no primeiro atalho. Os recursos são compartilhados no oceano. A mochila é individual e dura até sair do servidor, inclusive em uma reanimação.
 
 | Ação | PC | Celular |
 | --- | --- | --- |
@@ -157,7 +142,7 @@ O gancho alcança até 40 studs, carrega em 1,05 s e captura materiais na volta.
 
 O arquivo [Scavenging.blend](art/Scavenging.blend) contém as duas peças do gancho e dez variantes de recursos. [Scavenging.glb](art/Scavenging.glb) contém a exportação de referência. Para reconstruir a arte, rode `blender -b -t 3 --python-exit-code 1 -P art/kit.py` a partir de raft. Isso recria os dois arquivos e a tabela `src/Forms.luau` a partir das transformações do Blender. Salve edições manuais em outra cópia.
 
-O jogo monta os objetos do mundo com peças nativas a partir da tabela. Os 24 ícones são ilustrações separadas com contorno e fundo transparente. [Icons.blend](art/Icons.blend) contém as camadas em projeção ortográfica. [Icons.json](art/Icons.json) guarda as formas usadas no jogo e no Figma em coordenadas de 64 unidades. Para regerar a cena de ícones e a tabela de execução, rode `blender -b -t 3 --python-exit-code 1 -P art/icons.py` na pasta raft. Isso substitui a cena de ícones e `src/Icons.luau`. A interface usa camadas 2D nativas reaproveitadas, sem câmeras por espaço ou uploads de imagens.
+O jogo monta os objetos do mundo com peças nativas a partir da tabela. Os ícones são ilustrações separadas com contorno e fundo transparente. [Icons.blend](art/Icons.blend) contém as camadas em projeção ortográfica. [Icons.json](art/Icons.json) guarda as formas usadas no jogo e no Figma em coordenadas de 64 unidades. Para regerar a cena de ícones e a tabela de execução, rode `blender -b -t 3 --python-exit-code 1 -P art/icons.py` na pasta raft. Isso substitui a cena de ícones e `src/Icons.luau`. A interface usa camadas 2D nativas reaproveitadas, sem câmeras por espaço ou uploads de imagens.
 
 O braço direito R6 recebe poses procedurais por cima do Animator. A corda do gancho e a linha de pesca usam Beam. Os novos efeitos sonoros usam arquivos internos do cliente Roblox.
 
@@ -180,6 +165,7 @@ lua tests/placement.lua
 lua tests/voyage.lua
 lua tests/waters.lua
 lua tests/survival.lua
+lua tests/refinement.lua
 lua tests/harvest.lua profile supply
 lua tests/rescue.lua
 python3 tests/framing.py
