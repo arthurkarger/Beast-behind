@@ -12,6 +12,15 @@ return function(server,rep,players,env)
     end
     env.publish=function(data) rep:SetAttribute("Voyage",data) end
     env.crew=import("ReturnCrew")(workspace:WaitForChild("Raft"),players)
+    local deck=env.deck
+    local home=deck.CFrame
+    require(rep:WaitForChild("Coast")).bind(deck,run)
+    env.resetCourse=function()
+        -- Recenter the ship and recalled passengers together during the wash.
+        local delta=home.Position-deck.Position
+        deck.CFrame=home
+        env.crew.translate(delta)
+    end
     local rng=Random.new()
     local events=import("SeaEvents")(rng,env)
     env.events=events

@@ -13,7 +13,9 @@ local function ease(n) n=clamp(n) return n*n*(3-2*n) end
 local folder=Instance.new("Folder")
 folder.Name="SalvageProps"
 folder.Parent=workspace
-local center=M.flat(workspace:WaitForChild("Raft"):WaitForChild("Deck").Position)
+local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
+M.deck=deck
+local center=M.flat(deck.Position)
 local start=Motion.start(workspace.Terrain)
 local view={rigs={},floats={}}
 local gear,applied,openings={},{},{}
@@ -87,22 +89,22 @@ function view.leave(p)
     view.rigs[p]=nil
     dropGear(p)
 end
-local function equip(p)
-    local grip=Kit.prop("Grip",folder)
-    local hook=Kit.prop("Hook",folder)
+local function equip(p,rod)
+    local grip=Kit.prop(rod and "Rod" or "Grip",folder)
+    local hook=Kit.prop(rod and "Bobber" or "Hook",folder)
     local a=Instance.new("Attachment")
-    a.Parent=grip.Axle
+    a.Parent=rod and grip.Tip or grip.Axle
     local b=Instance.new("Attachment")
-    b.Parent=hook.Shank
+    b.Parent=rod and hook.Pin or hook.Shank
     local rope=Instance.new("Beam")
     rope.Attachment0,rope.Attachment1=a,b
-    rope.Width0,rope.Width1=.085,.07
+    rope.Width0,rope.Width1=rod and .029 or .085,rod and .022 or .07
     rope.FaceCamera=true
     rope.Segments=8
     rope.Color=ColorSequence.new(rgb(255,209,129),rgb(201,138,63))
     rope.Enabled=false
     rope.Parent=a
-    gear[p]={grip=grip,hook=hook,rope=rope}
+    gear[p]={grip=grip,hook=hook,rope=rope,rod=rod}
     return gear[p]
 end
 local charging,reeling
@@ -114,7 +116,9 @@ function view.rig(p,r)
     if p~=player or (prev and prev.phase==r.phase and r.action~="equip") then return end
     if charging then charging:Stop() charging=nil end
     if reeling then reeling:Stop() reeling=nil end
-    if r.phase=="charge" then
+    if r.phase=="bite" then sound("volume_slider.ogg",1.45,.48)
+    elseif r.phase=="fishing" then sound("action_falling.ogg",2.4,.24,.42)
+    elseif r.phase=="charge" then
         charging=sound("action_footsteps_plastic.mp3",1.45,.16,1.05)
     elseif r.phase=="fly" then sound("action_falling.ogg",2.42,.27,.35)
     elseif r.phase=="float" then sound("impact_water.mp3",1.37,.4)
@@ -158,7 +162,8 @@ Run.PreSimulation:Connect(function()
         if r.equipped and motor and hum and hum.Health>0 and hum:GetState()~=Enum.HumanoidStateType.Swimming then
             local age=math.max(0,t-r.t)
             local angle=.44+.024*sin(3*t)
-            if r.phase=="charge" then angle=.44+1.95*ease(age/.42)
+            if r.rod then angle=r.phase=="bite" and 1.24+.08*sin(age*17) or r.phase=="fishing" and 1.13 or .77
+            elseif r.phase=="charge" then angle=.44+1.95*ease(age/.42)
             elseif r.phase=="fly" then angle=2.39-1.37*ease(age/.22)+.19*ease((age-.22)/.3)
             elseif r.phase=="float" then angle=1.21+.04*sin(t*4)
             elseif r.phase=="reel" then angle=1.12+.32*sin(age*13)
@@ -182,7 +187,30 @@ local function drawGear(p,r,t,wave,dt,cargo)
     local hum=ch and ch:FindFirstChildOfClass("Humanoid")
     if not arm or not root or not hum or hum.Health<=0 or not r.equipped
         or hum:GetState()==Enum.HumanoidStateType.Swimming then dropGear(p) return end
-    local g=gear[p] or equip(p)
+    if gear[p] and gear[p].rod~=r.rod then dropGear(p) end
+    local g=gear[p] or equip(p,r.rod)
+    if r.rod then
+        local casting=r.phase=="fishing" or r.phase=="bite"
+        local u=casting and clamp((t-r.t)/r.duration) or 0
+        local point=arm.CFrame*cf(0,-arm.Size.Y*.42,-.16)
+        local face=casting and r.to+v(0,0,deck.Position.Z-r.baseZ) or point.Position+root.CFrame.LookVector
+        local aim=M.flat(face-point.Position)
+        if aim.Magnitude<.01 then aim=v(0,0,-1) end
+        local pitch=casting and -.6+1.72*ease(u*2.6) or .62
+        if r.phase=="bite" then pitch=pitch+.055*sin(t*15) end
+        local pose=CFrame.lookAt(point.Position,point.Position+aim)*rot(-pitch,0,0)
+        g.grip:PivotTo(pose)
+        local tip=g.grip.Tip.Position
+        local bob=tip+v(0,-.87,0)
+        if casting then
+            bob=tip:Lerp(water(wave,face),u)+v(0,11*u*(1-u),0)
+            if u==1 and not g.landed then splash(bob,8,false) g.landed=true end
+            if r.phase=="bite" then bob=bob+v(0,.17*sin(t*19)-.18,0) end
+        else g.landed=false end
+        g.hook:PivotTo(cf(bob))
+        g.rope.Enabled=true
+        return
+    end
     local hand=arm.CFrame*cf(0,-arm.Size.Y*.41,-.18)*rot(-1.23,.22,0)
     g.grip:PivotTo(hand)
     local socket=hand*cf(0,.615,0)
@@ -233,6 +261,7 @@ end
 local accumulator=0
 local cargo={}
 function view.update(t,dt)
+    center=M.flat(deck.Position)
     local wave=time()-start
     table.clear(cargo)
     for p,r in pairs(view.rigs) do drawGear(p,r,t,wave,dt,cargo) end

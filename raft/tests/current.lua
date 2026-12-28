@@ -31,7 +31,8 @@ local function new(kind)
     count=count+1
     return o
 end
-local motion={}
+function deck:GetAttribute() return self.course end
+local motion={bind=function() end}
 local env=setmetatable({
     require=function() return motion end,
     Vector3={new=v},Instance={new=new},
@@ -106,6 +107,9 @@ update(1/30)
 checkAxis()
 assert(count==4)
 motion.throttle=0 hum.MoveDirection=zero update(.5) assert(drive.LineVelocity==0)
+deck.course=true update(.1) assert(not drive.Enabled,"island swimmers must be free")
+deck.course=nil motion.coast=true update(.1) assert(not drive.Enabled)
+motion.coast=false
 hum.Health=0
 update(1/30)
 assert(not drive.Enabled)

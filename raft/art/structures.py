@@ -116,6 +116,70 @@ for s in (-1,1):
 for i in range(-2,3):
     part('Weft',i*1.18,-.53,0,.115,.15,6.47,white)
     part('Warp',0,-.6,i*1.18,6.47,.15,.115,cord)
+group('Grill')
+for s in (-1,1):
+    for t in (-1,1):
+        part('Leg',s*1.28,.84,t*.9,.29,1.78,.3,timber,rz=s*8)
+        part('Shoe',s*1.36,.14,t*.9,.4,.28,.4,iron)
+    part('Handle',s*1.89,1.92,0,.53,.22,.85,cord)
+    part('Rim',0,2.21,s*1.17,3.56,.24,.18,iron)
+part('Kiln',0,1.78,0,3.55,.8,2.39,'C64529')
+part('Embers',0,2.19,0,3.31,.09,2.08,'542F28')
+for i in range(-4,5):
+    part('Rack',i*.375,2.34,0,.14,.14,2.42,'777481')
+for i in (-1,0,1):
+    part('Vent',i*.48,1.78,1.21,.26,.33,.07,iron)
+part('Meal',0,2.54,0,1.94,.32,.92,'FFAC53',ry=-12)
+part('Fin',1.03,2.54,.23,.55,.28,.78,'E85940',ry=24)
+for i in (-1,0,1):
+    part('Sear',i*.43,2.715,i*.094,.085,.04,.66,'A34425',ry=-25)
+group('Purifier')
+part('Sled',0,.22,0,3.86,.44,2.44,timber,shape='stud')
+for s in (-1,1):
+    part('Foot',s*1.63,.46,0,.22,.24,2.51,cord)
+part('Stove',-.77,.88,0,1.75,.86,1.8,iron)
+part('Embers',-.77,.89,.91,1.14,.45,.07,shadow)
+def upright(name,x,y,z,height,diameter,c):
+    part(name,x,y,z,height,diameter,diameter,c,rz=90,shape='tube')
+upright('Tank',-.77,2,0,1.48,1.94,teal)
+for h in (1.39,2.69): upright('Band',-.77,h,0,.15,2.03,white)
+upright('Hood',-.77,2.88,0,.24,1.69,sun)
+upright('Riser',-.77,3.16,0,.44,.28,palette[4])
+part('Pipe',.2,3.34,0,2.2,.29,.29,palette[4],shape='tube')
+upright('Spout',1.18,3.03,0,.69,.28,palette[4])
+upright('Nozzle',1.18,2.73,0,.25,.44,cord)
+upright('Cup',1.12,.99,0,1.1,1.03,'2997C5')
+upright('Lip',1.12,1.53,0,.12,1.12,white)
+upright('Meal',1.12,1.61,0,.05,.94,'48F8FA')
+part('Gauge',-.77,2,.986,.45,.85,.08,iron)
+part('Meter',-.77,1.95,1.04,.22,.52,.065,'54EAF0')
+group('Rod')
+upright('Handle',0,0,0,1.42,.27,shadow)
+upright('Wrap',0,0,0,.85,.29,cord)
+upright('Pole',0,2,0,2.81,.18,'E28B39')
+upright('Reed',0,4.42,0,2.14,.115,white)
+for h in (.66,1.35,3.39,4.88):
+    upright('Tie',0,h,0,.16,.23,red)
+part('Spool',0,.56,.27,.45,.58,.58,teal,shape='tube')
+part('Crank',.28,.56,.27,.21,.2,.2,iron,shape='tube')
+upright('Tip',0,5.45,0,.21,.21,iron)
+group('Bobber')
+upright('Float',0,.03,0,.64,.56,white)
+upright('BobTop',0,.31,0,.39,.58,red)
+upright('Pin',0,.64,0,.35,.105,sun)
+group('Coconut')
+upright('Fruit',0,.58,0,1.08,1.32,'945025')
+upright('Rind',0,.97,0,.32,1.27,'BC7538')
+upright('Crown',0,1.16,0,.15,1.04,'D39956')
+for x,z in ((-.2,0),(.14,-.2),(.14,.21)):
+    upright('Eye',x,1.25,z,.055,.22,shadow)
+part('Sprout',.48,1.22,-.23,.89,.14,.35,'8BBF35',ry=19,rz=18)
+group('Mango')
+part('Fruit',0,.56,0,1.12,1.16,.92,'FF9F22',rz=22)
+part('Blush',-.19,.89,0,.87,.66,.86,'F46925',rz=22)
+part('Stalk',-.29,1.27,0,.16,.42,.16,timber,rz=19)
+part('Leaf',.18,1.39,0,.99,.19,.55,'48B535',rz=-8,ry=12)
+
 bpy.context.view_layer.update()
 rows=['-- Generated from the Blender kit in art/structures.py.','return {']
 for name,g in groups.items():
@@ -129,5 +193,6 @@ for name,g in groups.items():
     rows.append('    },')
 rows.append('}')
 (out/'src'/'Structures.luau').write_text('\n'.join(rows)+'\n')
+bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'art'/'Structures.blend'),compress=True)
 print('Exported',len(groups),'models',len(bpy.data.objects),'parts')

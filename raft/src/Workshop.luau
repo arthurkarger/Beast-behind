@@ -10,7 +10,7 @@ return function(B,M,api)
         return (pos.X-x)^2+(pos.Y-y)^2+(pos.Z-z)^2<=range^2
     end
     local function public(q)
-        local data={id=q.id,k=q.k,x=q.x,h=q.h,z=q.z,r=q.r,owner=q.owner,open=q.open}
+        local data={id=q.id,k=q.k,x=q.x,h=q.h,z=q.z,r=q.r,owner=q.owner,open=q.open,batch=q.batch,sequence=q.sequence}
         if q.cargo then
             data.catch={}
             for i,v in ipairs(q.cargo) do data.catch[i]={k=v.k,variant=v.variant} end
@@ -59,6 +59,15 @@ return function(B,M,api)
     end
     function W.request(p,user,pos,t,op,a,b,c,d,e)
         if op=="closeChest" then user.chest=nil return end
+        if op=="craft" and a=="Rod" then
+            local rest=B.spend(user.bag,M.rodCost)
+            if not rest then return report(p,"Precisa de 3 madeiras e 1 corda") end
+            local bag=M.deposit(rest,{Rod=1})
+            if not bag then return report(p,"Mochila cheia") end
+            store(p,user,bag)
+            api.send(p,"gain",{Rod=1})
+            return
+        end
         if op=="craft" then
             if not integer(a,1,750) then return end
             local rest=B.spend(user.bag,{Leaf=2*a})
@@ -78,7 +87,7 @@ return function(B,M,api)
             if not near(pos,q,B.reach) then return report(p,"Chegue mais perto") end
             local coast=s.coast
             local x,_,z=B.xyz(q)
-            if coast and x+6>=coast.x and x<coast.x+83 and math.abs(z-coast.z)<57 then
+            if coast and x+6>=coast.x and x<coast.x+83 and z>=coast.z-57-coast.span and z<=coast.z+57 then
                 return report(p,"Deixe espaço para a ilha")
             end
             local ok,reason=B.valid(s,q)
@@ -118,6 +127,39 @@ return function(B,M,api)
             store(p,user,bag)
             api.send(p,"gain",refund)
             api.all("removed",q.id)
+        elseif op=="use" and B.stations[q.k] then
+            -- A queued interaction for an old batch must never buy another.
+            if (q.sequence or 0)~=b then return end
+            if q.batch then
+                if t<q.batch.ready then return report(p,"Ainda preparando") end
+                local loot={[q.batch.item]=1}
+                local bag=M.deposit(user.bag,loot)
+                if not bag then return report(p,"Mochila cheia") end
+                q.batch=nil
+                store(p,user,bag)
+                api.send(p,"gain",loot)
+            else
+                local cost={Wood=1}
+                local product="Water"
+                if q.k=="Grill" then
+                    local slot=user.bag[user.selected]
+                    if not slot or not M.items[slot.k].cooks then
+                        slot=nil
+                        for _,v in ipairs(user.bag) do
+                            if v and M.items[v.k].cooks then slot=v break end
+                        end
+                    end
+                    if not slot then return report(p,"Pesque um peixe primeiro") end
+                    cost[slot.k]=1
+                    product=M.items[slot.k].cooks
+                end
+                local bag=B.spend(user.bag,cost)
+                if not bag then return report(p,"Precisa de 1 madeira") end
+                q.batch={item=product,ready=t+B.stations[q.k].time}
+                store(p,user,bag)
+            end
+            q.sequence=b+1
+            api.all("station",q.id,q.batch or false,q.sequence)
         elseif op=="use" and q.k=="Door" then
             if t<(q.nextUse or 0) then return end
             if api.occupied(q,not q.open) then return report(p,"Passagem ocupada") end

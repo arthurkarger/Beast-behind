@@ -7,9 +7,9 @@ local C={
     names={island="Tropical Island",supply="Supply Waters",storm="Ocean Storm",fog="Lost in the Fog"},
     approach=36,
     loot={
-        Barrel={3,6,"Wood","Leaf","Plastic","Scrap"},
-        Crate={3,5,"Wood","Wood","Leaf","Rope","Plastic","Scrap"},
-        TideChest={6,10,"Wood","Wood","Scrap","Leaf","Rope","Plastic"},
+        Barrel={3,6,"Wood","Leaf","Plastic","Scrap","Coconut"},
+        Crate={3,5,"Wood","Wood","Leaf","Rope","Plastic","Scrap","Water","Mango"},
+        TideChest={6,10,"Wood","Wood","Scrap","Leaf","Rope","Plastic","Coconut","Mango"},
         Kindling={1,3,"Wood"},Flax={1,3,"Leaf"},
     },
 }

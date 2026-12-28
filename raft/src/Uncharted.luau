@@ -25,7 +25,7 @@ return function(server,rep,env,events,rng)
     end
     local function start(c)
         if not c.seeded then c.startDrift(c) end
-        if c.dock then c.arrival=c.started+c.duration publish(c) end
+        if c.dock then c.arrival=c.started+c.duration c.sail() publish(c) end
     end
     local function step(c,t)
         if c.dock and not c.docked and t>=c.arrival then c.dock() end

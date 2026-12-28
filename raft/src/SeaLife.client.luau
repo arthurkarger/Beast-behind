@@ -4,7 +4,8 @@ local RunService = game:GetService("RunService")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
 local cf,rot,v,rgb = CFrame.new,CFrame.Angles,Vector3.new,Color3.fromRGB
 local sin = math.sin
-local center = workspace:WaitForChild("Raft"):WaitForChild("Deck").Position
+local deck = workspace:WaitForChild("Raft"):WaitForChild("Deck")
+local center=deck.Position
 local start = Motion.start(workspace.Terrain)
 local art = Instance.new("Folder")
 art.Name = "SeaLife"
@@ -123,6 +124,7 @@ local function update(dt)
     local t = time()-start
     local clock = workspace:GetServerTimeNow()-1767225600
     local camera = workspace.CurrentCamera
+    center=deck.Position
     local eye = camera and camera.CFrame.Position or center
     for i,b in ipairs(birds) do fly(t,i,b,eye) end
     for i,f in ipairs(school) do swim(t,clock,i,f) end

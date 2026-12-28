@@ -19,7 +19,7 @@ for _,group in ipairs(B.groups) do
         definitions,primitives=definitions+1,primitives+#object
     end
 end
-assert(definitions==13)
+assert(definitions==15)
 local function pos(x,y,z) return {X=x,Y=y,Z=z} end
 local a,b={UserId=1},{UserId=2}
 local users,views={},{}

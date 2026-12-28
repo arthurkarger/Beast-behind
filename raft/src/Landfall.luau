@@ -1,5 +1,4 @@
--- Server-only. Build one anchored model offstage, then enable its actual
--- contacts and prompts by parenting it to the day folder on arrival.
+-- One solid server island from first sight to the cutscene. Only the raft travels.
 return function(server,rep,env,rng,config)
     local layouts=require(server:WaitForChild("IslandLayouts"))
     local shapes=require(rep:WaitForChild("IslandForms"))
@@ -21,23 +20,17 @@ return function(server,rep,env,rng,config)
     local function collect(c,m,k)
         local chest=k=="TideChest"
         local loot=config.reward(rng,k)
-        local prompt=Instance.new("ProximityPrompt")
-        prompt.KeyboardKeyCode=Enum.KeyCode.F
-        prompt.ActionText=chest and "Abrir" or "Coletar"
-        prompt.ObjectText=chest and "Tesouro" or k=="Kindling" and "Madeira" or "Fibra"
-        prompt.MaxActivationDistance=8
-        prompt.HoldDuration=chest and .55 or .18
-        prompt.RequiresLineOfSight=false
-        local point=m:FindFirstChild("Coffer") or m:FindFirstChild("Stem") or m:FindFirstChild("Binding")
-        prompt.Parent=point
-        local taken=false
-        c.own(prompt.Triggered:Connect(function(player)
-            if taken or not c.docked or not m:IsDescendantOf(c.folder) then return end
+        -- One client selector arbitrates deck, water and shore input.
+        local point=m:FindFirstChild("Coffer") or m:FindFirstChild("Stem") or m:FindFirstChild("Binding") or m:FindFirstChild("Fruit")
+        point:SetAttribute("Item",k)
+        point:AddTag("ShorePickup")
+        c.targets[point]=function(player)
+            if not c.started or not m:IsDescendantOf(c.folder) then return end
             if not env.collect(player,point.Position,k,loot) then return end
-            taken=true
-            prompt.Enabled=false
+            c.targets[point]=nil
+            point:RemoveTag("ShorePickup")
             if chest then reveal(m) else m:Destroy() end
-        end))
+        end
     end
     local function shuffle(list)
         local a={}
@@ -49,20 +42,25 @@ return function(server,rep,env,rng,config)
         return a
     end
     return function(c)
+        c.targets={}
         local name=c.variant
         local map=layouts[name]
         local x,z=coast.berth(env.rules,env.layout)
         z=z-map.landing
-        local origin=cf(deck.Position.X+x,0,deck.Position.Z+z)
+        local startZ=deck.Position.Z
+        local origin=cf(deck.Position.X+x,0,startZ+z-coast.distance)
         local land=Kit.prop(name,nil)
         land.Name="Landfall_"..c.day
         c.own(function()
+            c.targets={}
             c.docked=false
             deck:SetAttribute("IslandReach",nil)
+            deck:SetAttribute("Course",nil)
+            env.resetCourse()
             env.layout.coast=nil
             land:Destroy()
         end)
-        env.layout.coast={x=x,z=z}
+        env.layout.coast={x=x,z=z,span=coast.distance}
         for _,p in ipairs(land:GetChildren()) do
             p.CanCollide,p.CanQuery,p.CastShadow=true,true,true
         end
@@ -97,20 +95,24 @@ return function(server,rep,env,rng,config)
         end
         local sites=shuffle(map.sites)
         for i=1,rng:NextInteger(#sites-6,#sites-2) do
-            local k=i==1 and "Kindling" or i==2 and "Flax" or rng:NextNumber()<.5 and "Kindling" or "Flax"
+            local k=({"Coconut","Mango","Kindling","Flax","Coconut","Mango"})[i]
+                or rng:NextNumber()<.5 and "Kindling" or "Flax"
             collect(c,place(k,sites[i],nil,rng:NextInteger(1,360)),k)
         end
         land:SetAttribute("Center",origin.Position)
-        land:SetAttribute("Parts",#land:GetDescendants())
-        land.Parent=rep
+        land.Parent=c.folder
+        local function rescue(offset)
+            deck:SetAttribute("IslandReach",math.sqrt(x*x+(z-offset)^2)+118)
+        end
+        rescue(coast.distance)
+        function c.sail()
+            deck:SetAttribute("Course",coast.encode(c.arrival,c.duration,startZ))
+        end
         function c.dock()
             if c.docked then return end
-            deck:SetAttribute("IslandReach",math.sqrt(x*x+z*z)+118)
-            land.Parent=c.folder
             c.docked=true
-            env.clearLanding(land,origin.Position,function(px,pz)
-                return coast.height(shapes[name],px,pz)
-            end)
+            c.sail()
+            rescue(0)
         end
     end
 end

@@ -14,14 +14,14 @@ return function(ui,remote,M,view,root,phase,cancel)
     local hull=raft:WaitForChild("Hull")
     local deck=raft:WaitForChild("Deck")
     local solids=raft:WaitForChild("StructureCollision")
-    local base=deck.CFrame*cf(0,deck.Size.Y/2,0)
+    local function base() return deck.CFrame*cf(0,deck.Size.Y/2,0) end
     local filter=RaycastParams.new()
     filter.FilterType=Enum.RaycastFilterType.Include
     filter.FilterDescendantsInstances={solids,deck}
     local s=B.new()
     M.rules,M.layout=B,s
     local actions={}
-    local panel,ghost,preview,selected,nearby,kind,lastTint,lastPose,manualRotation
+    local panel,ghost,preview,selected,kind,lastTint,lastPose,manualRotation
     local layer,angle,nextScan,ready=0,0,0,0
     local focus=Instance.new("Highlight")
     focus.Name="Dismantle"
@@ -51,14 +51,17 @@ return function(ui,remote,M,view,root,phase,cancel)
             local a=(i-1)*math.pi*.4
             prop:PivotTo(visual()*at(q)*cf(1.75*math.sin(a),.16,1.75*math.cos(a))*rot(0,a,0))
         end
-        if #list==B.capacity then
-            local mark=Instance.new("BillboardGui")
-            mark.Size=UDim2.fromOffset(112,29)
-            mark.StudsOffset=v(0,2.3,0)
-            mark.MaxDistance=26
-            mark.Adornee=q.model:FindFirstChildWhichIsA("BasePart")
-            mark.Parent=display
-            local label=ui.widgets.text(mark,"Full","Rede cheia",0,0,112,29,18,yellow,2)
+    end
+    local function batch(q,data,t)
+        q.batch=data
+        local ready=data and data.ready<=t
+        q.done=ready==true
+        for _,p in ipairs(q.model:GetChildren()) do
+            if p.Name=="Embers" then p.Color=Color3.fromHex(data and not ready and "FF7824" or "542F28")
+            elseif p.Name=="Meal" or p.Name=="Fin" or p.Name=="Sear" then
+                p.Transparency=(ready or (data and q.k=="Grill")) and 0 or 1
+                if p.Name=="Meal" and q.k=="Grill" then p.Color=Color3.fromHex(ready and "FFAC53" or "F97676") end
+            end
         end
     end
     local function add(q,live)
@@ -71,17 +74,17 @@ return function(ui,remote,M,view,root,phase,cancel)
         if live then
             local pos=(visual()*at(q)).Position
             for _,part in ipairs(model:GetChildren()) do
-                if part:IsA("BasePart") then
+                if part:IsA("BasePart") and not B.stations[q.k] then
                     part.Transparency=.63
                     ui.widgets.tween(part,.18,{Transparency=0})
                 end
             end
             view.buildEffect(pos,false)
             if q.owner==player.UserId then
-                local cost=B.types[q.k].cost
-                ui:note("−"..cost.Wood.." madeira"..(cost.Rope and "   −3 cordas" or ""))
+                ui:note("Construção concluída")
             end
         end
+        if B.stations[q.k] then batch(q,q.batch,now()) end
     end
     local function toggleDoor(q,open)
         q.open=open
@@ -114,7 +117,6 @@ return function(ui,remote,M,view,root,phase,cancel)
             if ui.open then ui:toggle() end
         end
         resetPreview()
-        nearby=nil
         panel:modeTo(mode,kind)
     end
     function actions.close()
@@ -135,7 +137,7 @@ return function(ui,remote,M,view,root,phase,cancel)
     local function bounds()
         if kind=="Foundation" or kind=="Net" then return 0,0 end
         local part=root()
-        local floor=part and math.max(0,math.floor((part.Position.Y-base.Position.Y)/8)) or 0
+        local floor=part and math.max(0,math.floor((part.Position.Y-base().Position.Y)/8)) or 0
         local higher=kind=="Floor" or kind=="Roof" or kind=="Flat"
         return higher and 1 or 0,floor+(higher and 1 or 0)
     end
@@ -162,10 +164,6 @@ return function(ui,remote,M,view,root,phase,cancel)
             manualRotation=true
         end
     end
-    function actions.use()
-        if nearby and not ui.block and not ui.open then remote:FireServer("use",nearby.id) return true end
-        return false
-    end
     local function ray()
         local camera=workspace.CurrentCamera
         if ui.mobile then
@@ -177,8 +175,8 @@ return function(ui,remote,M,view,root,phase,cancel)
         return camera:ViewportPointToRay(p.X,p.Y)
     end
     local function findCandidate(beam)
-        local o=base:PointToObjectSpace(beam.Origin)
-        local d=base:VectorToObjectSpace(beam.Direction)
+        local o=base():PointToObjectSpace(beam.Origin)
+        local d=base():VectorToObjectSpace(beam.Direction)
         if math.abs(d.Y)<.006 then return end
         -- When the camera is below the next storey, aim at its supporting floor.
         local plane=layer*8
@@ -211,6 +209,10 @@ return function(ui,remote,M,view,root,phase,cancel)
         local def=B.types[kind]
         local have=B.total(ui.bag,"Wood")
         local line=def[1].."   •   "..have.."/"..def[2].." madeira"
+        if B.stations[kind] then
+            local key=B.stations[kind].extra
+            line=line.."   "..B.total(ui.bag,key).."/"..def.cost[key].." "..M.items[key].name
+        end
         if kind=="Net" then line=line.."   "..B.total(ui.bag,"Rope").."/3 cordas" end
         if not B.canPay(ui.bag,def.cost) then return false,line,yellow end
         return true,line,green
@@ -247,7 +249,7 @@ return function(ui,remote,M,view,root,phase,cancel)
         local part=root()
         if not part or now()<ready or (panel.mode~="remove" and panel.mode~="place") then return end
         ready=now()+.16
-        local pos=base:PointToObjectSpace(part.Position)
+        local pos=base():PointToObjectSpace(part.Position)
         aim(pos,0)
         if panel.mode=="place" then
             local ok,msg,tint=check(preview,pos)
@@ -270,7 +272,6 @@ return function(ui,remote,M,view,root,phase,cancel)
             elseif not ui.mobile and input.UserInputType==Enum.UserInputType.MouseButton1 then actions.confirm() end
             return true
         end
-        if code==Enum.KeyCode.E and actions.use() then return true end
         return false
     end
     function actions.message(op,a,b,c)
@@ -281,10 +282,13 @@ return function(ui,remote,M,view,root,phase,cancel)
         elseif op=="removed" and s.byId[a] then
             local q=s.byId[a]
             if panel.id==a then actions.close() end
-            if nearby==q then nearby=nil panel:near(nil) end
             view.buildEffect((visual()*at(q)).Position,true)
             q.model:Destroy()
             B.set(s,q,false)
+        elseif op=="station" and s.byId[a] then
+            local q=s.byId[a]
+            q.sequence=c
+            batch(q,b,now())
         elseif op=="caught" and s.byId[a] then caught(s.byId[a],b)
         elseif op=="door" and s.byId[a] then toggleDoor(s.byId[a],b)
         elseif op=="chest" and s.byId[a] then
@@ -292,14 +296,14 @@ return function(ui,remote,M,view,root,phase,cancel)
             if panel.mode=="chest" then panel:refresh() else change("chest") end
         elseif op=="gain" then
             ui:received(a)
-            if panel.mode=="craft" then ui:note("+"..a.Rope..(a.Rope==1 and " corda" or " cordas")) end
+            if panel.mode=="craft" then ui:note(a.Rod and "Vara de pesca pronta" or "+"..a.Rope..(a.Rope==1 and " corda" or " cordas")) end
         elseif op=="note" and ui.block then view.buildError() end
     end
     function actions.update(part,t,dt)
         if not part then return end
         local targeting=panel.mode=="place" or panel.mode=="remove"
         if not targeting and t<nextScan then return end
-        local pos=base:PointToObjectSpace(part.Position)
+        local pos=base():PointToObjectSpace(part.Position)
         if targeting then aim(pos,dt) return end
         nextScan=t+.13
         if panel.mode=="chest" then
@@ -307,24 +311,28 @@ return function(ui,remote,M,view,root,phase,cancel)
             if not q or (v(B.xyz(q))-pos).Magnitude>B.useRange or not B.onDeck(s,pos.X,pos.Y,pos.Z) then actions.close() end
             return
         end
-        nearby=nil
-        if not ui.open and not ui.block and phase()=="idle" and next(s.interact) and B.onDeck(s,pos.X,pos.Y,pos.Z) then
-            local best=B.useRange
-            local look=workspace.CurrentCamera.CFrame.LookVector
-            for _,q in pairs(s.interact) do
-                local delta=v(B.xyz(q))-pos
-                local d=delta.Magnitude
-                local score=d-.33*delta:Dot(look)
-                if d<=B.useRange and score<best then nearby,best=q,score end
+        for _,q in pairs(s.interact) do
+            if q.batch and not q.done and t>=q.batch.ready then batch(q,q.batch,t) end
+        end
+    end
+    function actions.targets(position,t,offer)
+        local frame=base()
+        local pos=frame:PointToObjectSpace(position)
+        if not B.onDeck(s,pos.X,pos.Y,pos.Z) then return end
+        for _,q in pairs(s.interact) do
+            local xyz=v(B.xyz(q))
+            if (xyz-pos).Magnitude<=B.useRange then
+                local label
+                if q.k=="Door" then label=q.open and "Fechar" or "Abrir"
+                elseif q.k=="Net" then label="Rede  "..#q.catch.."/5"
+                elseif q.k=="Chest" then label="Abrir baú"
+                elseif q.batch then
+                    local left=math.ceil(q.batch.ready-t)
+                    label=left>0 and left.." s" or "Recolher"
+                else label=q.k=="Grill" and "Assar" or "Purificar" end
+                offer("use",q.id,frame:PointToWorldSpace(xyz),q.k=="Net" and .45 or 3.2,label,q.sequence or 0)
             end
         end
-        local caption
-        if nearby then
-            if nearby.k=="Door" then caption=nearby.open and "Fechar porta" or "Abrir porta"
-            elseif nearby.k=="Net" then caption="Rede   "..#nearby.catch.."/5"
-            else caption="Abrir baú" end
-        end
-        panel:near(caption)
     end
     player.CharacterRemoving:Connect(function()
         change("idle")

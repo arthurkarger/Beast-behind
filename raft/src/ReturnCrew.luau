@@ -105,6 +105,11 @@ return function(raft,players)
             end
         end
     end
+    function crew.translate(delta)
+        for root,r in pairs(held) do
+            if root.Parent and r.player.Character==root.Parent then root.CFrame=root.CFrame+delta end
+        end
+    end
     function crew.release()
         for root,r in pairs(held) do
             if root.Parent then root.Anchored=r.anchor end

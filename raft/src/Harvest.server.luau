@@ -5,6 +5,7 @@ local Rep=game:GetService("ReplicatedStorage")
 local Run=game:GetService("RunService")
 local M=require(Rep:WaitForChild("Scavenge"))
 local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
+M.deck=deck
 local center=M.flat(deck.Position)
 local event=Instance.new("RemoteEvent")
 event.Name="OceanPlay"
@@ -120,7 +121,8 @@ local function publish(p,s) all("rig",p,s.rig) end
 local function pack(p,s) send(p,"bag",s.bag,s.selected) end
 local function idle(p,s,t,action)
     local slot=s.bag[s.selected]
-    s.rig={phase="idle",t=t,equipped=slot and slot.k=="Hook" or false,action=action}
+    s.rig={phase="idle",t=t,equipped=slot and (slot.k=="Hook" or slot.k=="Rod") or false,
+        rod=slot and slot.k=="Rod" or false,action=action}
     publish(p,s)
 end
 local function abort(p,s,t)
@@ -150,14 +152,16 @@ local api={pack=pack,send=send,all=all,users=users}
 require(server:WaitForChild("BuildPhysics"))(B,deck,Players,rootOf,api)
 local workshop=require(server:WaitForChild("Workshop"))(B,M,api)
 M.rules,M.layout=B,workshop.layout
+local life=require(server:WaitForChild("Survival"))(M,B,api,Random.new(),rootOf,deck,idle,publish)
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
     local s={bag=M.bag(),selected=1,credits=18,last=t,deadline=0,manual=0,sync=0}
     users[p]=s
+    life.reset(s,false)
     idle(p,s,t,"equip")
     p.CharacterRemoving:Connect(function()
-        if users[p] then s.chest=nil abort(p,s,now()) end
+        if users[p] then s.chest=nil life.reset(s,true) abort(p,s,now()) end
     end)
 end
 Players.PlayerAdded:Connect(attachPlayer)
@@ -172,7 +176,7 @@ local function reel(p,s,t)
     s.rig={phase="reel",t=t,sample=t,point=point,cargo={},equipped=true}
     publish(p,s)
 end
-local voyage
+local voyage,world
 local function request(p,op,a,b,c,d,e)
     local s=users[p]
     if not s then return end
@@ -185,6 +189,7 @@ local function request(p,op,a,b,c,d,e)
         if t<s.sync then return end
         s.sync=t+2
         pack(p,s)
+        life.sync(p,s)
         workshop.sync(p)
         for _,f in pairs(resources) do send(p,"add",f) end
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
@@ -195,12 +200,21 @@ local function request(p,op,a,b,c,d,e)
     if not root then return end
     local pos=root.Position
     local r=s.rig
+    if op=="fish" then
+        if r.phase=="idle" then life.cast(p,s,t,a) else life.strike(p,s,t,profile) end
+        return
+    end
     if op=="cancel" then
         if r.phase~="idle" then abort(p,s,t) end
         return
     end
     if r.phase=="idle" then
-        if op=="select" and integer(a,M.hotbar) then
+        if op=="shore" then
+            local day=world.events.current
+            local take=day and day.targets and typeof(a)=="Instance" and day.targets[a]
+            if take and t>=s.manual then take(p) end
+        elseif op=="eat" then life.consume(p,s,t,a,b)
+        elseif op=="select" and integer(a,M.hotbar) then
             s.selected=a
             idle(p,s,t,"equip")
             pack(p,s)
@@ -214,8 +228,12 @@ local function request(p,op,a,b,c,d,e)
             s.manual=t+0.3
             award(p,s,a)
         elseif op=="place" or op=="salvage" or op=="craft" or op=="transfer" or op=="use" or op=="closeChest" then
+            local before=s.bag[s.selected]
+            local k=before and before.k
             workshop.request(p,s,api.position(p),t,op,a,b,c,d,e)
-        elseif op=="charge" and r.equipped and t>=s.deadline then
+            local after=s.bag[s.selected]
+            if k~=(after and after.k) then idle(p,s,t) end
+        elseif op=="charge" and not r.rod and r.equipped and t>=s.deadline then
             if not M.onDeck(pos,center) then send(p,"note","Lance da jangada") return end
             s.rig={phase="charge",t=t,equipped=true}
             publish(p,s)
@@ -239,8 +257,9 @@ end
 event.OnServerEvent:Connect(request)
 
 local function stepPlayer(p,s,t,dt)
+    life.step(p,s,t,dt,profile)
     local r=s.rig
-    if r.phase=="idle" then return end
+    if r.rod or r.phase=="idle" then return end
     local root=rootOf(p)
     if not root or not M.onDeck(root.Position,center) then abort(p,s,t) return end
     local dest=M.flat(root.Position)
@@ -299,6 +318,7 @@ local t0=now()
 local drift,nextSpawn=false,t0
 local function startDrift(c)
     local t=now()
+    center=M.flat(deck.Position)
     profile=c and c.def.id
     rate=c and c.density or 1
     minimum=math.floor(M.floor*rate+.5)
@@ -325,32 +345,8 @@ local function settle()
         if s.rig.phase~="idle" then idle(p,s,now(),"finish") end
     end
 end
-voyage=require(server:WaitForChild("DayServer"))(server,Rep,Players,{
+world={
     deck=deck,rules=B,layout=workshop.layout,
-    clearLanding=function(land,origin,height)
-        -- A swimmer can reach the projected beach before the ship stops.
-        -- Only lift roots overlapping the new shore, leaving the deck alone.
-        local ray=RaycastParams.new()
-        ray.FilterType=Enum.RaycastFilterType.Include
-        ray.FilterDescendantsInstances={land}
-        ray.RespectCanCollide=true
-        for p in pairs(users) do
-            local root=rootOf(p)
-            if root then
-                local pos=root.Position
-                local x,z=pos.X-origin.X,pos.Z-origin.Z
-                if x>=-2 and x<=79 and math.abs(z)<=53 then
-                    local at=height(x,z)
-                    local hit=workspace:Raycast(Vector3.new(pos.X,48,pos.Z),Vector3.new(0,-54,0),ray)
-                    local y=hit and hit.Position.Y or at
-                    if y and pos.Y<y+2.8 then
-                        root.CFrame=root.CFrame+Vector3.new(0,y+3.4-pos.Y,0)
-                        root.AssemblyLinearVelocity=Vector3.zero
-                    end
-                end
-            end
-        end
-    end,
     collect=function(p,at,k,loot)
         local s=users[p]
         local t=now()
@@ -369,13 +365,15 @@ voyage=require(server:WaitForChild("DayServer"))(server,Rep,Players,{
     clearDrift=function() for id in pairs(resources) do remove(id) end end,
     inspect=function() return {structures=workshop.layout.count,looseResources=total,
         permanent=deck.Parent:GetDescendants(),temporary=resources} end,
-})
+}
+voyage=require(server:WaitForChild("DayServer"))(server,Rep,Players,world)
 event.Parent=Rep
 local last,netTick=t0,t0
 Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
     voyage.step(t)
+    center=M.flat(deck.Position)
     if not drift or not voyage.active(t) then last=t return end
     for p,s in pairs(users) do stepPlayer(p,s,t,t-last) end
     local sample=t>=netTick and next(workshop.layout.nets)

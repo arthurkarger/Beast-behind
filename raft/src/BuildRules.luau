@@ -6,7 +6,7 @@ B.groups={
     {"Pisos e telhados","Floor","Roof","Flat"},
     {"Escadas e suportes","Stairs","Post"},
     {"Armazenamento","Chest"},
-    {"Utilidades","Net"},
+    {"Utilidades","Net","Grill","Purifier"},
 }
 -- Display name, plank count, socket, placement hint.
 B.types={
@@ -21,10 +21,15 @@ B.types={
     Flat={"Telhado plano",4,"tile","Cubra um espaço com apoio."},
     Frame={"Moldura de porta",3,"edge","Instale uma porta nesta moldura."},
     Door={"Porta de madeira",3,"door","Encaixe em uma moldura livre."},
+    Grill={"Grelha",4,"inside","Asse um peixe com uma madeira."},
+    Purifier={"Purificador",4,"inside","Destile água do mar com uma madeira."},
     Chest={"Baú",6,"inside","Guarde até 12 pilhas compartilhadas."},
     Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
 }
 for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
+B.types.Grill.cost.Scrap=2
+B.types.Purifier.cost.Plastic=3
+B.stations={Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
 local dx,dz={0,1,0,-1},{-1,0,1,0}
 function B.dir(r) return dx[r+1],dz[r+1] end
 function B.hinge(fraction)
@@ -64,7 +69,7 @@ function B.set(s,p,add)
     local value=add and p or nil
     s[t][i],s.byId[p.id]=value,value
     if p.k=="Net" then s.nets[i]=value end
-    if p.k=="Chest" or p.k=="Net" or p.k=="Door" then s.interact[p.id]=value end
+    if B.stations[p.k] or p.k=="Chest" or p.k=="Net" or p.k=="Door" then s.interact[p.id]=value end
     s.count=s.count+(add and 1 or -1)
 end
 function B.walk(s,x,z,h)
@@ -173,6 +178,7 @@ end
 -- can contain cycles, so one flood fill there plus local support checks suffice.
 function B.removable(s,p)
     if not p or p.core then return false,"Fundação principal protegida" end
+    if p.batch then return false,"Recolha o preparo primeiro" end
     if p.slots then for _,v in ipairs(p.slots) do if v then return false,"Esvazie o baú" end end end
     if p.cargo and #p.cargo>0 then return false,"Recolha os itens da rede" end
     B.set(s,p,false)
@@ -229,7 +235,7 @@ function B.spend(bag,cost)
 end
 function B.refund(p)
     local out={}
-    for k,n in pairs(B.types[p.k].cost) do out[k]=math.floor(n/2) end
+    for k,n in pairs(B.types[p.k].cost) do if n>=2 then out[k]=math.floor(n/2) end end
     return out
 end
 return B

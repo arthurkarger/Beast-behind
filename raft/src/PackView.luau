@@ -158,6 +158,13 @@ local function build(remote)
     hint.TextWrapped=true
     local cells={}
     local moving,slots
+    local eat,eatFace=input(detail,"Eat",px(10,214),131,42)
+    box(eatFace,"Pad",px(0,0),px(131,42),aqua,12)
+    local eatLabel=text(eatFace,"EatLabel","Comer",0,0,131,42,19,ink)
+    eat.Activated:Connect(function()
+        local i=moving or ui.selected
+        if slots and slots[i] and ui.open then remote:FireServer("eat",i,slots[i].k) end
+    end)
     local function paint()
         local used=0
         for i,c in ipairs(cells) do
@@ -167,7 +174,7 @@ local function build(remote)
             if i>M.hotbar and key then used=used+1 end
             if key~=c.key then c.set(key) end
             if c.n~=n then
-                c.qty.Text=(n>0 and key~="Hook") and tostring(n) or ""
+                c.qty.Text=(n>0 and key~="Hook" and key~="Rod") and tostring(n) or ""
                 if slots and c.n and n>c.n and (i<=M.hotbar or ui.open) then
                     c.zoom.Scale=1.12
                     tween(c.zoom,.19,{Scale=1})
@@ -188,7 +195,17 @@ local function build(remote)
         preview(item and slot.k or "Pack")
         name.Text=item and item.name or "Mochila"
         info.Text=item and (item.type.."  ×"..slot.n) or "24 espaços"
-        if moving then
+        name.TextSize=#name.Text>12 and 16 or 22
+        eat.Visible=item~=nil and item.food~=nil
+        hint.Visible=not eat.Visible
+        if eat.Visible then
+            info.Text=item.desc
+            info.TextSize=14
+            eatLabel.Text=slot.k=="Water" and "Beber" or "Comer"
+        else info.TextSize=16 end
+        if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
+        elseif item and slot.k=="Rod" then hint.Text=item.desc
+        elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else
             hint.Text=ui.mobile and "Toque em um item para mover ou juntar." or "Clique em um item para mover ou juntar."
@@ -198,6 +215,9 @@ local function build(remote)
         slots=data
         self.bag=data
         self.selected=index
+        local selected=slots[index]
+        self.meal=selected and M.items[selected.k].food and selected.k or nil
+        self.rod=slots[index] and slots[index].k=="Rod" or false
         self.hook=slots[index] and slots[index].k=="Hook" or false
         moving=nil
         paint()
@@ -251,15 +271,6 @@ local function build(remote)
     local cancel,cancelFace=input(screen,"Cancel",at(1,-116,.43,0),52,52)
     cancel.AnchorPoint=vec(1,.5)
     picture(cancelFace,0,0,52,"Cancel")
-    local pickup,takeFace=input(screen,"Take",at(1,-116,.43,0),68,68)
-    pickup.AnchorPoint=vec(1,.5)
-    edge(takeFace,3,34,4)
-    box(takeFace,"Button",px(0,0),px(68,68),color("86EF69"),34)
-    picture(takeFace,11,0,46,"Take")
-    text(takeFace,"Collect",ui.mobile and "Pegar" or "E  Pegar",0,39,68,24,16,cream,2)
-    local tag=box(takeFace,"Resource",px(-20,-38),px(108,31),ink,14)
-    local nearIcon=picture(tag,0,-1,33)
-    local kind=text(tag,"Material","",32,1,73,29,15,cream)
     local gauge=box(screen,"Charge",at(.5,0,.5,31),px(146,16),ink,9)
     gauge.AnchorPoint=vec(.5,0)
     local fill=box(gauge,"Power",px(3,3),px(4,10),gold,5)
@@ -274,18 +285,19 @@ local function build(remote)
     toast.Visible=false
     toast.ZIndex=15
     local notices=box(screen,"Loot",px(18,28),px(174,196))
+    local compactLoot=false
     local entries={}
     local keys={"Wood","Leaf","Plastic","Scrap","Rope"}
     for _,k in ipairs(keys) do
         local root=box(notices,k,px(0,0),px(174,42))
         edge(root,2,16,3)
-        box(root,"Pill",px(0,0),px(174,42),dark,16)
+        local pill=box(root,"Pill",px(0,0),px(174,42),dark,16)
         picture(root,1,-1,44,k)
         local amount=text(root,"Added","",42,0,43,42,20,aqua)
         local title=text(root,"Name",M.items[k].name,86,0,86,42,18)
         title.TextXAlignment=Enum.TextXAlignment.Left
         root.Visible=false
-        entries[k]={root=root,amount=amount,total=0}
+        entries[k]={pill=pill,root=root,amount=amount,title=title,total=0}
     end
     local function stack()
         local offset=0
@@ -296,13 +308,20 @@ local function build(remote)
                     e.root.Position=px(-48,offset)
                     e.root.Visible=true
                 end
-                tween(e.root,.15,{Position=px(0,offset)})
-                offset=offset+51
+                local x=compactLoot and offset%2*92 or 0
+                local y=compactLoot and math.floor(offset/2)*48 or offset*51
+                tween(e.root,.15,{Position=px(x,y)})
+                offset=offset+1
             end
         end
     end
     local serial=0
     function ui:received(loot)
+        local list={}
+        for k,n in pairs(loot) do
+            if not entries[k] then list[#list+1]="+"..n.." "..M.items[k].name end
+        end
+        if #list>0 then self:note(table.concat(list,"  ")) end
         serial=serial+1
         local ticket=serial
         for key,n in pairs(loot) do
@@ -333,11 +352,11 @@ local function build(remote)
         local ticket=warning
         toast.Text=message
         toast.Visible=true
-        toast.Position=at(.5,0,0,17)
-        tween(toast,.13,{Position=at(.5,0,0,8)})
+        toast.Position=at(.5,0,.29,9)
+        tween(toast,.13,{Position=at(.5,0,.29,0)})
         task.delay(1.9,function() if ticket==warning then toast.Visible=false end end)
     end
-    local aScale,cScale,tScale=scaled(action),scaled(cancel),scaled(pickup)
+    local aScale,cScale=scaled(action),scaled(cancel)
     local lootScale,tipScale=scaled(notices),scaled(tip)
     local panelTarget=1
     local function resize()
@@ -370,18 +389,21 @@ local function build(remote)
         hint.Size=narrow and px(281,48) or px(139,69)
         line.Visible=not narrow
         local a=math.clamp(math.min(h/355,w/550),.8,1.12)
-        aScale.Scale,cScale.Scale,tScale.Scale=a,a,a
+        aScale.Scale,cScale.Scale=a,a
         local right=math.min(30,w*.043)
         local y=math.min(h*.43,math.max(68,h-125-38*a))
         action.Position=at(1,-right,0,y)
         cancel.Position=at(1,-right-85*a,0,y)
-        pickup.Position=at(1,-right-(ui.mobile and 94*a or 0),0,y)
-        if w<500 and ui.mobile then
-            pickup.Position=at(1,-right,0,math.max(65,y-112*a))
-            if h<360 then pickup.Position=at(0,85*a,0,65*a) end
+        eat.Position=narrow and px(181,67) or px(10,210)
+        compactLoot=h<680 or w<600
+        for _,e in pairs(entries) do
+            e.title.Visible=not compactLoot
+            e.root.Size=px(compactLoot and 84 or 174,42)
+            e.pill.Size=e.root.Size
         end
-        lootScale.Scale=math.clamp(math.min(w/760,h/375),.65,1)
-        notices.Position=px(17,math.max(8,math.min(52,h*.55-196*lootScale.Scale)))
+        stack()
+        lootScale.Scale=compactLoot and math.clamp((h*.46-48)/144,.49,.77) or 1
+        notices.Position=px(12,8)
         toast.TextSize=math.min(21,math.max(16,math.floor(w/22)))
     end
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
@@ -405,7 +427,7 @@ local function build(remote)
     end
     close.Activated:Connect(function() ui:toggle() end)
     toggle.Activated:Connect(function() ui:toggle() end)
-    ui.action,ui.cancel,ui.pickup,ui.dot=action,cancel,pickup,dot
+    ui.action,ui.cancel,ui.dot=action,cancel,dot
     ui.widgets={make=make,box=box,edge=edge,input=input,picture=picture,text=text,scaled=scaled,tween=tween}
     ui.screen,ui.pack,ui.bar=screen,pack,bar
     function ui:lock(value)
@@ -414,28 +436,22 @@ local function build(remote)
         notices.Visible=not value and not self.open
     end
     local hasCast=false
-    local previousPhase,previousNear,previousRange
-    function ui:update(phase,canCast,held,range,near)
+    local previousPhase,previousRod,previousRange,previousMeal
+    function ui:update(phase,canCast,held,range)
         self.busy=phase~="idle"
         if self.block then
-            pickup.Visible,action.Visible,cancel.Visible=false,false,false
+            action.Visible,cancel.Visible=false,false
             gauge.Visible,dot.Visible,tip.Visible=false,false,false
             return
         end
-        local ready=not self.open and self.hook==true and canCast==true
+        local ready=not self.open and (self.meal~=nil or (self.hook==true or self.rod==true) and canCast==true)
         local charging=phase=="charge"
         local pull=phase=="fly" or phase=="float"
         local idle=phase=="idle"
-        pickup.Visible=not self.open and idle and near~=nil
-        if near and previousNear~=near.k then
-            kind.Text=M.items[near.k].name
-            nearIcon(near.k)
-            previousNear=near.k
-        end
         action.Visible=self.mobile and ready and phase~="reel"
         cancel.Visible=self.mobile and self.busy and not self.open
         gauge.Visible=ready and charging
-        dot.Visible=ready and self.mobile and (idle or charging)
+        dot.Visible=ready and not self.meal and self.mobile and (idle or charging)
         if charging then
             local progress=math.clamp(held/M.chargeTime,0,1)
             fill.Size=px(math.max(4,140*progress),10)
@@ -443,21 +459,32 @@ local function build(remote)
             local meters=math.floor(range+.5)
             if previousRange~=meters then distance.Text=meters.." studs" previousRange=meters end
         end
-        if phase~=previousPhase then
+        if phase~=previousPhase or self.rod~=previousRod or self.meal~=previousMeal then
+            previousMeal=self.meal
+            previousRod=self.rod
             previousPhase=phase
             if phase=="fly" then hasCast=true end
             if self.mobile then
                 local tone=charging and color("FF993C") or (pull and aqua or gold)
                 base.BackgroundColor3,actionFill.BackgroundColor3=tone,tone
                 caption.Text=charging and "Soltar" or (pull and "Puxar" or "Lançar")
-                actionIcon(pull and "Pull" or "Cast")
+                if self.rod then
+                    caption.Text=idle and "Pescar" or phase=="bite" and "Puxar" or "Esperar"
+                end
+                if self.meal then caption.Text=self.meal=="Water" and "Beber" or "Comer" end
+                actionIcon(self.meal or self.rod and "Rod" or pull and "Pull" or "Cast")
             end
             tip.Text=self.mobile and "Segure para mirar e solte para lançar" or
                 (idle and "Lançar com clique    •    B  Construir    •    I  Mochila" or
                 (pull and "Clique para puxar    •    Q  Cancelar" or
                 (charging and "Solte para lançar    •    Q  Cancelar" or "Recolhendo    •    Q  Cancelar")))
         end
-        tip.Visible=ready and (not self.mobile or idle) and (not idle or not hasCast)
+        if self.meal then
+            tip.Text=(self.mobile and "" or "Clique   •   ")..M.items[self.meal].name.."   "..M.items[self.meal].desc
+        elseif self.rod then
+            tip.Text=idle and (self.mobile and "Mire na água e toque em Pescar" or "Clique para pescar") or "Espere o peixe morder..."
+        end
+        tip.Visible=ready and (self.meal~=nil or self.rod and (idle or phase=="fishing") or not self.rod and (not self.mobile or idle) and (not idle or not hasCast))
     end
     ui:update("idle",false,0,0,nil)
     return ui

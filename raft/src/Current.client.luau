@@ -4,6 +4,7 @@ local player = game:GetService("Players").LocalPlayer
 local RunService = game:GetService("RunService")
 local deck = workspace:WaitForChild("Raft"):WaitForChild("Deck")
 local Motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
+require(game:GetService("ReplicatedStorage"):WaitForChild("Coast")).bind(deck,RunService)
 local flowSpeed = 4.6 -- roughly the speed of the passing planks, in studs/s
 local anchor,drive
 local elapsed = 0
@@ -50,7 +51,7 @@ local function update(dt)
     local hum = character and character:FindFirstChildOfClass("Humanoid")
     local root = hum and hum.RootPart
     if drive and (drive.Parent~=root or not root or anchor.Parent~=root) then detach() end
-    if not root or root.Anchored or hum.Health<=0 or hum.Sit
+    if Motion.coast or deck:GetAttribute("Course") or not root or root.Anchored or hum.Health<=0 or hum.Sit
         or hum:GetState()~=Enum.HumanoidStateType.Swimming or root.Position.Y>1 then
         if drive then drive.Enabled=false end
         elapsed = 0

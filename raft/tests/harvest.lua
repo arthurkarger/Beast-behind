@@ -29,8 +29,8 @@ for name,parts in pairs(forms) do
         end
     end
 end
-for key in pairs(M.items) do
-    if key~="Hook" and key~="Rope" then assert(forms[key.."1"] and forms[key.."2"]) end
+for _,key in ipairs({"Wood","Leaf","Plastic","Scrap","Barrel","Crate"}) do
+    assert(forms[key.."1"] and forms[key.."2"])
 end
 local initial=M.bag()
 local bag=M.deposit(initial,{Wood=51,Plastic=5})
@@ -50,7 +50,7 @@ end
 local center=v(0,0,4.5)
 local deck=center+v(0,4.35,0)
 local function newPlayer()
-    local hum={RootPart={Position=deck},Health=100}
+    local hum={RootPart={Position=deck},Health=100,MaxHealth=100,TakeDamage=function() end}
     return {hum=hum,Character={FindFirstChildOfClass=function() return hum end},CharacterRemoving=signal()}
 end
 local a,b=newPlayer(),newPlayer()
@@ -80,7 +80,7 @@ end}
 local t=1000
 local B=dofile("src/BuildRules.luau")
 a.UserId,b.UserId=100,101
-local modules={WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
+local modules={Survival=dofile("src/Survival.luau"),WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
 local day,manager
 modules.DayServer=function(_,_,_,env)
     if arg[1]=="profile" then

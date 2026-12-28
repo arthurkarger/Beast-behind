@@ -97,7 +97,7 @@ function V.begin()
     local look=workspace.BlueHour:GetPivot().LookVector
     local yaw=math.atan2(-look.X,-look.Z)
     if Motion.coast then yaw=-.65 end
-    state={saved=take(cam),center=center,corners=corners,yaw=yaw}
+    state={saved=take(cam),anchor=deck.Position,center=center,corners=corners,yaw=yaw}
     local gui=player:FindFirstChildOfClass("PlayerGui")
     local touch=gui and gui:FindFirstChild("TouchGui")
     if touch and touch:IsA("ScreenGui") then
@@ -120,7 +120,7 @@ function V.frame(t)
         state.saved=s
     end
     cam.CameraType=Enum.CameraType.Scriptable
-    local center=state.center
+    local center=state.center+(deck.Position-state.anchor)
     local size=cam.ViewportSize
     local aspect=math.max(.28,size.X/math.max(size.Y,1))
     local fov=55+6*ease((t-1)/3)

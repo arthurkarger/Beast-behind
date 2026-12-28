@@ -23,19 +23,14 @@ local function volume(s,n)
     elseif s.IsPlaying then s:Stop() end
 end
 local day,id,intensity,seed,arrival,duration
-local projection,origin,clouds,nextRain,source
+local clouds,nextRain
 local drops,frames,bolts,banks={},{},{},{}
 local thunder,lightning,pulse,angle,index
-local function removeProjection()
-    if projection then projection:Destroy() projection=nil end
-end
 local function changed()
-    local oldDay=day
     if clouds then clouds:Destroy() clouds=nil end
     drops,frames,bolts,banks={},{},{},{}
     local meta=string.split(rep:GetAttribute("Waters") or "","|")
     day,id,intensity,seed,arrival,duration=tonumber(meta[1]),meta[2],tonumber(meta[3]),tonumber(meta[4]),tonumber(meta[5]),tonumber(meta[6])
-    if day~=oldDay or id~="island" then removeProjection() source=nil end
     Motion.discovery=id
     Motion.storm,Motion.fog,Motion.flash,Motion.throttle=0,0,0,1
     Motion.coast=false
@@ -52,26 +47,6 @@ local function approach(now,film,t)
     if film and arrival>0 then speed=smooth(t/1.6) end
     Motion.throttle=speed
     Motion.coast=true
-    -- The server hands the original model from storage to the active folder
-    -- only at rest. Never translate real colliders, prompts or characters.
-    if not projection and left>0 then
-        source=rep:FindFirstChild("Landfall_"..day)
-        if not source or #source:GetDescendants()~=(source:GetAttribute("Parts") or -1) then return end
-        origin=source:GetAttribute("Center")
-        if not origin then return end
-        projection=source:Clone()
-        projection.Name="DistantCoast"
-        projection.WorldPivot=cf(origin)
-        for _,p in ipairs(projection:GetDescendants()) do
-            if p:IsA("BasePart") then p.CanCollide,p.CanQuery,p.CanTouch=false,false,false
-            elseif p:IsA("ProximityPrompt") then p:Destroy() end
-        end
-    end
-    if projection then
-        if not source or source.Parent~=rep or left< -2 then removeProjection() return end
-        projection:PivotTo(cf(origin-v(0,0,distance)))
-        if not projection.Parent then projection.Parent=workspace end
-    end
 end
 local function part(name,size,color)
     local p=Instance.new("Part")

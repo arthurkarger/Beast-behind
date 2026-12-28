@@ -44,7 +44,7 @@ return function(ui,remote,B,M,Kit,actions)
         return {frame=root,zoom=scale(root),width=width,height=height,leave=leave,title=titleLabel}
     end
     local pages={menu=window("BuildMenu","Construir",646,406),
-        craft=window("CraftRope","Fabricar",382,406),chest=window("SharedChest","Baú compartilhado",690,424)}
+        craft=window("CraftRope","Fabricar",382,496),chest=window("SharedChest","Baú compartilhado",690,424)}
     local menu=pages.menu.frame
     local remove=button(menu,"Remove","Remover"..(ui.mobile and "" or "   X"),429,10,142,39,red,actions.remove)
     local tabs,rows={},{}
@@ -85,19 +85,21 @@ return function(ui,remote,B,M,Kit,actions)
                 row.title.Text=def[1]
                 row.cost.Text=value
                 row.cost.TextColor3=ok and aqua or gold
-                row.wood.Position=px(k=="Net" and 218 or 267,5)
-                row.rope.Visible=k=="Net"
-                if k=="Net" then
+                local extra=k=="Net" and "Rope" or B.stations[k] and B.stations[k].extra
+                row.wood.Position=px(extra and 218 or 267,5)
+                row.rope.Visible=extra~=nil
+                if extra then
+                    row.icon(extra)
                     row.cost.Text=B.total(ui.bag,"Wood").."/4"
                     row.cost.Position=px(246,5)
                     row.cost.Size=px(55,26)
-                    row.extra.Text=B.total(ui.bag,"Rope").."/3"
+                    row.extra.Text=B.total(ui.bag,extra).."/"..def.cost[extra]
                     row.extra.TextColor3=row.cost.TextColor3
                 else
                     row.cost.Position=px(296,5)
                     row.cost.Size=px(96,26)
                 end
-                row.extra.Visible=k=="Net"
+                row.extra.Visible=extra~=nil
                 row.fill.BackgroundColor3=ok and sea or ink
                 row.hint.Text=def[4]
             end
@@ -124,7 +126,8 @@ return function(ui,remote,B,M,Kit,actions)
         row.cost=text(face,"Count","",296,5,96,26,17,aqua)
         row.extra=text(face,"RopeCount","",332,5,59,26,16,aqua)
         local _,wood=picture(face,267,5,29,"Wood")
-        local _,rope=picture(face,302,5,29,"Rope")
+        local icon,rope=picture(face,302,5,29,"Rope")
+        row.icon=icon
         row.wood,row.rope=wood,rope
     end
     local craft=pages.craft.frame
@@ -153,6 +156,12 @@ return function(ui,remote,B,M,Kit,actions)
         if B.total(ui.bag,"Leaf")>=panel.n*2 then remote:FireServer("craft",panel.n) else ui:note("Colete folhas para obter fibras") end
     end,23)
     panel.craftTitle,panel.craftFill=craftTitle,craftFill
+    local _,_,_,rodFace=button(craft,"Rod","",18,402,345,72,sea,function()
+        remote:FireServer("craft","Rod")
+    end)
+    picture(rodFace,9,5,60,"Rod")
+    text(rodFace,"Title","Fazer vara de pesca",68,5,265,32,21,gold)
+    text(rodFace,"Cost","3 madeiras  +  1 corda",68,34,265,29,17,cream)
     local chest=pages.chest.frame
     local deposit= text(chest,"Deposit","Mochila   •   Depositar",14,52,382,31,20,aqua)
     local withdraw=text(chest,"Withdraw","Baú   •   Retirar",408,52,264,31,20,gold)
@@ -201,9 +210,6 @@ return function(ui,remote,B,M,Kit,actions)
     local cross=box(screen,"Sight",at(.5,0,.5,0),px(14,14),ink,8)
     cross.AnchorPoint=mid
     box(cross,"Dot",px(3,3),px(8,8),cream,4)
-    local use,useLabel=button(screen,"Interact","",0,0,196,49,gold,actions.use)
-    use.AnchorPoint=vec(.5,1)
-    local useScale=scale(use)
     panel.cross=cross
     local function resize()
         local width,height=screen.AbsoluteSize.X,screen.AbsoluteSize.Y
@@ -233,8 +239,6 @@ return function(ui,remote,B,M,Kit,actions)
         dock.Position=at(.5,0,1,portrait and -146 or -15)
         levelScale.Scale=math.clamp(height/430,.72,1)
         launchScale.Scale=math.clamp(height/430,.76,1.08)
-        useScale.Scale=math.clamp(width/600,.8,1)
-        use.Position=at(.5,0,.5,-24)
         craftBtn.Position=px(portrait and 224 or 248,10)
     end
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
@@ -276,17 +280,12 @@ return function(ui,remote,B,M,Kit,actions)
         confirmFill.BackgroundColor3=mode=="remove" and red or aqua
         confirmTitle.TextColor3=mode=="remove" and cream or ink
         launch.Visible=mode=="idle" and not ui.open
-        use.Visible=false
         self:refresh()
     end
     function panel:hint(msg,color,h)
         status.Text=msg
         status.TextColor3=color
         level.Text=h==0 and "Base" or "Piso "..h
-    end
-    function panel:near(s)
-        use.Visible=s~=nil and not ui.open and not ui.block
-        if s then useLabel.Text=(ui.mobile and "" or "E   ")..s end
     end
     ui.onToggle=function(open) launch.Visible=not open and not ui.block end
     panel:modeTo("idle")

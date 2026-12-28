@@ -4,6 +4,7 @@ local Lighting = game:GetService("Lighting")
 local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
 local sea = workspace.Terrain
 local hull = workspace:WaitForChild("Raft"):WaitForChild("Hull")
+local deck=hull.Parent:WaitForChild("Deck")
 local rest = hull:WaitForChild("Waterline").CFrame
 local center = rest.Position
 local sky = workspace:WaitForChild("BlueHour")
@@ -277,6 +278,12 @@ local function animate()
         lastEye = eye
     end
     local t = time()-start
+    local pos=deck.Position
+    if center.Z~=pos.Z or center.X~=pos.X then
+        rest=cf(pos.X,0,pos.Z)
+        center=rest.Position
+        origin.CFrame=rest
+    end
     local h,pitch,roll = Motion.heave(t,center.X,center.Z)
     hull:PivotTo(rest*cf(0,h,0)*rot(pitch,0,roll))
     updateEffects(t,eye)

@@ -105,12 +105,16 @@ for _,touch in ipairs({false,true}) do
     assert(wood.Visible and child(wood,"Added").Text=="+3")
     drain()
     assert(not wood.Visible)
-    ui:update("idle",false,0,0,{k="Barrel"})
-    assert(ui.pickup.Visible and not ui.action.Visible)
-    local tag=child(child(ui.pickup,"Face"),"Resource")
-    assert(child(tag,"Material").Text=="Barril" and child(child(tag,"Picture"),"Barrel"))
-    ui:update("idle",false,0,0,{k="Crate"})
-    assert(child(tag,"Material").Text=="Caixa" and child(child(tag,"Picture"),"Crate"))
+    bag[6]={k="Mango",n=2}
+    ui:setBag(bag,1)
+    ui:toggle()
+    ui:choose(6)
+    local eat=child(child(pack,"Details"),"Eat")
+    assert(eat.Visible)
+    eat.Activated:fire()
+    assert(sent[1]=="eat" and sent[2]==6 and sent[3]=="Mango")
+    ui:toggle()
+    for k in pairs(M.items) do assert(package.loaded.Icons[k],k) end
     ui:choose(3)
     assert(sent[1]=="select" and sent[2]==3)
     local n=#nodes
@@ -147,10 +151,12 @@ for _,touch in ipairs({false,true}) do
             seen=seen+1
         end
     end
-    assert(seen==13)
+    assert(seen==15)
     bag[5]={k="Leaf",n=9}
     workshop:modeTo("craft")
     local craft=child(modal,"CraftRope")
+    child(craft,"Rod").Activated:fire()
+    assert(sent[1]=="craft" and sent[2]=="Rod")
     child(craft,"Max").Activated:fire()
     child(craft,"Make").Activated:fire()
     assert(sent[1]=="craft" and sent[2]==4)
@@ -166,5 +172,49 @@ for _,touch in ipairs({false,true}) do
     workshop:modeTo("idle")
     drain()
     assert(not ui.block and bar.Visible and not modal.Visible)
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, 13 menu choices, multi-craft and chest transfers")
+    -- Run real HUD selection at two zoom levels, for both input profiles.
+    local oldV,oldV2=Vector3.new,Vector2.new
+    local vec={}
+    local function pt(x,y,z) return setmetatable({X=x,Y=y,Z=z or 0},vec) end
+    function vec.__add(a,b) return pt(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end
+    function vec.__sub(a,b) return pt(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end
+    function vec.__mul(a,b) return pt(a.X*b,a.Y*b,a.Z*b) end
+    function vec.__index(a,k) if k=="Magnitude" then return math.sqrt(a.X^2+a.Y^2+a.Z^2) end end
+    Vector3.new,Vector2.new=pt,pt
+    table.clear=table.clear or function(tab) for k in pairs(tab) do tab[k]=nil end end
+    local target={Position=pt(0,0,5),Parent=true,GetAttribute=function() return "Coconut" end}
+    services.CollectionService={GetTagged=function() return {target} end}
+    services.UserInputService.GetMouseLocation=function() return pt(422,195) end
+    local zoom=52
+    local function project(_,p) return pt(422+p.X*zoom,195-p.Y*zoom),p.Z>0 end
+    workspace={CurrentCamera={ViewportSize=pt(844,390),WorldToScreenPoint=project,WorldToViewportPoint=project}}
+    local user={Character={FindFirstChildOfClass=function() return {Health=92,MaxHealth=100} end}}
+    local construction={targets=function(pos,t,offer) offer("use",7,pt(4,0,1),0,"Assar",2) end}
+    local H=dofile("src/SurvivalHUD.luau")(ui,remote,M,{rigs={},floats={}},construction,user)
+    local marker=child(screen,"Context")
+    local frame=child(child(marker,"Face"),"Badge")
+    local part={Position=pt(0,0,0)}
+    ui.screen.Enabled=true
+    H.vitals(77,64)
+    for _,z in ipairs({52,24}) do
+        zoom=z
+        H.update(part,2,"idle")
+        assert(marker.Visible and frame.Size[2]==116 and frame.Size[4]==28 and marker.Size[4]>=44)
+        assert(child(frame,"Action").Text=="Coco","center wins against closer object")
+        marker.Activated:fire()
+        assert(sent[1]=="shore" and sent[2]==target)
+    end
+    target.Parent=nil
+    H.update(part,3,"idle")
+    H.use()
+    assert(sent[1]=="use" and sent[2]==7 and sent[3]==2)
+    H.bite(4,5)
+    H.update(part,5.4,"bite")
+    local cue=child(screen,"Strike")
+    assert(cue.Visible and child(cue,"Title").Text=="Puxe agora!" and not marker.Visible)
+    ui.open=true
+    H.update(part,6,"idle")
+    assert(not cue.Visible and not marker.Visible and not child(screen,"Vitals").Visible)
+    Vector3.new,Vector2.new=oldV,oldV2
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 15 menu choices, multi-craft and chest transfers")
 end

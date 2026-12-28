@@ -1,0 +1,1 @@
+-- Suppress Roblox automatic health regeneration. Survival owns recovery.

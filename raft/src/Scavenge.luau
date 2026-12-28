@@ -2,7 +2,18 @@
 local M = {
     range=40, chargeTime=1.05, reelSpeed=24, reach=7.5, maxCargo=3,
     radius=2.35, slots=30, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
+    window=.94,rodCost={Wood=3,Rope=1},
     items={
+        Rod={name="Vara de pesca",type="Ferramenta",desc="Lance e puxe na faixa verde.",max=1},
+        Coconut={name="Coco",type="Fruta",food=12,water=24,desc="+12 fome  +24 água",max=12},
+        Mango={name="Manga",type="Fruta",food=22,water=10,desc="+22 fome  +10 água",max=12},
+        Water={name="Água potável",type="Bebida",food=0,water=42,desc="+42 água",max=12},
+        Sardine={name="Sardinha",type="Peixe cru",cooks="GrilledSardine",max=12},
+        Snapper={name="Pargo",type="Peixe cru",cooks="GrilledSnapper",max=12},
+        Tuna={name="Atum",type="Peixe cru",cooks="GrilledTuna",max=12},
+        GrilledSardine={name="Sardinha assada",type="Refeição",food=32,water=0,desc="+32 fome",max=12},
+        GrilledSnapper={name="Pargo assado",type="Refeição",food=43,water=0,desc="+43 fome",max=12},
+        GrilledTuna={name="Atum assado",type="Refeição",food=56,water=0,desc="+56 fome",max=12},
         Hook={name="Gancho",type="Ferramenta",desc="Segure, solte para lançar e aperte de novo para puxar.",max=1},
         Wood={name="Madeira",type="Material",desc="Tábua de madeira recuperada do mar.",max=50},
         Leaf={name="Fibra",type="Material",desc="Fibra das folhas de palmeira. Duas fazem uma corda.",max=50},
@@ -26,7 +37,8 @@ function M.drift(f,t)
     local blend=math.clamp((math.abs(front)-11)/28,0,1)
     local clearance=11.2*(1-blend*blend*(3-2*blend))
     if side<clearance+1 then side=clearance+math.exp(side-clearance-1) end
-    return v(f.mid+f.sign*side,0,z)
+    -- Drift records use the deck position at spawn. Translate exactly once.
+    return v(f.mid+f.sign*side,0,z+((M.deck and M.deck.Position.Z or f.origin)-f.origin))
 end
 function M.target(root,dir,held,center)
     local start=M.flat(root)

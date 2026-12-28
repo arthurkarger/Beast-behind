@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / '4WeeksOnARaft_0.5.0.rbxlx'
+DEFAULT = HERE.parent / '4WeeksOnARaft_0.6.0.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -272,6 +272,8 @@ starter = item(root,'StarterPlayer')
 prop(starter,'token','GameSettingsAvatar',0)
 flags(starter,LoadCharacterAppearance=True)
 floats(starter,CameraMaxZoomDistance=38,CameraMinZoomDistance=0.5)
+characters=item(starter,'StarterCharacterScripts','StarterCharacterScripts')
+script(characters,'Health','Script','Health.server.luau')
 scripts = item(starter,'StarterPlayerScripts')
 script(scripts,'Sailing','LocalScript','Sailing.client.luau')
 script(scripts,'Current','LocalScript','Current.client.luau')
@@ -282,10 +284,10 @@ script(scripts,'Dawn','LocalScript','Dawn.client.luau')
 server=item(root,'ServerScriptService')
 script(server,'Ocean','Script','Ocean.server.luau')
 script(server,'Harvest','Script','Harvest.server.luau')
-for module in ['Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'IslandLayouts']:
+for module in ['Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
     script(server,module,'ModuleScript',module+'.luau')
 rep=item(root,'ReplicatedStorage')
-for module in ['Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather']:
+for module in ['Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
     script(rep,module,'ModuleScript',module+'.luau')
 if __name__ == '__main__':
     file = Path(sys.argv[1]) if len(sys.argv)>1 else DEFAULT

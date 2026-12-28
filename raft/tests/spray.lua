@@ -46,6 +46,8 @@ local function new(name)
  local o={Class=name,CFrame=tr(0,0,0),Position=v(0,0,0)}
  if name=="Sky panel 4" then o.Position=v(0,65,-152) o.Size=v(126,130,0.2) end
  if name=="Sun" then o.Size={X={Scale=.087},Y={Scale=.084}} end
+ if name=="Hull" then o.Parent=workspace end
+ if name=="Deck" then o.Position=v(0,1.05,4.5) end
  if name=="Waterline" then o.CFrame=tr(0,0,4.5) end
  function o:GetSunDirection() return v(-.792,.48,.37) end
  function o:PivotTo(p) self.CFrame=p end

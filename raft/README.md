@@ -1,6 +1,41 @@
-# 4 Weeks on a Raft · 0.5.0
+# 4 Weeks on a Raft · 0.6.0
 
-O arquivo publicado é [4WeeksOnARaft_0.5.0.rbxlx](../4WeeksOnARaft_0.5.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+O arquivo publicado é [4WeeksOnARaft_0.6.0.rbxlx](../4WeeksOnARaft_0.6.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+
+## Survival Instinct
+
+**Pode nadar até a ilha assim que ela aparecer.** A jangada percorre 142 studs em 36 segundos e freia perto da praia. A ilha fica parada, com colisão e coleta ativas. Se você ainda estiver em terra ou na água ao entardecer, o retorno acontece durante a transição. A ilha só é removida depois desse retorno.
+
+Use **E** ou toque na ação junto ao objeto. A tecla F também funciona. Só aparece um alvo de cada vez. Mirar ajuda a escolher entre objetos próximos. A etiqueta mede 116 × 28 pixels, com área de toque de 116 × 48. O [estudo de interface no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=11-958) mostra os ícones, as barras e a janela de pesca.
+
+### Primeiros dias
+
+1. Recolha madeira, fibras, plástico e sucata. Abra a mochila e use **Fabricar** para trançar uma corda com duas fibras. Faça a vara com três madeiras e uma corda. Se ela estiver na mochila, mova-a para um dos seis atalhos e selecione-o.
+2. Na jangada, mire em água livre e clique ou toque em **Pescar**. Espere a mordida e puxe quando o cursor estiver na faixa verde. Q ou o botão de cancelar solta a linha. No nevoeiro e na tempestade cresce a chance de peixes maiores.
+3. Em **Construir → Utilidades**, coloque a grelha e o purificador no piso. Cada uso consome uma madeira. O purificador capta água do mar automaticamente. Para assar um peixe específico, selecione-o. Sem seleção de peixe, a grelha usa o primeiro peixe cru na mochila.
+4. Interaja de novo quando aparecer **Recolher**. Qualquer tripulante pode buscar o resultado. Se não couber, o item fica na estação. Coma ou beba pela mochila ou selecione o atalho e clique ou toque no botão de ação.
+
+| Estação | Materiais de construção | Tempo por uso |
+| --- | --- | --- |
+| Grelha | 4 madeiras e 2 sucatas | 14 s |
+| Purificador | 4 madeiras e 3 plásticos | 18 s |
+
+| Consumo | Saciedade | Hidratação |
+| --- | ---: | ---: |
+| Coco | 12 | 24 |
+| Manga | 22 | 10 |
+| Água potável | 0 | 42 |
+| Sardinha assada | 32 | 0 |
+| Pargo assado | 43 | 0 |
+| Atum assado | 56 | 0 |
+
+Cada jogador começa com 100 de saciedade e hidratação. A saciedade cai um ponto a cada 8 segundos e a hidratação a cada 6 segundos, ou 7 durante tempestades. Na água o consumo sobe 35%. Abaixo de 21 há um aviso. Com qualquer barra vazia o jogador perde vida. Com as duas em 55 ou mais a vida se recupera. O desgaste para durante a transição. Quem renasce mantém o inventário da sessão e volta com 70 nos dois medidores.
+
+### Navegação e testes
+
+O servidor cria uma única ilha ancorada no espaço do dia. O atributo Course do convés sincroniza origem, duração e horário com os clientes. Os volumes de colisão e o ponto de renascimento estão soldados ao convés. A corrente simulada de mar aberto é desligada durante o evento. O servidor reserva o trajeto para impedir a construção dentro da costa. Na transição, o grupo volta a bordo antes que o servidor recoloque a jangada e os passageiros na origem, sob o escurecimento da câmera.
+
+No Studio, force cada variante com os comandos abaixo. Em dois clientes, pule na água antes da atracação, suba na praia e pegue uma fruta enquanto o outro jogador continua no convés. Confira a estabilidade ao saltar, andar em pisos superiores e entrar no servidor durante a aproximação. Teste a pesca antes e depois de atracar e dispute a mesma refeição. Confira ainda a passagem de dia com alguém na ilha e o retorno da câmera.
 
 ## Uncharted Waters
 
@@ -8,16 +43,14 @@ O servidor sorteia um acontecimento por dia, inclusive no primeiro. Se o mesmo e
 
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
-| Tropical Island | 35% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use F ou toque na ação para recolher madeira e fibra e abrir um ou dois tesouros. |
-| Supply Waters | 30% | Há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda. |
+| Tropical Island | 35% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e abrir um ou dois tesouros. |
+| Supply Waters | 30% | Há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
 | Ocean Storm | 20% | Entram nuvens, vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
 | Lost in the Fog | 15% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
 
 ![Estudo das três ilhas no Blender](art/Coasts.jpg)
 
 Da esquerda para a direita, Emerald Isle, Rocky Haven e Palm Cove. Esta imagem mostra os modelos no Blender com os pontos possíveis de coleta. Cada partida usa uma seleção desses pontos. [Avisos de descoberta no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=9-921).
-
-O convés físico continua estável. O servidor monta a ilha na posição final a partir da borda da jangada. Durante a aproximação o cliente projeta uma cópia visual no horizonte e reduz a corrente de nado e os respingos. Ao atracar, o servidor ativa a ilha ancorada, libera as interações e amplia o alcance de resgate. A coleta usa a mesma transação da mochila. Se faltar espaço, a recompensa continua disponível. A retirada dos jogadores vem antes da limpeza da ilha, durante a passagem noturna.
 
 Para reconstruir os modelos, execute `blender -b -t 3 --python-exit-code 1 -P art/islands.py` em raft. O script atualiza [IslandForms.blend](art/IslandForms.blend) e a tabela Luau. As posições ficam em [IslandLayouts](src/IslandLayouts.luau).
 
@@ -93,7 +126,7 @@ Verde indica encaixe válido. Amarelo indica que faltam materiais. Vermelho sina
 - O baú aceita 12 pilhas. Escolha uma pilha na mochila para depositar ou no baú para retirar. O gancho fica com o jogador. A rede ocupa uma célula da borda. Instale-a no caminho dos objetos, por exemplo ao lado dos barris laranja da jangada. Cada objeto ocupa uma das cinco vagas e o barril mantém o conteúdo original.
 - O autor pode remover uma peça enquanto estiver conectado. Ao sair, libera a peça para a tripulação. A remoção devolve metade de cada material, arredondada para baixo. A base inicial é protegida. Esvazie depósitos e redes e remova as peças dependentes antes dos apoios.
 - O servidor administra inventários e encaixes em uma fila de eventos sem esperas. A colisão usa o mesmo referencial estável de Deck. Os modelos visuais ficam no Hull local que já navega com as ondas. O servidor envia as mudanças e o estado inicial para quem entra depois.
-- [Planejamento no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=7-796). Os 13 modelos editáveis ficam em [Structures.blend](art/Structures.blend). Rode `blender -b -t 3 --python-exit-code 1 -P art/structures.py` na pasta raft para regenerar a cena e a tabela Structures.luau.
+- [Planejamento no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=7-796). Os 19 modelos editáveis de construção, pesca e coleta ficam em [Structures.blend](art/Structures.blend). Rode `blender -b -t 3 --python-exit-code 1 -P art/structures.py` na pasta raft para regenerar a cena e a tabela Structures.luau.
 
 ## O que mudou na 0.2.1
 
@@ -112,7 +145,7 @@ Cada jogador entra com um gancho de madeira no primeiro atalho. Os recursos são
 | Arremessar | Solte o clique | Solte o botão |
 | Recolher | Clique de novo | Toque em Puxar |
 | Cancelar | Q | Toque no símbolo vermelho de cancelar |
-| Pegar de perto, inclusive nadando | E | Toque em Pegar |
+| Pegar de perto, inclusive nadando | E | Toque no indicador |
 | Selecionar | 1 a 6 | Toque no atalho |
 | Abrir a mochila | I | Toque na mochila |
 
@@ -124,9 +157,9 @@ O gancho alcança até 40 studs, carrega em 1,05 s e captura materiais na volta.
 
 O arquivo [Scavenging.blend](art/Scavenging.blend) contém as duas peças do gancho e dez variantes de recursos. [Scavenging.glb](art/Scavenging.glb) contém a exportação de referência. Para reconstruir a arte, rode `blender -b -t 3 --python-exit-code 1 -P art/kit.py` a partir de raft. Isso recria os dois arquivos e a tabela `src/Forms.luau` a partir das transformações do Blender. Salve edições manuais em outra cópia.
 
-O jogo monta os objetos do mundo com peças nativas a partir da tabela. Os 12 ícones são ilustrações separadas com contorno e fundo transparente. [Icons.blend](art/Icons.blend) contém as camadas em projeção ortográfica. [Icons.json](art/Icons.json) guarda as formas finais do Figma em coordenadas de 64 unidades. Para regerar a cena de ícones e a tabela de execução, rode `blender -b -t 3 --python-exit-code 1 -P art/icons.py` na pasta raft. Isso substitui a cena de ícones e `src/Icons.luau`. A interface usa camadas 2D nativas reaproveitadas, sem câmeras por espaço ou uploads de imagens.
+O jogo monta os objetos do mundo com peças nativas a partir da tabela. Os 24 ícones são ilustrações separadas com contorno e fundo transparente. [Icons.blend](art/Icons.blend) contém as camadas em projeção ortográfica. [Icons.json](art/Icons.json) guarda as formas usadas no jogo e no Figma em coordenadas de 64 unidades. Para regerar a cena de ícones e a tabela de execução, rode `blender -b -t 3 --python-exit-code 1 -P art/icons.py` na pasta raft. Isso substitui a cena de ícones e `src/Icons.luau`. A interface usa camadas 2D nativas reaproveitadas, sem câmeras por espaço ou uploads de imagens.
 
-O braço direito R6 recebe poses procedurais por cima do Animator. A corda é um Beam somente do gancho. Os novos efeitos sonoros usam arquivos internos do cliente Roblox.
+O braço direito R6 recebe poses procedurais por cima do Animator. A corda do gancho e a linha de pesca usam Beam. Os novos efeitos sonoros usam arquivos internos do cliente Roblox.
 
 ## Reconstrução
 
@@ -146,6 +179,7 @@ lua tests/building.lua
 lua tests/placement.lua
 lua tests/voyage.lua
 lua tests/waters.lua
+lua tests/survival.lua
 lua tests/harvest.lua profile supply
 lua tests/rescue.lua
 python3 tests/framing.py

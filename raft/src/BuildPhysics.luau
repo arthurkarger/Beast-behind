@@ -2,18 +2,28 @@
 -- The model art is parented to Hull on each client, like the original planks.
 return function(B,deck,players,rootOf,api)
     local cf,rot,v=CFrame.new,CFrame.Angles,Vector3.new
-    local world=deck.CFrame*cf(0,deck.Size.Y/2,0)
+    local function base() return deck.CFrame*cf(0,deck.Size.Y/2,0) end
+    local function attach(p,frame)
+        local joint=Instance.new("Weld")
+        joint.Name="DeckJoint"
+        joint.Part0,joint.Part1=deck,p
+        joint.C0=deck.CFrame:ToObjectSpace(frame)
+        p.Massless,p.Anchored=true,false
+        joint.Parent=p
+    end
+    local spawn=deck.Parent:WaitForChild("Spawn")
+    attach(spawn,spawn.CFrame)
     local folder=Instance.new("Folder")
     folder.Name="StructureCollision"
     folder.Parent=deck.Parent
     function api.position(p)
         local root=rootOf(p)
-        if root then return world:PointToObjectSpace(root.Position) end
+        if root then return base():PointToObjectSpace(root.Position) end
     end
     function api.extent(n) deck:SetAttribute("ReachFromCenter",n) end
     local function shapes(q,open,fn)
         local k=q.k
-        local frame=world*cf(B.xyz(q))*rot(0,-math.pi*q.r/2,0)
+        local frame=base()*cf(B.xyz(q))*rot(0,-math.pi*q.r/2,0)
         local function box(x,y,z,w,h,d,slope)
             return fn(frame*cf(x,y,z)*rot(slope or 0,0,0),v(w,h,d))
         end
@@ -21,6 +31,8 @@ return function(B,deck,players,rootOf,api)
         elseif k=="Half" then return box(0,2,0,7.95,4,.45)
         elseif k=="Fence" then return box(0,1.45,0,7.95,2.9,.38)
         elseif k=="Post" then return box(0,4,0,.78,8,.78)
+        elseif k=="Grill" then return box(0,1.28,0,3.6,2.56,2.62)
+        elseif k=="Purifier" then return box(0,1.69,0,3.88,3.38,2.44)
         elseif k=="Chest" then return box(0,1.45,0,4.4,2.9,3.2)
         elseif k=="Frame" then
             return box(-3.27,3.45,0,1.46,6.9,.56) or box(3.27,3.45,0,1.46,6.9,.56)
@@ -62,6 +74,7 @@ return function(B,deck,players,rootOf,api)
             local p=Instance.new("Part")
             p.Anchored,p.CanTouch,p.CastShadow,p.Transparency=true,false,false,1
             p.Size,p.CFrame=size,frame
+            attach(p,frame)
             p.Parent=model
             model.PrimaryPart=p
         end)
@@ -69,7 +82,7 @@ return function(B,deck,players,rootOf,api)
         model.Parent=folder
     end
     function api.rotate(q)
-        shapes(q,q.open,function(frame) q.model.PrimaryPart.CFrame=frame end)
+        shapes(q,q.open,function(frame) q.model.PrimaryPart.DeckJoint.C0=deck.CFrame:ToObjectSpace(frame) end)
     end
     function api.destroy(q) q.model:Destroy() end
 end
