@@ -123,6 +123,10 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         s.rig={phase="fishing",rod=true,equipped=true,t=t,from=root.Position+Vector3.new(0,2,0),
             to=to,duration=.6+.31*power,height=3+3*power,baseZ=center.Z,perfect=power>=.94}
         s.biteAt=t+s.rig.duration+rng:NextNumber(2.25,5.8)*(1-.36*(api.rain or 0))
+        if api.atReef and api.atReef(to-center) then
+            s.rig.reef=true
+            s.biteAt=t+s.rig.duration+(s.biteAt-t-s.rig.duration)*.75
+        end
         s.checkAt=t+.35
         publish(p,s)
     end
@@ -140,6 +144,9 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         if t<r.hit or t>r.hit+M.window+.16 then return stop(p,s,t,"O peixe escapou","escape") end
         r.phase,r.start,r.pull="fight",t+.35,true
         r.key=M.drawFish(rng,weather,api.rain or 0,r.perfect)
+        if r.reef and M.species[r.key].tier==1 and rng:NextNumber(0,1)<.55 then
+            r.key=rng:NextNumber(0,1)<.65 and "Clown" or "Puffer"
+        end
         local f=M.species[r.key]
         r.kg=math.floor(100*rng:NextNumber(f.min,f.max)+.5)/100
         r.seed=rng:NextNumber(0,6.28)

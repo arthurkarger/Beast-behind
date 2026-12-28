@@ -17,7 +17,9 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
         mode,since,nextSend=modeName,t,t
     end
     local function dive(y,rate,dt)
-        depth=depth+math.clamp(y-depth,-rate*dt,rate*dt)
+        -- Rise over solid ledges before the snout crosses the lip.
+        local floor=api.reefDepth and api.reefDepth(pos) or -24
+        depth=max(floor,depth+math.clamp(max(y,floor)-depth,-rate*dt,rate*dt))
     end
     local function advance(goal,pace,y,t,dt,rate)
         local waypoint=nav.waypoint(pos,goal,t)

@@ -82,6 +82,8 @@ local B=dofile("src/BuildRules.luau")
 a.UserId,b.UserId=100,101
 local modules={Survival=dofile("src/Survival.luau"),WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
 modules.Expedition=function() return {attach=function() end,leave=function() end,score=function() end,follow=function() end,complete=function() end} end
+modules.Reef=dofile("src/Reef.luau")
+modules.ReefServer=dofile("src/ReefServer.luau")
 modules.SharkRoute=dofile("src/SharkRoute.luau")
 modules.ReefShark=function() return {step=function() end,clear=function() end} end
 local day,manager

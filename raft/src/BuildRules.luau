@@ -7,9 +7,15 @@ B.groups={
     {"Escadas e suportes","Stairs","Post"},
     {"Armazenamento","Chest"},
     {"Utilidades","Net","Grill","Purifier","Planter","Collector"},
+    {"Oficina","Kiln","Armored","Lamp","Window","Stove"},
 }
 -- Display name, plank count, socket, placement hint.
 B.types={
+    Kiln={"Forno de fundição",4,"inside","Use argila, areia ou minério e 1 madeira."},
+    Armored={"Fundação blindada",4,"tile","Proteção de ferro com 370 de resistência."},
+    Lamp={"Lampião de cais",2,"edge","Ilumina a borda à noite."},
+    Window={"Janela de madeira",3,"edge","Feche a lateral sem perder a vista."},
+    Stove={"Fogão de tijolos",4,"inside","Asse até 2 peixes iguais com 1 madeira."},
     Reinforced={"Fundação reforçada",4,"tile","Use pedra para resistir a mais ataques."},
     Planter={"Canteiro",4,"inside","Plante uma semente e regue."},
     Foundation={"Fundação de madeira",4,"tile","Encoste na lateral de uma fundação."},
@@ -35,8 +41,16 @@ B.types.Grill.cost.Scrap=2
 B.types.Purifier.cost.Plastic=3
 B.types.Reinforced.cost.Stone=3
 B.types.Planter.cost.Leaf=3
-B.durability={Foundation=100,Reinforced=220}
-B.stations={Collector={extra="Plastic",capacity=8},Planter={extra="Leaf"},Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
+B.types.Kiln.cost.Clay=3
+B.types.Armored.cost.Iron=2
+B.types.Lamp.cost.Copper=1
+B.types.Window.cost.Glass=2
+B.types.Stove.cost.Brick=3
+function B.extra(k)
+    for key in pairs(B.types[k].cost) do if key~="Wood" then return key end end
+end
+B.durability={Foundation=100,Reinforced=220,Armored=370}
+B.stations={Kiln={time=10,extra="Clay"},Stove={time=9,extra="Brick"},Collector={extra="Plastic",capacity=8},Planter={extra="Leaf"},Grill={time=14,extra="Scrap"},Purifier={time=18,extra="Plastic"}}
 local dx,dz={0,1,0,-1},{-1,0,1,0}
 function B.dir(r) return dx[r+1],dz[r+1] end
 function B.hinge(fraction)
@@ -134,7 +148,7 @@ local function supported(s,p)
         end end
         for r=0,3 do
             local e=s.edge[B.edge(x,z,h-1,r)]
-            if e and (e.k=="Wall" or e.k=="Frame") then return true end
+            if e and (e.k=="Wall" or e.k=="Frame" or e.k=="Window") then return true end
             local a,b=B.dir(r)
             local stair=s.inside[key(x-a,z-b,h-1)]
             if stair and stair.k=="Stairs" and stair.r==r then return true end
@@ -287,7 +301,10 @@ function B.shapes(origin,q,open,fn)
             return fn(frame*cf(x,y,z)*rot(slope or 0,0,0),v(w,h,d))
         end
         if k=="Planter" then return box(0,.75,0,5,1.5,3.1)
-        elseif k=="Wall" then return box(0,4,0,8,8,.45)
+        elseif k=="Kiln" then return box(0,2.05,0,3.8,4.1,3.5)
+        elseif k=="Stove" then return box(0,1.36,0,4.1,2.72,2.9)
+        elseif k=="Lamp" then return box(0,1.45,0,8,2.9,.45) or box(0,4.5,0,1.34,3.3,1.34)
+        elseif k=="Wall" or k=="Window" then return box(0,4,0,8,8,.45)
         elseif k=="Half" then return box(0,2,0,8,4,.45)
         elseif k=="Fence" then return box(0,1.45,0,8,2.9,.38)
         elseif k=="Post" then return box(0,4,0,.8,8,.8)

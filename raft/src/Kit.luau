@@ -1,5 +1,6 @@
 -- Blender models for world props and equipment. Icons use their own 2D layers.
 local forms=require(script.Parent:WaitForChild("Forms"))
+local reef=require(script.Parent:WaitForChild("ReefKit"))
 local structures=require(script.Parent:WaitForChild("Structures"))
 local coast=require(script.Parent:WaitForChild("IslandForms"))
 local angling=require(script.Parent:WaitForChild("AnglingModels"))
@@ -10,7 +11,7 @@ local templates,spares={},{}
 local function build(name)
     local model=Instance.new("Model")
     model.Name=name
-    for _,r in ipairs(species[name] and angling.fish(species[name]) or angling[name] or forms[name] or structures[name] or coast[name]) do
+    for _,r in ipairs(species[name] and angling.fish(species[name]) or angling[name] or forms[name] or structures[name] or reef[name] or coast[name]) do
         local p=Instance.new(r[2]=="wedge" and "WedgePart" or "Part")
         p.Name=r[1]
         if r[2]=="tube" then p.Shape=Enum.PartType.Cylinder end
@@ -21,6 +22,9 @@ local function build(name)
         p.CFrame=cf(r[4],r[5],r[6],table.unpack(r,10,18))
         p.Color=Color3.fromHex(r[3])
         p.Anchored,p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=true,false,false,false,false
+        if p.Name=="Pane" then p.Transparency=.68 end
+        if p.Name=="Bell" then p.Transparency=.26 end
+        if p.Name=="Glow" or p.Name=="Wick" then p.Material=Enum.Material.Neon end
         p.Parent=model
     end
     model.WorldPivot=cf()

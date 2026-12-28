@@ -202,7 +202,7 @@ return function(B,M,api)
             elseif q.batch then
                 if t<q.batch.ready then return report(p,"Ainda preparando") end
                 local crop=q.batch.seed and M.crops[q.batch.seed]
-                local loot={[q.batch.item]=crop and crop.qty or 1}
+                local loot={[q.batch.item]=crop and crop.qty or q.batch.qty or 1}
                 if crop then loot[q.batch.seed]=1 end
                 local bag=M.deposit(user.bag,loot)
                 if not bag then return report(p,"Mochila cheia") end
@@ -216,7 +216,15 @@ return function(B,M,api)
                     if B.total(user.bag,"SaltCup")==0 then return report(p,"Encha o copo no mar") end
                     cost.SaltCup=1
                 end
-                if q.k=="Grill" then
+                local qty=1
+                if q.k=="Kiln" then
+                    local slot=user.bag[user.selected]
+                    if not slot or not M.smelts[slot.k] then
+                        return report(p,"Equipe argila, areia ou minério")
+                    end
+                    cost[slot.k]=1
+                    product=M.smelts[slot.k]
+                elseif q.k=="Grill" or q.k=="Stove" then
                     local slot=user.bag[user.selected]
                     if not slot or not M.items[slot.k].cooks then
                         slot=nil
@@ -225,12 +233,13 @@ return function(B,M,api)
                         end
                     end
                     if not slot then return report(p,"Pesque um peixe primeiro") end
-                    cost[slot.k]=1
+                    if q.k=="Stove" then qty=math.min(2,B.total(user.bag,slot.k)) end
+                    cost[slot.k]=qty
                     product=M.items[slot.k].cooks
                 end
                 local bag=B.spend(user.bag,cost)
                 if not bag then return report(p,"Precisa de 1 madeira") end
-                q.batch={item=product,ready=t+B.stations[q.k].time}
+                q.batch={item=product,qty=qty,ready=t+B.stations[q.k].time}
                 store(p,user,bag)
             end
             q.sequence=b+1

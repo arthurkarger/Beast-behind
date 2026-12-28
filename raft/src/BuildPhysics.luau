@@ -21,6 +21,22 @@ return function(B,deck,players,rootOf,api)
         if root then return base():PointToObjectSpace(root.Position) end
     end
     function api.extent(n) deck:SetAttribute("ReachFromCenter",n) end
+    -- One solid seabed per ledge, outside the build raycast folder.
+    local beds={}
+    function api.reefBeds(centers)
+        for i,c in ipairs(centers) do
+            local frame=cf(deck.Position.X+c.X,c.Y-8,deck.Position.Z+c.Z)
+            if not beds[i] then
+                local p=Instance.new("Part")
+                p.Name="ReefBed"
+                p.Size=Vector3.new(9.35,16,7.95)
+                p.CFrame,p.Transparency,p.CanTouch,p.CastShadow=frame,1,false,false
+                attach(p,frame)
+                p.Parent=deck.Parent
+                beds[i]=p
+            else beds[i].DeckJoint.C0=deck.CFrame:ToObjectSpace(frame) end
+        end
+    end
     local function shapes(q,open,fn)
         return B.shapes(base(),q,open,fn)
     end

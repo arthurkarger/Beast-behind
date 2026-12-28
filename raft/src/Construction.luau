@@ -57,7 +57,7 @@ return function(ui,remote,M,view,root,phase,cancel)
             joints[key]=j
             if socket=="edge" then j.edges[q.id]=adding and q.k or nil end
             local height=0
-            for _,k in pairs(j.edges) do height=math.max(height,k=="Fence" and 2.9 or k=="Half" and 4 or 8) end
+            for _,k in pairs(j.edges) do height=math.max(height,(k=="Fence" or k=="Lamp") and 2.9 or k=="Half" and 4 or 8) end
             local form
             if not s.corner[key] and height>0 then form=height==8 and "Seam" or height==4 and "HalfEnd" or "RailEnd" end
             if form~=j.form then
@@ -106,7 +106,7 @@ return function(ui,remote,M,view,root,phase,cancel)
                     p.Size=data.item=="Carrot" and v(.48,.91,.48) or data.item=="Melon" and v(1.12,.97,1.05) or v(.79,.84,.8)
                 end
             elseif p.Name=="Embers" then
-                if q.k=="Grill" then
+                if q.k=="Grill" or q.k=="Stove" then
                     local smoke=p:FindFirstChildOfClass("Smoke")
                     if not smoke then
                         smoke=Instance.new("Smoke")
@@ -116,9 +116,20 @@ return function(ui,remote,M,view,root,phase,cancel)
                     smoke.Enabled=data and not ready or false
                 end
                 p.Color=Color3.fromHex(data and not ready and "FF7824" or "542F28")
+                if q.k=="Kiln" then
+                    p.Material=data and not ready and Enum.Material.Neon or Enum.Material.SmoothPlastic
+                end
+            elseif p.Name=="Output" then
+                p.Transparency=ready and 0 or 1
+                if ready then
+                    p.Color=Color3.fromHex(({Glass="95EFF5",Iron="C4DBEA",Copper="F48045",Brick="BD4F36"})[data.item])
+                end
+            elseif p.Name=="Second" then
+                p.Transparency=data and data.qty==2 and 0 or 1
+                p.Color=Color3.fromHex(ready and "FFAC53" or "F97676")
             elseif p.Name=="Meal" or p.Name=="Fin" or p.Name=="Sear" then
-                p.Transparency=(ready or (data and q.k=="Grill")) and 0 or 1
-                if p.Name=="Meal" and q.k=="Grill" then p.Color=Color3.fromHex(ready and "FFAC53" or "F97676") end
+                p.Transparency=(ready or (data and (q.k=="Grill" or q.k=="Stove"))) and 0 or 1
+                if p.Name=="Meal" and (q.k=="Grill" or q.k=="Stove") then p.Color=Color3.fromHex(ready and "FFAC53" or "F97676") end
             end
         end
     end
@@ -139,14 +150,27 @@ return function(ui,remote,M,view,root,phase,cancel)
         local model=Kit.prop(q.k,hull)
         q.model=model
         model:PivotTo(visual()*at(q))
+        if q.k=="Lamp" then
+            local light=Instance.new("PointLight")
+            light.Range,light.Brightness,light.Color=17,1.55,Color3.fromHex("FFCB78")
+            light.Parent=model:FindFirstChild("Wick")
+            local function illuminate()
+                local hour=game:GetService("Lighting").ClockTime
+                light.Enabled=hour<6.4 or hour>17.7
+            end
+            illuminate()
+            local connection=game:GetService("Lighting"):GetPropertyChangedSignal("ClockTime"):Connect(illuminate)
+            model.Destroying:Connect(function() connection:Disconnect() end)
+        end
         if q.catch then caught(q,q.catch) end
         integrity(q,q.hp)
         if live then
             local pos=(visual()*at(q)).Position
             for _,part in ipairs(model:GetChildren()) do
                 if part:IsA("BasePart") and not B.stations[q.k] then
-                    part.Transparency=.63
-                    ui.widgets.tween(part,.18,{Transparency=0})
+                    local final=part.Transparency
+                    part.Transparency=.72
+                    ui.widgets.tween(part,.18,{Transparency=final})
                 end
             end
             view.buildEffect(pos,false)
@@ -218,7 +242,7 @@ return function(ui,remote,M,view,root,phase,cancel)
         change("place")
         ghost=Kit.prop(k,nil)
         if B.types[k][3]=="edge" then
-            local cap=k=="Fence" and "RailEnd" or k=="Half" and "HalfEnd" or "Seam"
+            local cap=(k=="Fence" or k=="Lamp") and "RailEnd" or k=="Half" and "HalfEnd" or "Seam"
             for _,side in ipairs({-4,4}) do
                 local tip=Kit.prop(cap,nil)
                 tip:PivotTo(cf(side,0,0))
@@ -290,11 +314,10 @@ return function(ui,remote,M,view,root,phase,cancel)
         local def=B.types[kind]
         local have=B.total(ui.bag,"Wood")
         local line=def[1].."   •   "..have.."/"..def[2].." madeira"
-        if B.stations[kind] or kind=="Reinforced" then
-            local key=kind=="Reinforced" and "Stone" or B.stations[kind].extra
+        local key=B.extra(kind)
+        if key then
             line=line.."   "..B.total(ui.bag,key).."/"..def.cost[key].." "..M.items[key].name
         end
-        if kind=="Net" then line=line.."   "..B.total(ui.bag,"Rope").."/3 cordas" end
         if not B.canPay(ui.bag,def.cost) then return false,line,yellow end
         return true,line,green
     end
@@ -309,7 +332,9 @@ return function(ui,remote,M,view,root,phase,cancel)
             focus.FillColor=red
             if selected then
                 local refund=B.refund(selected)
-                panel:hint(B.types[selected.k][1].."   •   +"..refund.Wood.." madeira"..(refund.Rope and "   +1 corda" or ""),yellow,0)
+                local material=B.extra(selected.k)
+                local extra=material and refund[material] and "   +"..refund[material].." "..M.items[material].name or ""
+                panel:hint(B.types[selected.k][1].."   •   +"..refund.Wood.." madeira"..extra,yellow,0)
             else panel:hint(hit and "Fundação principal protegida" or "Mire em uma peça para remover",yellow,0) end
             return
         end
@@ -440,6 +465,11 @@ return function(ui,remote,M,view,root,phase,cancel)
                     local left=math.ceil(q.batch.ready-t)
                     label=left>0 and left.." s" or "Recolher"
                 elseif q.k=="Planter" then label="Plantar"
+                elseif q.k=="Kiln" then
+                    local slot=ui.bag and ui.bag[ui.selected]
+                    local k=slot and M.smelts[slot.k]
+                    label=k and M.items[k].name or "Fundir"
+                elseif q.k=="Stove" then label="Cozinhar"
                 else label=q.k=="Grill" and "Assar" or "Purificar" end
                 offer("use",q.id,frame:PointToWorldSpace(xyz),q.k=="Net" and .45 or 3.2,label,q.sequence or 0)
             end

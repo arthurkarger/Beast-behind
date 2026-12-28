@@ -6,6 +6,7 @@ local deck = workspace:WaitForChild("Raft"):WaitForChild("Deck")
 local Motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion"))
 require(game:GetService("ReplicatedStorage"):WaitForChild("Coast")).bind(deck,RunService)
 local flowSpeed = 4.6 -- roughly the speed of the passing planks, in studs/s
+local empty={}
 local anchor,drive
 local elapsed = 0
 
@@ -66,6 +67,11 @@ local function update(dt)
     local stroke = hum.MoveDirection:Dot(axis)
     local swimming = 0.875*hum.WalkSpeed*(1-.21*(Motion.storm or 0))
     local drift = flowSpeed*(1+.42*(Motion.storm or 0))*(Motion.throttle or 1)*smooth(elapsed/0.38)
+    -- The ledges shelter swimmers while they line up a second pick strike.
+    for _,c in ipairs(Motion.reefs or empty) do
+        local d=(c.X-offset.X)^2+(c.Z-offset.Z)^2
+        if d<100 then drift=drift*(.22+.78*smooth((math.sqrt(d)-4)/6)) break end
+    end
     -- Soften the current for the last few strokes towards any edge.
     local gap = math.max(math.abs(offset.X)-deck.Size.X/2,math.abs(offset.Z)-deck.Size.Z/2)
     local radial = Vector3.new(offset.X,0,offset.Z)

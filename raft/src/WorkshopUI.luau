@@ -52,7 +52,6 @@ return function(ui,remote,B,M,Kit,actions)
         local d=B.types[k]
         local n=B.total(ui.bag,"Wood")
         local line=n.." / "..d[2]
-        if k=="Net" then line=line.."   •   "..B.total(ui.bag,"Rope").." / 3" end
         return line,B.canPay(ui.bag,d.cost)
     end
     -- Only show live model thumbnails for the current category.
@@ -85,12 +84,14 @@ return function(ui,remote,B,M,Kit,actions)
                 row.title.Text=def[1]
                 row.cost.Text=value
                 row.cost.TextColor3=ok and aqua or gold
-                local extra=k=="Reinforced" and "Stone" or k=="Net" and "Rope" or B.stations[k] and B.stations[k].extra
+                local extra=B.extra(k)
+                row.title.Size=px(extra and 149 or 198,28)
+                row.title.TextSize=extra and (#def[1]>17 and 14 or 16) or 18
                 row.wood.Position=px(extra and 218 or 267,5)
                 row.rope.Visible=extra~=nil
                 if extra then
                     row.icon(extra)
-                    row.cost.Text=B.total(ui.bag,"Wood").."/4"
+                    row.cost.Text=B.total(ui.bag,"Wood").."/"..def.cost.Wood
                     row.cost.Position=px(246,5)
                     row.cost.Size=px(55,26)
                     row.extra.Text=B.total(ui.bag,extra).."/"..def.cost[extra]
@@ -105,8 +106,9 @@ return function(ui,remote,B,M,Kit,actions)
             end
         end
     end
+    local pitch=math.floor(330/#B.groups)
     for i,group in ipairs(B.groups) do
-        local tab,title,fill=button(menu,"Category"..i,group[1],16,64+(i-1)*55,202,48,sea,function() showGroup(i) end,17)
+        local tab,title,fill=button(menu,"Category"..i,group[1],16,64+(i-1)*pitch,202,pitch-7,sea,function() showGroup(i) end,17)
         tabs[i]={title=title,fill=fill,node=tab}
     end
     for i=1,5 do

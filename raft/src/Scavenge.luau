@@ -53,11 +53,20 @@ item("SaltCup","Água do mar","Recipiente","Use no purificador com madeira.")
 item("FreshCup","Água potável","Bebida","+42 água • devolve o copo")
 M.items.FreshCup.food,M.items.FreshCup.water=0,42
 item("Axe","Machado de madeira","Ferramenta","Corte árvores nas ilhas.")
-item("Pick","Picareta de madeira","Ferramenta","Extraia pedra nas ilhas.")
+item("Pick","Picareta de madeira","Ferramenta","Extraia pedra nas ilhas e minérios nos recifes.")
 item("Hammer","Martelo de reparo","Ferramenta","Gaste 1 madeira por reparo.")
 item("Spear","Lança de madeira","Defesa","Repila o tubarão a curta distância.")
 item("Bandage","Bandagem","Curativo","Cure-se ou reanime um aliado.",12)
 item("Stone","Pedra","Material","Reforce as fundações.",50)
+item("Clay","Argila","Material","Construa um forno ou faça tijolos.",50)
+item("Sand","Areia","Material","Aqueça no forno para fazer vidro.",50)
+item("IronOre","Minério de ferro","Minério","Use a picareta no recife. Funda no forno.",50)
+item("CopperOre","Minério de cobre","Minério","Use a picareta no recife. Funda no forno.",50)
+item("Brick","Tijolo","Material","Para o fogão de tijolos.",50)
+item("Glass","Vidro","Material","Para a janela de madeira.",50)
+item("Iron","Ferro","Metal","Para a fundação blindada.",50)
+item("Copper","Cobre","Metal","Para o lampião de cais.",50)
+M.smelts={Clay="Brick",Sand="Glass",IronOre="Iron",CopperOre="Copper"}
 -- Key, name, tier, weight in kg, food, flank, fins, body proportions, pattern, movement.
 M.species={}
 M.schools={{48,"Comum"},{77,"Incomum"},{92,"Raro"},{98.5,"Épico"},{100,"Lendário"}}

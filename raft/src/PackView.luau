@@ -4,6 +4,28 @@ local UIS=game:GetService("UserInputService")
 local Tween=game:GetService("TweenService")
 local M=require(Rep:WaitForChild("Scavenge"))
 local art=require(Rep:WaitForChild("Icons"))
+-- Match the ore seams and fired materials to the colors of the Blender props.
+for k,p in pairs({Clay={"C44E35","FFA063"},Sand={"F6B337","FFF2A8"},
+    CopperOre={"DE602F","FFAC51"},IronOre={"6D8DBA","C7ECFF"}}) do
+    local ore=k=="IronOre" or k=="CopperOre"
+    art[k]={
+        {"13253B",31,42,53,27,8,-8},{ore and "405578" or p[1],31,42,47,21,5,-8},
+        {"13253B",20,31,23,26,5,-28},{p[1],20,31,17,20,4,-28},
+        {"13253B",39,26,24,35,5,17},{p[1],39,26,18,28,2,17},
+        {p[2],42,16,16,7,2,17},{p[2],17,25,14,5,2,-28},
+        {p[2],47,42,12,7,3,-18},
+    }
+end
+for k,p in pairs({Copper={"D05926","FFB363"},Iron={"6787A7","E1F5FF"},
+    Brick={"AC3C34","F98951"},Glass={"31A7C7","B1FFFF"}}) do
+    local h=k=="Glass" and 38 or 23
+    art[k]={
+        {"13253B",32,34,53,h+9,6,-20},{p[1],32,34,47,h+3,4,-20},
+        {p[2],30,29,45,h-8,3,-20},{"FFFFFF",22,29,11,4,2,-20},
+    }
+end
+table.insert(art.Glass,{"FFFFFF",37,26,4,21,2,17})
+table.insert(art.Brick,{"732C2B",39,26,12,6,2,-20})
 -- Reuse each species' palette in the bag, grill and catch card.
 for k,f in pairs(M.species) do
     if not art[k] then
@@ -226,7 +248,7 @@ local function build(remote)
             eatLabel.Text=(slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
-        elseif item and (slot.k=="Rod" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup") then hint.Text=item.desc
+        elseif item and (slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup") then hint.Text=item.desc
         elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else

@@ -171,6 +171,7 @@ local life=require(server:WaitForChild("Survival"))(M,B,api,Random.new(),rootOf,
 Players.CharacterAutoLoads=false
 local crew=require(server:WaitForChild("Expedition"))(Players,api,M,B,deck,life,abort,idle,now)
 local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new(),require(server:WaitForChild("SharkRoute")))
+local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf)
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
@@ -211,6 +212,7 @@ local function request(p,op,a,b,c,d,e)
         life.sync(p,s)
         crew.score(p,s)
         workshop.sync(p)
+        reef.sync(p)
         for _,f in pairs(resources) do send(p,"add",f) end
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
         return
@@ -280,6 +282,7 @@ local function request(p,op,a,b,c,d,e)
                 idle(p,s,t)
                 all("impact",p,key)
             end
+        elseif op=="dig" then reef.harvest(p,s,t,a,b)
         elseif op=="shore" then
             local day=world.events.current
             local take=day and day.targets and typeof(a)=="Instance" and day.targets[a]
@@ -465,6 +468,7 @@ Run.Heartbeat:Connect(function()
     local day=world.events and world.events.current
     life.weather(t,profile)
     workshop.rain(t,api.rain)
+    reef.step(day,t)
     shark.step(day,t)
     for p,s in pairs(users) do
         if not s.down then

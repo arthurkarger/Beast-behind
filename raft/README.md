@@ -1,6 +1,26 @@
-# 4 Weeks on a Raft · 0.7.0
+# 4 Weeks on a Raft · 0.8.0
 
-**Rain & Fishing** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+**Recifes** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Recifes e oficina
+
+Há três recifes rasos, com bolhas junto à superfície. No primeiro dia, aproveite para nadar entre os corais, as tartarugas, os cardumes e a arraia. As águas-vivas começam a ferir nadadores no segundo dia. O contato tira 8 pontos de vida e dá 4 segundos de proteção contra novas ferroadas. A correnteza enfraquece perto dos recifes. Lance a boia a até 7 studs do centro de um recife para reduzir a espera em 25% e ter mais chances de pescar peixe-palhaço e baiacu.
+
+Aproxime-se na água e use **E** ou toque na ação. Recolha argila e areia à mão. Para ferro e cobre, equipe a picareta e dê dois golpes. As nove fontes são compartilhadas. Elas se renovam após 75 segundos e no começo de cada dia.
+
+Abra **Construir → Oficina**. Comece com um forno. Selecione a matéria-prima na barra, aproxime-se e toque na ação. Cada unidade consome uma madeira e leva 10 segundos. Use argila para produzir tijolo, areia para vidro e minério para ferro ou cobre.
+
+| Peça | Madeira | Outro material | Uso |
+| --- | ---: | --- | --- |
+| Forno de fundição | 4 | 3 argilas | Processa os quatro recursos |
+| Fundação blindada | 4 | 2 ferros | Resiste a 370 pontos de dano |
+| Lampião de cais | 2 | 1 cobre | Ilumina a borda do entardecer ao amanhecer |
+| Janela de madeira | 3 | 2 vidros | Fecha a parede e apoia um piso superior |
+| Fogão de tijolos | 4 | 3 tijolos | Assa até 2 peixes iguais em 9 segundos com 1 madeira |
+
+O arquivo [ReefLife.blend](art/ReefLife.blend) reúne o recife, as peças da oficina e os três animais com 19 articulações. Na raiz do repositório, execute `blender -b raft/art/ReefLife.blend -P raft/art/bake_reef.py` para exportar as edições para [ReefKit](src/ReefKit.luau). O gerador `raft/art/reef.py` recria a cena e sobrescreve as edições manuais. O servidor controla as coletas e os danos. Os clientes interpolam as animações do Blender e usam o relógio do servidor para reproduzir o movimento das águas-vivas.
+
+Referências visuais consultadas para a composição dos píeres, as cores e os recifes incluem [Moosewood em Fisch](https://esports.gg/news/roblox/moosewood-bestiary-in-fisch-a-complete-list-and-guide/), [Grow a Garden](https://beebom.com/how-to-make-money-fast-in-grow-a-garden/) e [Coral Reef Build](https://devforum.roblox.com/t/coral-reef-build-feedback-needed/3368409). Os modelos desta atualização são originais.
 
 ## Tubarão
 

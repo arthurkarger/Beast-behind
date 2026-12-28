@@ -189,11 +189,12 @@ return function(ui,remote,M,view,build,player)
                 end
             end
         end
+        if view.reef then view.reef.targets(pos,offer) end
         build.targets(pos,t,offer)
     end
     function H.tool()
         if ui.tool=="Axe" or ui.tool=="Pick" or ui.tool=="Hammer" then
-            if chosen and chosen.op=="tool" then H.use() else ui:note("Mire mais perto do alvo") end
+            if chosen and (chosen.op=="tool" or chosen.op=="dig") then H.use() else ui:note("Mire mais perto do alvo") end
         elseif chosen and chosen.op=="revive" and ui.tool=="Bandage" then H.use()
         else remote:FireServer("tool") end
     end
