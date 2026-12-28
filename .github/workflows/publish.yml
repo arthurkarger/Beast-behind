@@ -1,48 +1,53 @@
-name: The Harbor 0.6.0
+name: Restore standalone Raft 0.5.1
+
 on:
   push:
     branches: [main]
-    paths: ['harbor/**', '.github/workflows/publish.yml']
+    paths:
+      - '4WeeksOnARaft_0.5.1.rbxlx'
+      - '.github/workflows/publish.yml'
   workflow_dispatch:
-    inputs:
-      destination:
-        type: choice
-        options: [both, survival, lobby]
-        default: both
+
 permissions:
   contents: read
+
 concurrency:
   group: beast-behind-private-publish
   cancel-in-progress: false
+
 jobs:
-  release:
+  publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build and verify separate Places
+      - name: Verify Roblox XML and embedded scripts
         run: |
-          python3 harbor/survival.py
-          python3 harbor/lobby.py
-          python3 harbor/check.py
-          root=$(curl -fsS --max-time 10 'https://games.roblox.com/v1/games?universeIds=10795128460' | jq -r '.data[0].rootPlaceId // empty') || true
-          echo "Root Place from public API = $root"
-      - uses: actions/upload-artifact@v4
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('4WeeksOnARaft_0.5.1.rbxlx').getroot()
+          assert root.tag == 'roblox' and root.get('version') == '4'
+          scripts = {p.findtext('Properties/string[@name="Name"]') for p in root.iter('Item') if p.get('class','').endswith('Script')}
+          assert scripts == {'VoyageResult', 'ReefShark', 'Expedition', 'Health', 'Sailing', 'Ambience', 'Motion', 'Ocean', 'SeaLife', 'Current', 'Harvest', 'Salvage', 'Scavenge', 'Forms', 'Kit', 'PackView', 'HaulView', 'Icons', 'Workshop', 'BuildPhysics', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD', 'Dawn'}, scripts
+          PY
+          python3 raft/tests/verify.py
+      - name: Save compiled place
+        uses: actions/upload-artifact@v4
         with:
-          name: Harbor-Places
-          path: |
-            Lobby.rbxlx
-            Survival.rbxlx
-      - name: Publish survival 114663547468277
-        if: inputs.destination != 'lobby'
+          name: Raft-${{ github.sha }}
+          path: 4WeeksOnARaft_0.5.1.rbxlx
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish standalone survival to both existing Places
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-        run: bash harbor/publish.sh Survival
-      - name: Publish lobby 8505391483
-        if: success() && inputs.destination != 'survival'
-        env:
-          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-        run: bash harbor/publish.sh Lobby
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp 4WeeksOnARaft_0.5.1.rbxlx Survival.rbxlx
+          cp 4WeeksOnARaft_0.5.1.rbxlx Lobby.rbxlx
+          bash harbor/publish.sh Survival
+          bash harbor/publish.sh Lobby
