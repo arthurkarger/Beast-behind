@@ -159,6 +159,7 @@ local function reel(p,s,t)
     s.rig={phase="reel",t=t,sample=t,point=point,cargo={},equipped=true}
     publish(p,s)
 end
+local voyage
 local function request(p,op,a,b,c,d,e)
     local s=users[p]
     if not s then return end
@@ -176,6 +177,7 @@ local function request(p,op,a,b,c,d,e)
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
         return
     end
+    if not voyage or not voyage.active(t) then return end
     local root=rootOf(p)
     if not root then return end
     local pos=root.Position
@@ -222,7 +224,6 @@ local function request(p,op,a,b,c,d,e)
     end
 end
 event.OnServerEvent:Connect(request)
-event.Parent=Rep
 
 local function stepPlayer(p,s,t,dt)
     local r=s.rig
@@ -282,12 +283,35 @@ local function stepPlayer(p,s,t,dt)
 end
 
 local t0=now()
-for i=0,8 do spawnResource(t0,center.Z-55+i*13+random(-5,5)) end
-local nextSpawn=t0+random(1.2,3.1)
+local drift,nextSpawn=false,t0
+local function startDrift()
+    local t=now()
+    drift=true
+    for i=0,8 do spawnResource(t,center.Z-55+i*13+random(-5,5)) end
+    nextSpawn=t+random(1.2,3.1)
+end
+local function settle()
+    for p,s in pairs(users) do
+        s.chest=nil
+        for _,id in ipairs(s.rig.cargo or {}) do
+            if claims[id]==p then award(p,s,id) end
+        end
+        if s.rig.phase~="idle" then idle(p,s,now(),"finish") end
+    end
+end
+voyage=require(server:WaitForChild("DayServer"))(server,Rep,Players,{
+    now=now,settle=settle,startDrift=startDrift,stopDrift=function() drift=false end,
+    clearDrift=function() for id in pairs(resources) do remove(id) end end,
+    inspect=function() return {structures=workshop.layout.count,looseResources=total,
+        permanent=deck.Parent:GetDescendants(),temporary=resources} end,
+})
+event.Parent=Rep
 local last,netTick=t0,t0
 Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
+    voyage.step(t)
+    if not drift or not voyage.active(t) then last=t return end
     for p,s in pairs(users) do stepPlayer(p,s,t,t-last) end
     local sample=t>=netTick and next(workshop.layout.nets)
     if sample then netTick=t+.1 end

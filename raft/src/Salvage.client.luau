@@ -39,6 +39,20 @@ local function cancel()
     remote:FireServer("cancel")
 end
 local build=require(Rep:WaitForChild("Construction"))(ui,remote,M,view,root,phase,cancel)
+local frozen=false
+local function freeze()
+    local value=player:GetAttribute("TravelCamera")==true
+    if value and not frozen then
+        holding=nil
+        build.close()
+        if ui.open then ui:toggle() end
+        view.aim(nil)
+    end
+    frozen=value
+    ui.screen.Enabled=not value
+end
+player:GetAttributeChangedSignal("TravelCamera"):Connect(freeze)
+freeze()
 local function take()
     if nearest and not ui.open and not ui.block then remote:FireServer("take",nearest.id) end
 end
@@ -60,7 +74,7 @@ local function up(input)
 end
 local codes={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six}
 UIS.InputBegan:Connect(function(input,processed)
-    if build.input(input,processed) then return end
+    if frozen or build.input(input,processed) then return end
     local code=input.KeyCode
     if code==Enum.KeyCode.I then ui:toggle()
     elseif code==Enum.KeyCode.Q then cancel()
@@ -96,6 +110,7 @@ remote:FireServer("sync")
 local claimed={}
 Run.RenderStepped:Connect(function(dt)
     local t=clock()
+    if frozen then view.update(t,dt) return end
     local part=root()
     local ph=phase()
     local canCast=part~=nil and M.onDeck(part.Position,center)

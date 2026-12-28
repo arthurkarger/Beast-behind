@@ -80,6 +80,24 @@ local t=1000
 local B=dofile("src/BuildRules.luau")
 a.UserId,b.UserId=100,101
 local modules={BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
+local day,manager
+modules.DayServer=function(_,_,_,env)
+    if arg[1]=="profile" then
+        env.startDrift()
+        return {active=function() return true end,step=function() end}
+    end
+    local D=dofile("src/DayConfig.luau")
+    env.studio=true
+    env.difficulty=function() return 1 end
+    local function noop() end
+    env.folder=function() return {Destroy=noop} end
+    env.crew={hold=noop,release=noop,recall=noop}
+    env.publish=function(data) day=D.read(data) end
+    env.events=dofile("src/SeaEvents.luau")(Random.new(),env)
+    env.events.register(dofile("src/OpenOcean.luau"))
+    manager=dofile("src/Voyage.luau")(D,env)
+    return manager
+end
 modules.BuildPhysics=function(_,_,_,rootOf,api)
     api.position=function(p) return rootOf(p).Position-center-v(0,1.35,0) end
     api.occupied=function() return false end
@@ -246,3 +264,40 @@ assert(rigs[a].phase=="charge")
 request(a,"cancel")
 print("OK: OceanPlay craft, real drift intercepted once, extension hook")
 print("OK: two players, distance, single claim, barrel, full bag, 40-stud flight, triple catch, cancel, death, drift and art")
+
+-- Close the active day using live inventory, chest and drift records.
+a.hum.RootPart.Position=deck
+bags[a][2]={k="Wood",n=14}
+bags[a][3]={k="Leaf",n=4}
+request(a,"place","Chest",0,0,0,0)
+local chest=assert(M.layout.inside[B.key(0,0,0)])
+request(a,"use",chest.id)
+request(a,"transfer",chest.id,"in",3,0,"Leaf")
+assert(B.total(chest.slots,"Leaf")==4)
+local previous={}
+for key,f in pairs(items) do
+    f.sign,f.x,f.slope,f.swing=-1,28,0,0
+    if not next(previous) then f.sign,f.t,f.seed,f.z,f.speed,f.x=1,t,0,8.5,0,13 end
+    previous[key]=true
+end
+step(.2)
+assert(#net.cargo==1)
+local stored=net.cargo[1]
+local oldDay=day.day
+local count=M.layout.count
+local wood=B.total(bags[a],"Wood")
+manager.debug("next",nil,t)
+request(a,"salvage",net.id)
+request(a,"place","Foundation",-2,0,0,0)
+request(a,"charge")
+assert(rigs[a].phase=="idle" and M.layout.count==count)
+step(3.4)
+assert(day.state=="PreparingNext" and not next(items))
+step(2.8)
+assert(day.day==oldDay+1 and day.state=="Active" and next(items))
+for key in pairs(items) do assert(not previous[key]) end
+assert(M.layout.count==count and B.total(bags[a],"Wood")==wood)
+assert(net.cargo[1]==stored and B.total(chest.slots,"Leaf")==4)
+request(a,"charge")
+assert(rigs[a].phase=="charge")
+print("OK: previous drift cleared, actions suspended then restored, cargo, chest, bag and structures preserved")

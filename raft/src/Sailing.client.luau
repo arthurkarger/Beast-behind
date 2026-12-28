@@ -254,11 +254,23 @@ local function updateEffects(t,eye)
     end
 end
 
-local lastEye
+local lastEye,lastYaw
+local panorama=1
 local function animate()
     local camera = workspace.CurrentCamera
     if not camera then return end
     local eye = camera.CFrame.Position
+    local desired=Motion.travelRange and math.max(1,math.ceil(Motion.travelRange/140)) or 1
+    if desired~=panorama then
+        sky:ScaleTo(desired)
+        panorama=desired
+        lastYaw=nil
+    end
+    if Motion.skyYaw and Motion.skyYaw~=lastYaw then
+        lastYaw=Motion.skyYaw
+        skyRest=zenith*rot(0,lastYaw,0)+v(0,zenith.Position.Y*(panorama-1),0)
+        lastEye=nil
+    end
     if not lastEye or (eye-lastEye).Magnitude>0.025 then
         sky:PivotTo(skyRest+eye)
         lastEye = eye

@@ -1,0 +1,79 @@
+-- Event modules only own their daily folder and explicitly registered disposables.
+return function(random,environment)
+    local pool,history={},{}
+    local E={}
+    function E.register(def)
+        assert(def.id and not pool[def.id] and def.weight>0)
+        pool[def.id]=def
+    end
+    function E.draw(ctx,force)
+        local choices,total={},0
+        for id,d in pairs(pool) do
+            if not d.requires or d.requires(ctx) then
+                if ctx.studio and force==id then return d end
+                local w=d.weight*(d.scale and d.scale(ctx.difficulty) or 1)
+                if history[1]==id then w=w*(history[2]==id and 0 or .18) end
+                if w>0 then
+                    total=total+w
+                    choices[#choices+1]={limit=total,def=d}
+                end
+            end
+        end
+        if total==0 then return assert(pool.open) end
+        local pick=random:NextNumber(0,total)
+        for _,choice in ipairs(choices) do if pick<=choice.limit then return choice.def end end
+        return pool.open
+    end
+    local function invoke(fn,ctx)
+        if not fn then return true end
+        local ok,err=pcall(fn,ctx)
+        if not ok then warn(err) end
+        return ok
+    end
+    function E.finish()
+        if not E.current then return end
+        local c=E.current
+        E.current=nil
+        invoke(c.def.finish,c)
+        invoke(c.def.cleanup,c)
+        for i=#c.disposables,1,-1 do invoke(c.disposables[i],c) end
+        c.folder:Destroy()
+    end
+    function E.prepare(day,force)
+        E.finish()
+        local ctx={day=day,difficulty=environment.difficulty(day),studio=environment.studio,
+            disposables={},startDrift=environment.startDrift,stopDrift=environment.stopDrift,
+            clearDrift=environment.clearDrift}
+        local d=E.draw(ctx,force)
+        ctx.def,ctx.intensity=d,d.intensity
+        ctx.variant=d.variations[random:NextInteger(1,#d.variations)]
+        ctx.folder=environment.folder(day)
+        ctx.own=function(obj)
+            if typeof(obj)=="Instance" then
+                assert(obj:IsDescendantOf(ctx.folder),"Only event objects can be registered")
+            elseif typeof(obj)=="RBXScriptConnection" then
+                table.insert(ctx.disposables,function() obj:Disconnect() end)
+            else
+                assert(type(obj)=="function")
+                table.insert(ctx.disposables,obj)
+            end
+            return obj
+        end
+        E.current=ctx
+    end
+    function E.begin(t)
+        local c=E.current
+        c.started=t
+        history[2],history[1]=history[1],c.def.id
+        if not invoke(c.def.start,c) and c.def.id~="open" then
+            E.prepare(c.day,"open")
+            E.current.def=pool.open
+            E.begin(t)
+        end
+    end
+    function E.tick(t)
+        local c=E.current
+        if c and type(c.def.duration)=="number" and t-c.started>=c.def.duration then E.finish() end
+    end
+    return E
+end

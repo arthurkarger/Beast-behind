@@ -1,6 +1,38 @@
-# 4 Weeks on a Raft · 0.3.0
+# 4 Weeks on a Raft · 0.4.0
 
-O arquivo publicado é [4WeeksOnARaft_0.3.0.rbxlx](../4WeeksOnARaft_0.3.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+O arquivo publicado é [4WeeksOnARaft_0.4.0.rbxlx](../4WeeksOnARaft_0.4.0.rbxlx). Esta pasta contém a fonte do mapa. O fluxo da main envia o arquivo ao Place 114663547468277 quando o mapa ou o fluxo muda.
+
+## A New Dawn
+
+Cada servidor inicia no dia 1 e repete dias de cinco minutos com uma viagem de seis segundos entre eles. O aviso aparece no último minuto. Os dez segundos finais têm contagem sonora. Até o fim dos cinco minutos, todos podem construir, fabricar e recolher materiais. Quem está na água volta automaticamente durante a transição. A jangada, as construções e os itens armazenados permanecem na partida.
+
+| Período | Segundos de jogo |
+| --- | --- |
+| Amanhecer | 0–30 |
+| Manhã | 30–120 |
+| Tarde | 120–210 |
+| Pôr do sol | 210–270 |
+| Anoitecer | 270–300 |
+
+[Contador e avisos no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=8-903). O cliente interpola as cores nos painéis originais do céu, na iluminação e na água. A sequência de sons de sino é uma adaptação de uma composição original para amostras internas do cliente Roblox. Não exige permissões de um novo áudio externo.
+
+### Arquitetura
+
+- DayConfig reúne tempos e fases. Voyage publica o estado e o instante de início em um único atributo de ReplicatedStorage. Dawn usa o relógio do servidor para conduzir DayHUD, Daylight e VoyageCamera.
+- Harvest bloqueia os pedidos de jogo durante a viagem e finaliza capturas reservadas. ReturnCrew consulta a colisão da jangada e reserva posições antes de mover nadadores. A busca avisa no log se faltar espaço físico para alguém.
+- DayServer registra os módulos em SeaEvents. O único evento público é OpenOcean. Ao adicionar um evento, use a assinatura de OpenOcean, registre o módulo em DayServer e inclua o arquivo no gerador. O peso é relativo. A função opcional scale recebe a dificuldade. A duração aceita segundos ou day. Os callbacks executam sem esperas. Coloque objetos efêmeros em ctx.folder e registre conexões ou funções de limpeza em ctx.own. A pasta é exclusiva da rodada. A limpeza nunca percorre a jangada para excluir objetos.
+- TestWaters só entra no sorteio no Studio. No console do servidor do Studio durante Play, use os comandos abaixo individualmente.
+
+```lua
+local debugDay = game.ServerScriptService.DayDebug
+print(debugDay:Invoke("inspect"))
+debugDay:Invoke("length", 20)
+debugDay:Invoke("event", "port") -- também aceita starboard e open
+debugDay:Invoke("film") -- ou next
+debugDay:Invoke("length", 300)
+```
+
+O comando de evento escolhe a próxima preparação. O marcador de diagnóstico deve sumir na passagem da noite seguinte. Em uma sessão com dois clientes, entre durante a viagem, nade longe da base e teste com um andar superior e o baú aberto. Confira a recuperação da câmera, do toque e do gancho. Verifique o áudio e as cores em um cliente Roblox. Os testes locais simulam a lógica e a projeção e não executam o motor.
 
 ## Construção e fabricação
 
@@ -86,6 +118,9 @@ lua tests/harvest.lua profile
 lua tests/pack.lua
 lua tests/building.lua
 lua tests/placement.lua
+lua tests/voyage.lua
+lua tests/rescue.lua
+python3 tests/framing.py
 ```
 
 Os testes de interface usam eventos e medidas simulados. Verifique fontes, recortes de tela, toque e desempenho em um cliente Roblox.
