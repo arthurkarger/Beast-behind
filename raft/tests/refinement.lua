@@ -17,12 +17,10 @@ local B=dofile("src/BuildRules.luau")
 local function noop() end
 local a,b={UserId=14,Parent=true},{UserId=18,Parent=true}
 local users={[a]={selected=2,manual=0},[b]={selected=1,manual=0}}
-local last,alert,hits
+local hits
 local api={users=users,pack=noop,send=noop,occupied=noop,standing=noop,create=noop,destroy=noop,extent=noop}
 function api.all(kind,pt,dir,state)
-    if kind=="shark" then last=pt
-    elseif kind=="alert" then alert=true
-    elseif kind=="impact" then hits=(hits or 0)+1 end
+    if kind=="impact" then hits=(hits or 0)+1 end
 end
 local W=dofile("src/Workshop.luau")(B,M,api)
 local u=users[a]
@@ -54,31 +52,7 @@ W.damage(W.layout.tile[B.key(2,0,0)],999)
 assert(not W.layout.tile[B.key(2,0,0)])
 W.reset()
 local deck={Position=v(0,1,0),GetAttribute=function() return 0 end}
-local root={Position=v(-20,0,0)}
-local hp=100
-Enum={HumanoidStateType={Swimming=1}}
-a.Character={FindFirstChildOfClass=function() return {Health=hp,GetState=function() return 1 end,TakeDamage=function(_,n) hp=hp-n end} end}
-local shark=dofile("src/ReefShark.luau")(M,B,W,api,deck,function(p) if p==a then return root end end,{NextNumber=function() return 1 end})
-shark.step({day=1},0) assert(not last)
-local repel=false
-for i=0,520 do
-    local t=i*.11
-    shark.step({day=2},t)
-    assert(last and math.max(math.abs(last.X),math.abs(last.Z))>12.9)
-    root.Position=last
-    if alert and not repel then
-        shark.repel(a,t)
-        repel=true
-    end
-end
-assert(repel and hp==100)
-shark.clear()
-alert=false
-for i=0,352 do
-    shark.step({day=6},i*.11)
-    root.Position=last
-end
-assert(alert and hp==78)
+-- Attack behavior is exercised in shark.lua, including blocked approaches.
 assert(M.tier(21)==M.tier(999))
 local records={}
 local store={GetAsync=function(_,k) return records[k] end,UpdateAsync=function(_,k,f) records[k]=f(records[k]) return records[k] end}
@@ -116,4 +90,4 @@ a.h.Died.fire() b.h.Died.fire()
 assert(E.over)
 E.restart(7)
 assert(not E.over and not u.down and u.days==0 and u.best==1 and B.total(u.bag,"Bandage")==0)
-print("OK: all crops, cup return, duplicate claims, protected supports, repairs, shark warning/repel/bite, records, revive range and restart")
+print("OK: all crops, cup return, duplicate claims, protected supports, repairs, records, revive range and restart")

@@ -56,10 +56,13 @@ function view.buildEffect(pos,removing)
     sound("action_jump_land.mp3",removing and .82 or 1.32,.34)
 end
 function view.chime() sound("volume_slider.ogg",.76,.26) end
+local predator=require(Rep:WaitForChild("SharkView"))(folder,Motion,M,splash,sound)
+view.shark,view.biteFX=predator.receive,predator.contact
 local swings={}
 function view.impact(p,tool,left,where)
     if not p then return end
     swings[p]=clock()
+    if tool=="Spear" then predator.hit() end
     local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
     if not root then return end
     if p==player then
@@ -70,29 +73,6 @@ function view.impact(p,tool,left,where)
     end
     local at=where or root.Position+root.CFrame.LookVector*2
     if (workspace.CurrentCamera.CFrame.Position-at).Magnitude<52 then splash(at,left==0 and 13 or 5,tool~="Cup") end
-end
-local fin,tail,aim,heading,mode,pose
-function view.shark(pos,dir,state)
-    if not pos then
-        if fin then fin:Destroy() tail:Destroy() end
-        fin,tail,pose,aim=nil,nil,nil,nil
-        return
-    end
-    if not fin then fin=Kit.prop("Shark",folder) tail=Kit.prop("SharkTail",folder) end
-    if state~=mode and (state=="attack" or state=="warning") then splash(center+pos,14,false) end
-    aim,heading,mode=pos,dir,state
-end
-local function swim(t,dt)
-    if not aim then return end
-    local frequency=mode=="patrol" and 4.5 or mode=="recover" and 3 or 9
-    local height=mode=="attack" and .15 or mode=="warning" and -.48 or mode=="recover" and -2.1 or -1.05
-    local pt=aim+v(0,height+.11*sin(t*3),0)
-    local goal=CFrame.lookAt(pt,pt+heading)
-    pose=pose and pose:Lerp(goal,1-math.exp(-15*dt)) or goal
-    local base=cf(center)*pose*rot(.035*sin(t*3),.055*sin(t*frequency),.058*sin(t*frequency*.5))
-    fin:PivotTo(base)
-    fin.Jaw.CFrame=base*cf(0,-.92,-2.55)*rot(mode=="warning" and -.42 or .087,0,0)
-    tail:PivotTo(base*cf(0,0,2.93)*rot(0,.42*sin(t*frequency-.58),0))
 end
 function view.buildError() sound("volume_slider.ogg",.6,.19) end
 local trail={}
@@ -323,7 +303,7 @@ local cargo={}
 function view.update(t,dt)
     center=M.flat(deck.Position)
     local wave=time()-start
-    swim(t,dt)
+    predator.update(t,dt,center,wave)
     table.clear(cargo)
     for p,r in pairs(view.rigs) do drawGear(p,r,t,wave,dt,cargo) end
     accumulator=accumulator+dt

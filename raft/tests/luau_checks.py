@@ -3,7 +3,7 @@ from pathlib import Path
 import re, subprocess, tempfile
 base = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as d:
-    for name in ('angler', 'survival', 'building'):
+    for name in ('angler', 'survival', 'building', 'shark'):
         test = (base / 'tests' / (name+'.lua')).read_text()
         modules = sorted(set(re.findall(r'dofile\("([^"]+)"\)', test)))
         code = ['local math = table.clone(math)', 'local units = {}']

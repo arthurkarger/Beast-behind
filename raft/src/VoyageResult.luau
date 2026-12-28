@@ -23,11 +23,6 @@ return function(ui,remote,player,view)
         end
     end
     local intro=notice("PersonalBest",65,241,aqua)
-    local danger=notice("Warning",104,286,gold)
-    function R.alert(target,id)
-        danger(id and "Tubarão na base! Use a lança" or target==player and "Tubarão! Volte à jangada" or "Tubarão! Proteja a equipe",2.65)
-        view.chime()
-    end
     local shade=w.box(screen,"Shade",px(0,0),at(1,0,1,0),ink)
     shade.BackgroundTransparency=.45
     shade.Active=true

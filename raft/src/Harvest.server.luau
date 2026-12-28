@@ -170,7 +170,7 @@ M.rules,M.layout=B,workshop.layout
 local life=require(server:WaitForChild("Survival"))(M,B,api,Random.new(),rootOf,deck,idle,publish)
 Players.CharacterAutoLoads=false
 local crew=require(server:WaitForChild("Expedition"))(Players,api,M,B,deck,life,abort,idle,now)
-local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new())
+local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new(),require(server:WaitForChild("SharkRoute")))
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()

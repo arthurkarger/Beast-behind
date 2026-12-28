@@ -2,6 +2,14 @@
 
 **Rain & Fishing** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
 
+## Tubarão
+
+O primeiro dia é seguro. Do segundo em diante, observe a barbatana, as curvas e a mandíbula. O ataque não exibe mensagem nem toca um alarme. O tubarão investiga nadadores, calcula uma interceptação e mantém o rumo ao disparar. Nade de lado para tentar escapar ou suba no convés. A mordida causa 22 de dano. A perseguição recomeça mais cedo nos dias 6, 11 e 21.
+
+Quando encontra uma fundação exposta na expansão, ele pode se prender à borda por até sete mordidas de 15 pontos, a cada 0,82 s. As quatro peças centrais são protegidas. Acerte a lança a curta distância para expulsá-lo. Basta um golpe nos dias 2 a 5, dois nos dias 6 a 20 e três a partir do dia 21. As regras de apoio e ocupação continuam protegendo estruturas.
+
+O servidor calcula a rota e os acertos em [ReefShark](src/ReefShark.luau) e [SharkRoute](src/SharkRoute.luau). O cliente interpola as poses em [SharkView](src/SharkView.luau). Edite a armadura em [ReefShark.blend](art/ReefShark.blend) e execute `blender -b raft/art/ReefShark.blend -P raft/art/bake_shark.py` na raiz para atualizar a geometria e as animações em [SharkRig](src/SharkRig.luau). O gerador `raft/art/shark.py` recria a cena original e sobrescreve as edições manuais.
+
 ## Chuva e pesca
 
 - A primeira chuva começa entre 65 e 110 segundos de partida, inclusive no primeiro dia. Dura de 45 a 120 segundos e pode acompanhar ilhas, suprimentos ou névoa. Uma tempestade suspende a chuva comum. O som ambiente usa [Rain on Water 2](https://create.roblox.com/store/asset/9112854613/Rain-On-Water-2-SFX).
@@ -22,14 +30,14 @@ Na raiz, execute `blender -b raft/art/Angler.blend -P raft/art/bake.py` depois d
 3. Encha o copo perto da borda com um clique ou **Encher**. Em **Construir → Utilidades**, instale o purificador. Ele recebe o copo com água do mar e uma madeira. Após 18 segundos, recolha a água. Beber ou regar devolve o copo vazio.
 4. Pesque com a vara e asse sua captura. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
 5. Nas ilhas, use o machado nas árvores e a picareta nas rochas. Cada árvore ou rocha acaba depois da última coleta. Procure frutas, fibras, madeira e baús. Os baús incluem sementes de tomate, cenoura e melancia. Selecione uma semente e interaja com o canteiro duas vezes para plantar e regar. A colheita devolve uma semente. Preparos e plantações permanecem na jangada durante a viagem.
-6. A partir do segundo dia, se o tubarão sinalizar o ataque, saia da água ou aproxime-se com a lança equipada e golpeie. O martelo repara 48 pontos de uma fundação por madeira. Uma fundação comum tem 100 pontos e uma reforçada tem 220. Se outra peça depende dela ou há alguém em cima, sobra um apoio com 1 ponto até o reparo.
+6. Para proteger as novas fundações, mantenha a lança e o martelo nos atalhos. O martelo repara 48 pontos de uma fundação por madeira. Uma fundação comum tem 100 pontos e uma reforçada tem 220. Se outra peça depende dela ou há alguém em cima, sobra um apoio com 1 ponto até o reparo.
 7. Use a bandagem no atalho para recuperar 38 de vida. Para reanimar, chegue a até 8 studs do marcador de um aliado e use **E** ou toque em **Reanimar** com uma bandagem na mochila. O aliado retorna ao convés com 42 de vida e o inventário preservado. Se todos caírem, use **Return to Lobby** para formar uma nova equipe no porto.
 
 O recorde individual conta os dias concluídos com vida durante a participação. A gravação usa UpdateAsync e mantém o maior valor. Se o DataStore estiver indisponível, a tela de resultado informa que a gravação ficou sem confirmação.
 
 ## Ajustes de jogo
 
-- [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21, quando alcança o limite. A frequência de ataques usa um intervalo médio de 78, 60, 48 ou 38 segundos, além da busca e da aproximação.
+- [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21, quando alcança o limite. O ataque às fundações usa um intervalo médio de 78, 60, 48 ou 38 segundos, além da busca e da aproximação.
 - [BuildRules](src/BuildRules.luau) define encaixes, volumes de colisão, custos de construção, estações e resistência. O convés estável e o casco visual usam a mesma transformação local de cada peça. Os cantos compartilham um arremate que dá lugar ao pilar.
 - [DayConfig](src/DayConfig.luau) controla os 300 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Após dois eventos iguais seguidos, o próximo sorteio redistribui os pesos entre os demais.
 
@@ -178,6 +186,7 @@ lua tests/waters.lua
 lua tests/survival.lua
 lua tests/angler.lua
 lua tests/refinement.lua
+lua tests/shark.lua
 lua tests/harvest.lua profile supply
 lua tests/rescue.lua
 python3 tests/framing.py

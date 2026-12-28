@@ -285,10 +285,10 @@ script(scripts,'Dawn','LocalScript','Dawn.client.luau')
 server=item(root,'ServerScriptService')
 script(server,'Ocean','Script','Ocean.server.luau')
 script(server,'Harvest','Script','Harvest.server.luau')
-for module in ['Expedition','ReefShark','Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
+for module in ['Expedition','SharkRoute','ReefShark','Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
     script(server,module,'ModuleScript',module+'.luau')
 rep=item(root,'ReplicatedStorage')
-for module in ['AnglerClips','AnglerView','AnglingModels','VoyageResult','Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
+for module in ['SharkRig','SharkView','AnglerClips','AnglerView','AnglingModels','VoyageResult','Motion','Scavenge','Forms','Kit','PackView','HaulView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
     script(rep,module,'ModuleScript',module+'.luau')
 if __name__ == '__main__':
     file = Path(sys.argv[1]) if len(sys.argv)>1 else DEFAULT

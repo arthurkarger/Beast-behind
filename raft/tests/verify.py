@@ -45,9 +45,9 @@ for obj in items:
         for b in (0,3,6):
             assert abs(sum(mat[a+k]*mat[b+k] for k in range(3)) - (a==b))<1e-5
 embedded = {value(o,'Source') for o in items if o.get('class').endswith('Script')}
-assert len(embedded)==48
+assert len(embedded)==51
 assert embedded=={f.read_text(encoding='utf8') for f in src.glob('*.luau')}
-print('OK:',len(items),'instances, 48 scripts, 1 solid floor, R6, spawn, transforms and references')
+print('OK:',len(items),'instances, 51 scripts, 1 solid floor, R6, spawn, transforms and references')
 assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'
@@ -84,9 +84,9 @@ assert xz == vec(find('Camera'),'Focus')[:3:2] == [0,4.5]
 assert root.find(".//Item[@class='Beam']") is None
 assert [value(o,'Name') for o in items if 'Instance.new("Beam")' in (value(o,'Source') if o.get('class').endswith('Script') else '')]==['HaulView']
 assert find('Harvest') in list(find('ServerScriptService'))
-for name in ('Workshop', 'BuildPhysics', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts'):
+for name in ('SharkRoute', 'ReefShark', 'Workshop', 'BuildPhysics', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts'):
     assert find(name) in list(find('ServerScriptService'))
-for name in ('AnglerClips', 'AnglerView', 'AnglingModels', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD'):
+for name in ('SharkRig', 'SharkView', 'AnglerClips', 'AnglerView', 'AnglingModels', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD'):
     assert find(name) in list(find('ReplicatedStorage'))
 assert find('Showers') in list(find('StarterPlayerScripts'))
 assert find('Salvage') in list(find('StarterPlayerScripts'))
@@ -102,3 +102,7 @@ current = find('Current')
 assert current.get('class')=='LocalScript' and current in list(find('StarterPlayerScripts'))
 assert 'Enum.HumanoidStateType.Swimming' in value(current,'Source')
 print('OK: spawn, hull and camera aligned. Pooled 3D spray and local current script.')
+
+assert 'api.all("alert"' not in value(find("ReefShark"),"Source")
+assert 'R.alert' not in value(find("VoyageResult"),"Source")
+assert 'results.alert' not in value(find("Salvage"),"Source")
