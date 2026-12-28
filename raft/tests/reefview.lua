@@ -20,6 +20,7 @@ CFrame={new=cf,Angles=function() return cf() end,lookAt=cf}
 Color3={fromHex=function() return v(1,1,1) end}
 Enum=setmetatable({},{__index=function() return setmetatable({},{__index=function(_,k) return k end}) end})
 local made,moved=0,0
+local smallest,largest,models=1,0,{}
 local function instance(kind)
     made=made+1
     local obj={kids={}}
@@ -32,8 +33,15 @@ local function instance(kind)
         x.Color=self.Color
         return x
     end
-    function obj:ScaleTo(f) assert(f>0) end
+    function obj:ScaleTo(f)
+        assert(f>0)
+        if self.Name=="Crown" then
+            smallest,largest=math.min(smallest,f),math.max(largest,f)
+        end
+    end
     function obj:PivotTo(pose)
+        self.at=pose.Position
+        models[self.Name]=self
         moved=moved+1
         assert(#self.kids>0 and pose.Position.Magnitude<1000)
     end
@@ -47,7 +55,7 @@ local rep={WaitForChild=function(_,k) return k end}
 game={GetService=function() return rep end}
 script={Parent=rep}
 workspace={CurrentCamera={CFrame=cf(0,5,0)}}
-for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefKit","Reef","Kit"}) do
+for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","ReefKit","Reef","Kit"}) do
     package.loaded[k]=dofile("src/"..k..".luau")
 end
 local R,M=package.loaded.Reef,package.loaded.Scavenge
@@ -60,13 +68,41 @@ local c=R.anchors(B,M.layout)
 local states={}
 for j=1,9 do states[j]={2,j} end
 view.show(c,states)
+-- Warm each detail layer, then repeatedly change viewpoint and deck origin.
+local now=1800000000
+local function pointAt(pos)
+    workspace.CurrentCamera.CFrame=cf(pos)
+    now=now+.1
+    view.update(now,M.flat(deck.Position))
+end
+local function inspect()
+    for i,point in ipairs(c) do
+        local focus=point+M.flat(deck.Position)
+        pointAt(focus)
+        local detail=assert(models[({"Shoal","Terrace","Spur"})[i].."Detail"])
+        assert(detail.Parent and (detail.at-focus).Magnitude<.001)
+        local r=ui.mobile and 18 or 23
+        pointAt(focus+v(0,r+1,0))
+        assert(detail.Parent)
+        pointAt(focus+v(0,r+5,0))
+        assert(not detail.Parent)
+    end
+end
+inspect()
 local count=made
+ui.mobile=true
+inspect()
+pointAt(v(220,2,4))
+pointAt(v(0,5,0))
+local close=now
 for j=1,110 do
     M.layout.predator=v(-22,0,4)
     deck.Position=v(0,1.05,4.5-.12*j)
-    view.update(1800000000+j/25,M.flat(deck.Position))
+    view.update(close+j/24,M.flat(deck.Position))
 end
 assert(made==count and moved>3000)
+assert(smallest<.855 and largest>.99)
+assert(models.ForestA and models.KelpB and models.TuftC)
 local point=R.node(c,3)
 local offered={}
 view.targets(point+M.flat(deck.Position),function(op,id,pos,lift,label,seq)
@@ -79,4 +115,4 @@ view.targets(point+M.flat(deck.Position),function(_,id) assert(id~=3) end)
 view.deposit(3,{2,12})
 view.show(c,states)
 assert(made==count)
-print("OK: reef clients reuse the same models on sync, animate on the moving deck, remove and refill targets")
+print("OK: desktop and touch reef detail, bell scale and moving vegetation, stable object count, remove and refill targets")

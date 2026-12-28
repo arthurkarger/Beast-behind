@@ -19,6 +19,20 @@ local M,B=dofile("src/Scavenge.luau"),dofile("src/BuildRules.luau")
 Enum.HumanoidStateType={Swimming="Swimming"}
 local R=dofile("src/Reef.luau")
 local kit=dofile("src/ReefKit.luau")
+local gardens={
+    Shoal=dofile("src/ReefShoal.luau"),
+    Terrace=dofile("src/ReefTerrace.luau"),
+    Spur=dofile("src/ReefSpur.luau"),
+}
+for name,models in pairs(gardens) do
+    assert(#models[name]>0 and #models[name.."Detail"]>0)
+    assert(#kit.clips[name]==4)
+    for key,rows in pairs(models) do
+        assert(not kit[key])
+        kit[key]=rows
+    end
+end
+assert(#kit.clips.Jelly==22)
 local joints=0
 for name,clip in pairs(kit.clips) do
     assert(#kit[name]>=2)
@@ -27,7 +41,11 @@ for name,clip in pairs(kit.clips) do
         assert(#j.frames==20)
         local moving=false
         for _,pose in ipairs(j.frames) do
-            assert(#pose==7)
+            if j.name=="Crown" then
+                assert(#pose==8 and pose[8]>=8300 and pose[8]<=10000)
+            else
+                assert(#pose==7)
+            end
             local len=0
             for k=4,7 do len=len+(pose[k]/10000)^2 end
             assert(math.abs(1-len)<.0003)
@@ -37,7 +55,7 @@ for name,clip in pairs(kit.clips) do
         joints=joints+1
     end
 end
-assert(joints==19)
+assert(joints==46)
 for k,parts in pairs(kit) do
     if k~="clips" then
         for _,p in ipairs(parts) do
@@ -169,4 +187,4 @@ assert(s.rig.reef and s.biteAt<240.45+s.rig.duration+2)
 s.rig.phase,s.rig.hit="bite",243
 S.strike(a,s,243.1)
 assert(s.rig.key=="Clown")
-print("OK: 19 Blender joints, reef fishing, two divers, inventory races, stings, regeneration, four furnace recipes and five builds")
+print("OK: 46 Blender joints, reef fishing, two divers, inventory races, stings, regeneration, four furnace recipes and five builds")

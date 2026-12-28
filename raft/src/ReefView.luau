@@ -5,15 +5,18 @@ local Motion=require(Rep:WaitForChild("Motion"))
 local R=require(Rep:WaitForChild("Reef"))
 local clips=require(Rep:WaitForChild("ReefKit")).clips
 local cf,v,sin,cos=CFrame.new,Vector3.new,math.sin,math.cos
-local loops={}
+local ledges={"Shoal","Terrace","Spur"}
+local gardens,loops={},{}
+for i,name in ipairs(ledges) do gardens[i]=require(Rep:WaitForChild("Reef"..name)) end
 for key,clip in pairs(clips) do
     loops[key]={}
     for j,segment in ipairs(clip) do
-        local poses={}
+        local poses,scale={},segment.frames[1][8] and {} or nil
         for f,a in ipairs(segment.frames) do
+            if scale then scale[f]=a[8]/10000 end
             poses[f]=cf(a[1]/10000,a[2]/10000,a[3]/10000,a[4]/10000,a[5]/10000,a[6]/10000,a[7]/10000)
         end
-        loops[key][j]={name=segment.name,parent=segment.parent,poses=poses}
+        loops[key][j]={name=segment.name,parent=segment.parent,poses=poses,scale=scale}
     end
 end
 return function(M,deck,ui)
@@ -23,38 +26,54 @@ return function(M,deck,ui)
     local centers,rocks,ores,life,states=nil,{},{},{},{}
     local last,nextPose,previous=nil,0,nil
     local V={}
-    local function animal(name)
-        local parts={Kit.prop(name,scene)}
-        for j,joint in ipairs(loops[name]) do parts[j+1]=Kit.prop(joint.name,scene) end
-        local pose={}
-        return function(base,phase)
-            parts[1]:PivotTo(base)
+    local function rig(name,parent,habitat)
+        local function piece(key)
+            if habitat then return Kit.habitat(key,habitat[key],parent) end
+            return Kit.prop(key,parent)
+        end
+        local parts={piece(name)}
+        for j,joint in ipairs(loops[name]) do
+            parts[j+1]=piece(joint.name)
+            -- Vegetation travels with the rock even between sway samples.
+            if habitat then parts[j+1].Parent=parts[1] end
+        end
+        local pose,lastScale={},{}
+        local function animate(base,phase)
+            if not habitat then parts[1]:PivotTo(base) end
             pose[1]=base
             for j,joint in ipairs(loops[name]) do
                 local frames=joint.poses
                 local u=phase%1*#frames
                 local f=math.floor(u)
-                local offset=frames[f+1]:Lerp(frames[(f+1)%#frames+1],u-f)
+                local nextFrame=(f+1)%#frames+1
+                local offset=frames[f+1]:Lerp(frames[nextFrame],u-f)
                 pose[j+1]=pose[joint.parent]*offset
-                parts[j+1]:PivotTo(pose[j+1])
+                local part=parts[j+1]
+                if joint.scale then
+                    local a,b=joint.scale[f+1],joint.scale[nextFrame]
+                    local scale=a+(b-a)*(u-f)
+                    if math.abs((lastScale[j] or 0)-scale)>.002 then
+                        part:ScaleTo(scale)
+                        lastScale[j]=scale
+                    end
+                end
+                part:PivotTo(pose[j+1])
             end
         end
+        return animate,parts[1]
     end
     local function load(i)
-        local coral=Kit.prop("Shoal",scene)
-        rocks[i]=coral
-        if i~=1 then
-            local tint=i==2 and Color3.fromHex("6E38D5") or Color3.fromHex("FFAE00")
-            for _,p in ipairs(coral:GetChildren()) do
-                if p.Name=="Staghorn" or p.Name=="Fan" or p.Name=="Lip" then
-                    p.Color=p.Color:Lerp(tint,.55)
-                end
-            end
-        end
+        local name=ledges[i]
+        local garden=gardens[i]
+        local flora,rock=rig(name,scene,garden)
+        rocks[i]=rock
+        local group=Instance.new("Folder")
+        group.Name="Fauna"..i
+        group.Parent=scene
         -- A trail of bubbles makes the submerged ledge visible from the deck.
         local fish={}
         for j=1,3 do
-            local m=Kit.prop(j==3 and "Puffer" or "Clown",scene)
+            local m=Kit.prop(j==3 and "Puffer" or "Clown",group)
             m:ScaleTo(.61+j*.075)
             fish[j]=m
         end
@@ -69,13 +88,31 @@ return function(M,deck,ui)
             local d=.16+.063*(j%3)
             b.Size=v(d,d,d)
             b.Transparency=.23
-            b.Parent=scene
+            b.Parent=group
             bubbles[j]=b
         end
-        life[i]={swim=animal(i==3 and "Manta" or "Turtle"),pulse=animal("Jelly"),fish=fish,bubbles=bubbles}
+        life[i]={swim=rig(i==3 and "Manta" or "Turtle",group),pulse=rig("Jelly",group),
+            fish=fish,bubbles=bubbles,group=group,flora=flora,nextSway=0}
+    end
+    local function detail(i,a,base,distance)
+        -- Hysteresis avoids repeatedly parenting a whole colony at the edge of view.
+        local range=ui.mobile and 18 or 23
+        local close=distance<range+(a.close and 4 or 0)
+        if close==a.close then return end
+        a.close=close
+        if close then
+            local key=ledges[i].."Detail"
+            a.detail=a.detail or Kit.habitat(key,gardens[i][key],nil)
+            a.detail:PivotTo(cf(base))
+            a.detail.Parent=rocks[i]
+        elseif a.detail then
+            a.detail.Parent=nil
+        end
     end
     local function place(center)
-        for i,c in ipairs(centers) do rocks[i]:PivotTo(cf(c+center)) end
+        for i,c in ipairs(centers) do
+            rocks[i]:PivotTo(cf(c+center))
+        end
         for id,m in pairs(ores) do
             local at=R.node(centers,id)
             m:PivotTo(cf(center+v(at.X,at.Y-R.offsets[(id-1)%3+1].Y,at.Z)))
@@ -100,7 +137,14 @@ return function(M,deck,ui)
         Motion.reefs=points
         for i=1,#points do if not life[i] then load(i) end end
         for id,node in ipairs(nodes) do V.deposit(id,node) end
-        place(M.flat(deck.Position))
+        local center=M.flat(deck.Position)
+        place(center)
+        for i,c in ipairs(centers) do
+            local cam=workspace.CurrentCamera
+            local base=center+c
+            if life[i].nextSway==0 then life[i].flora(cf(base),i*.27) end
+            detail(i,life[i],base,cam and (cam.CFrame.Position-base).Magnitude or 0)
+        end
     end
     function V.targets(pos,offer)
         if not centers or pos.Y>.4 then return end
@@ -130,8 +174,15 @@ return function(M,deck,ui)
         local cam=workspace.CurrentCamera
         for i,c in ipairs(centers) do
             local base=c+center
-            if not cam or (cam.CFrame.Position-base).Magnitude<98 then
-                local a=life[i]
+            local distance=cam and (cam.CFrame.Position-base).Magnitude or 0
+            local a=life[i]
+            detail(i,a,base,distance)
+            if distance<60 and t>=a.nextSway then
+                a.flora(cf(base),t*.23+i*.27)
+                a.nextSway=t+(a.close and 1/18 or .18)
+            end
+            if distance<98 then
+                if not a.group.Parent then a.group.Parent=scene end
                 local p=R.swim(c,i,t)
                 local ahead=R.swim(c,i,t+.13)
                 -- Bank towards the outer water when the shark enters the school.
@@ -148,7 +199,10 @@ return function(M,deck,ui)
                 local shift=a.shift
                 p,ahead=p+shift,ahead+shift+escape*.072
                 a.swim(CFrame.lookAt(center+p,center+ahead)*CFrame.Angles(0,0,.11*sin(t*.65+i)),t*(i==3 and .46 or .59)+i*.27)
-                a.pulse(cf(center+R.jelly(c,i,t))*CFrame.Angles(.09*sin(t),t*.3,.12*cos(t*.95)),t*.71+i*.34)
+                if distance<26 or t>=(a.nextPulse or 0) then
+                    a.pulse(cf(center+R.jelly(c,i,t))*CFrame.Angles(.09*sin(t),t*.3,.12*cos(t*.95)),t*.71+i*.34)
+                    a.nextPulse=t+(ui.mobile and 1/12 or 1/16)
+                end
                 for j,fish in ipairs(a.fish) do
                     local h=t*.84+i+j*.49
                     local at=base+shift*.51+v(3.53*sin(h),2.45+.36*cos(h*3+j),3.45*cos(h))
@@ -159,6 +213,8 @@ return function(M,deck,ui)
                     b.Position=base+v(-1.62+.58*sin(t*2+j),1+(-c.Y-.37)*u,-1.34+.58*cos(t*3+j))
                     b.Transparency=.19+.78*u^29
                 end
+            elseif a.group.Parent then
+                a.group.Parent=nil
             end
         end
     end

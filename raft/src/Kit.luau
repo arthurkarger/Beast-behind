@@ -8,10 +8,10 @@ local species=require(script.Parent:WaitForChild("Scavenge")).species
 local Kit={}
 local cf,v=CFrame.new,Vector3.new
 local templates,spares={},{}
-local function build(name)
+local function build(name,rows)
     local model=Instance.new("Model")
     model.Name=name
-    for _,r in ipairs(species[name] and angling.fish(species[name]) or angling[name] or forms[name] or structures[name] or reef[name] or coast[name]) do
+    for _,r in ipairs(rows or species[name] and angling.fish(species[name]) or angling[name] or forms[name] or structures[name] or reef[name] or coast[name]) do
         local p=Instance.new(r[2]=="wedge" and "WedgePart" or "Part")
         p.Name=r[1]
         if r[2]=="tube" then p.Shape=Enum.PartType.Cylinder end
@@ -20,15 +20,27 @@ local function build(name)
         p.BottomSurface=Enum.SurfaceType.Smooth
         p.Size=v(r[7],r[8],r[9])
         p.CFrame=cf(r[4],r[5],r[6],table.unpack(r,10,18))
+        if r[2]=="oval" then
+            local mesh=Instance.new("SpecialMesh")
+            mesh.MeshType=Enum.MeshType.Sphere
+            mesh.Scale=v(1,1,1)
+            mesh.Parent=p
+        end
         p.Color=Color3.fromHex(r[3])
         p.Anchored,p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=true,false,false,false,false
         if p.Name=="Pane" then p.Transparency=.68 end
-        if p.Name=="Bell" then p.Transparency=.26 end
-        if p.Name=="Glow" or p.Name=="Wick" then p.Material=Enum.Material.Neon end
+        if p.Name=="Bell" then p.Transparency=.39 end
+        if p.Name=="Glow" or p.Name=="Fleck" or p.Name=="Wick" then p.Material=Enum.Material.Neon end
         p.Parent=model
     end
     model.WorldPivot=cf()
     return model
+end
+-- There is just one of each ledge. Keep its rows, not a second set of instances.
+function Kit.habitat(name,rows,parent)
+    local m=build(name,rows)
+    m.Parent=parent
+    return m
 end
 local function copy(name)
     if not templates[name] then templates[name]=build(name) end

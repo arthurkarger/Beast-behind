@@ -4,6 +4,8 @@
 
 ## Recifes e oficina
 
+O recife a oeste tem coral ramificado alaranjado e um leque rosa. Ao norte, os corais crescem em patamares ao redor das esponjas roxas. Ao sul, procure o leque dourado e a colônia violeta. As algas ondulam na correnteza. As águas-vivas contraem a cúpula e arrastam seis tentáculos articulados e três braços curtos.
+
 Há três recifes rasos, com bolhas junto à superfície. No primeiro dia, aproveite para nadar entre os corais, as tartarugas, os cardumes e a arraia. As águas-vivas começam a ferir nadadores no segundo dia. O contato tira 8 pontos de vida e dá 4 segundos de proteção contra novas ferroadas. A correnteza enfraquece perto dos recifes. Lance a boia a até 7 studs do centro de um recife para reduzir a espera em 25% e ter mais chances de pescar peixe-palhaço e baiacu.
 
 Aproxime-se na água e use **E** ou toque na ação. Recolha argila e areia à mão. Para ferro e cobre, equipe a picareta e dê dois golpes. As nove fontes são compartilhadas. Elas se renovam após 75 segundos e no começo de cada dia.
@@ -18,7 +20,9 @@ Abra **Construir → Oficina**. Comece com um forno. Selecione a matéria-prima 
 | Janela de madeira | 3 | 2 vidros | Fecha a parede e apoia um piso superior |
 | Fogão de tijolos | 4 | 3 tijolos | Assa até 2 peixes iguais em 9 segundos com 1 madeira |
 
-O arquivo [ReefLife.blend](art/ReefLife.blend) reúne o recife, as peças da oficina e os três animais com 19 articulações. Na raiz do repositório, execute `blender -b raft/art/ReefLife.blend -P raft/art/bake_reef.py` para exportar as edições para [ReefKit](src/ReefKit.luau). O gerador `raft/art/reef.py` recria a cena e sobrescreve as edições manuais. O servidor controla as coletas e os danos. Os clientes interpolam as animações do Blender e usam o relógio do servidor para reproduzir o movimento das águas-vivas.
+O arquivo [ReefLife.blend](art/ReefLife.blend) reúne os três recifes, as peças da oficina e os animais. Há 46 articulações, incluindo 22 da água-viva e 12 dos grupos de algas. Na raiz do repositório, execute `blender -b raft/art/ReefLife.blend -P raft/art/bake_reef.py` para exportar as edições para [ReefKit](src/ReefKit.luau), [ReefShoal](src/ReefShoal.luau), [ReefTerrace](src/ReefTerrace.luau) e [ReefSpur](src/ReefSpur.luau). O gerador `raft/art/reef.py` recria a cena e sobrescreve as edições manuais. O servidor controla as coletas e os danos. Os clientes interpolam as animações do Blender e usam o relógio do servidor para reproduzir o movimento das águas-vivas.
+
+O cliente monta os detalhes finos na primeira aproximação da câmera e reaproveita os modelos nas visitas seguintes. A faixa de entrada é de 18 studs no celular e 23 no PC. Os detalhes saem de cena 4 studs além dessa faixa. Para testar, mergulhe, aproxime a câmera de cada recife, afaste-se e volte durante a viagem. Verifique a pulsação da cúpula, as pontas dos tentáculos, a visibilidade dos depósitos e o desempenho no dispositivo.
 
 Referências visuais consultadas para a composição dos píeres, as cores e os recifes incluem [Moosewood em Fisch](https://esports.gg/news/roblox/moosewood-bestiary-in-fisch-a-complete-list-and-guide/), [Grow a Garden](https://beebom.com/how-to-make-money-fast-in-grow-a-garden/) e [Coral Reef Build](https://devforum.roblox.com/t/coral-reef-build-feedback-needed/3368409). Os modelos desta atualização são originais.
 
