@@ -1,7 +1,7 @@
 -- Shared constants, kinematics and inventory operations. World coordinates.
 local M = {
     range=40, chargeTime=1.05, reelSpeed=24, reach=7.5, maxCargo=3,
-    radius=2.35, slots=30, maxSlots=36, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
+    radius=2.35, slots=30, maxSlots=45, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
     window=1.32,rodCost={Wood=3,Rope=1},
     items={
         Rod={name="Vara de pesca",type="Ferramenta",desc="Segure e solte para lançar. Fisgue no sinal!",max=1},

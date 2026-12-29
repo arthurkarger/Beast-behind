@@ -1,4 +1,4 @@
-# DON'T SINK! · 1.0.0
+# DON'T SINK! · 1.0.1
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
 
@@ -239,7 +239,7 @@ Verde indica encaixe válido. Amarelo indica que faltam materiais. Vermelho sina
 ## O que mudou na 0.2.1
 
 - A distribuição no mar tem como alvo 8 a 11 objetos. A reposição começa longe da jangada. O intervalo, o lado, a velocidade, a distância, o ângulo e a curva variam. O servidor estima a separação durante o percurso antes de criar cada objeto. Barris têm chance de 5% por tentativa válida e um intervalo mínimo de 34 segundos. A carga e o alcance do gancho continuam iguais.
-- A mochila tem 24 espaços, seleção de origem e destino, capacidade e quantidade por pilha. A barra de seis atalhos destaca o item selecionado. Os avisos somam as coletas por material e somem após uma pausa. No celular, os botões mudam conforme a fase do arremesso. Quem está nadando ainda pode recolher itens próximos.
+- A mochila tem 24 espaços internos ou 39 com Bigger Backpack, seleção de origem e destino, capacidade e quantidade por pilha. A barra de seis atalhos destaca o item selecionado. Os avisos somam as coletas por material e somem após uma pausa. No celular, os botões mudam conforme a fase do arremesso. Quem está nadando ainda pode recolher itens próximos.
 - O [projeto editável no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=2-2) contém as telas, os componentes e as variantes. O fundo simplificado das telas serve para conferir o contraste. O oceano do jogo foi mantido.
 - Em uma simulação de 30 minutos por versão, sem coletas, a média caiu de 17,08 para 9,30 itens. Na 0.2.1 apareceram 23 barris em 633 objetos. Esses resultados dependem da sequência aleatória. A simulação usa Lua 5.3, semente 24, com 10 atualizações por segundo.
 

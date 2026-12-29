@@ -67,7 +67,7 @@ for _,touch in ipairs({false,true}) do
     ui:setBag(bag,1)
     ui:update("idle",true,0,0,nil)
     assert(ui.hook and ui.action.Visible==touch and not pack.Visible)
-    assert(child(child(pack,"Capacity"),"Used").Text=="1 / 24")
+    assert(child(child(pack,"Capacity"),"Used").Text=="3 / 30")
     for _,size in ipairs({v(1440,810),v(844,390),v(732,320),v(568,268),v(360,692),v(320,540),v(960,600)}) do
         screen.AbsoluteSize=size
         screen.resized:fire()
@@ -175,12 +175,17 @@ for _,touch in ipairs({false,true}) do
     assert(sent[1]=="transfer" and sent[2]==5 and sent[3]=="out" and sent[4]==1 and sent[5]==1 and sent[6]=="Rope")
     child(chest,"Pack5").Activated:fire()
     assert(sent[3]=="in" and sent[4]==5 and sent[6]=="Leaf")
-    assert(not child(pack,"Slot36").Visible and not child(chest,"Pack36").Visible)
-    for i=31,36 do bag[i]=false end
-    bag[36]={k="Pearl",n=1}
+    assert(not child(pack,"Slot45").Visible and not child(chest,"Pack45").Visible)
+    for i=31,45 do bag[i]=false end
+    bag[45]={k="Pearl",n=1}
     ui:setBag(bag,1)
     workshop:refresh()
-    assert(child(pack,"Slot36").Visible and child(chest,"Pack36").Visible)
+    assert(not child(pack,"Slot45").Visible and not child(chest,"Pack45").Visible)
+    child(pack,"BagPage").Activated:fire()
+    child(chest,"ChestPage").Activated:fire()
+    assert(not child(pack,"Slot7").Visible and not child(chest,"Pack1").Visible)
+    assert(child(child(pack,"Capacity"),"Used").Text:match("/ 45$"))
+    assert(child(pack,"Slot45").Visible and child(chest,"Pack45").Visible)
     workshop:modeTo("place","Foundation")
     assert(ui.block and not bar.Visible and child(screen,"BuildActions").Visible)
     workshop:modeTo("idle")

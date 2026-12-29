@@ -2,10 +2,22 @@
 local L={}
 L.marks={5,10,20,30,50,100}
 L.titles={"Marujo","Navegante","Timoneiro","Capitão","Lobo do mar","Lenda do oceano","Caça-presas"}
-L.passes={VIP=2134673218,Backpack=2134876804,Raft=2134533327}
+L.passes={VIP=2134673218,Backpack=2134876804,Raft=2134533327,Supporter=2134545270}
+L.reviveId=3755197216
+-- Use the names verified in the universe, independent of the catalog order.
+local names={vip="VIP",biggerbackpack="Backpack",customraft="Raft",donation="Supporter",supporter="Supporter",
+    revive="Revive",reviver="Revive"}
+function L.matches(k,id,info)
+    if type(info)~="table" or type(info.Name)~="string" then return false end
+    local key=string.lower(info.Name):gsub("[^%w]","")
+    return (L.passes[k] or (k=="Revive" and L.reviveId))==id and names[key]==k
+end
+function L.offer(k,id,info)
+    return L.matches(k,id,info) and info.IsForSale==true and type(info.PriceInRobux)=="number" and info.PriceInRobux>0
+end
 function L.profile(old)
     local d=old or {}
-    for _,k in ipairs({"days","runs","best","kills","bosses","credits","donations"}) do d[k]=d[k] or 0 end
+    for _,k in ipairs({"days","runs","best","kills","bosses","credits","donations","coins"}) do d[k]=d[k] or 0 end
     d.sessions=d.sessions or {}
     d.receipts=d.receipts or {}
     return d
@@ -25,36 +37,32 @@ function L.commit(old,snap)
         d[k]+=delta
         previous[k]=(previous[k] or 0)+delta
     end
+    -- Cumulative deltas also protect the VIP bonus on retry and out-of-order saves.
+    local earned=snap.coins or 0
+    d.coins+=math.max(0,earned-(previous.coins or 0))
+    previous.coins=math.max(previous.coins or 0,earned)
     d.best=math.max(d.best,snap.days,snap.best or 0)
     return d
 end
-function L.grant(old,id,kind)
+function L.grant(old,id,kind,nonce)
     local d=L.profile(old)
     if not d.receipts[id] then
         if kind=="Revive" then d.credits+=1
         elseif kind=="Donation" then d.donations+=1
         else return nil end
-        d.receipts[id]=true
+        d.receipts[id]=nonce or true
     end
     return d
 end
 function L.available(d,i)
     return i==7 and d.bosses>0 or L.marks[i]~=nil and d.best>=L.marks[i]
 end
--- Only an unambiguous match in this universe's Developer Product catalog qualifies.
+-- A game pass can never stand in for a repeatable developer product.
 function L.products(rows)
-    local out,counts={},{}
     for _,row in ipairs(rows) do
-        local name=string.lower(row.Name or ""):match("^%s*(.-)%s*$")
-        local k=({revive="Revive",donation="Donation"})[name]
         local id=tonumber(row.DeveloperProductId or row.ProductId)
-        if k and id and id>0 and id~=2134545270 and id~=2134483461 then
-            counts[k]=(counts[k] or 0)+1
-            out[k]=id
-        end
+        if L.matches("Revive",id,row) then return {Revive=id} end
     end
-    for k,n in pairs(counts) do if n~=1 then out[k]=nil end end
-    if out.Revive==out.Donation then return {} end
-    return out
+    return {}
 end
 return L

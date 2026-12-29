@@ -311,7 +311,7 @@ for n in ['Top','Port']:item(rep,'RemoteEvent',n)
 server=item(root,'ServerScriptService')
 starter=item(item(root,'StarterPlayer'),'StarterPlayerScripts')
 for par,cls,files in [(server,'Script',['Port.server','Records.server']),(server,'ModuleScript',['Rooms','Accounts']),
-                      (starter,'LocalScript',['Boarding.client','HarborView.client','Journal.client']),(rep,'ModuleScript',['Crossing','Logbook'])]:
+                      (starter,'LocalScript',['Boarding.client','HarborView.client','Journal.client','Badges.client']),(rep,'ModuleScript',['Crossing','Logbook','Regalia','RegaliaData'])]:
     for f in files:
         obj=item(par,cls,f.split('.')[0])
         prop(obj,'ProtectedString','Source',(base/(f+'.luau')).read_text())

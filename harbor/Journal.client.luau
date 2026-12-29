@@ -62,38 +62,77 @@ end
 p:GetAttributeChangedSignal("Boarding"):Connect(lock)
 lock()
 local shop,log,settings=table.unpack(pages)
-for i,row in ipairs({{"VIP","VIP","Título e brilho dourado"},{"Backpack","Bigger Backpack","Mais 6 espaços na mochila"},
-    {"Raft","Custom Raft","Três cores de acabamento"},{"Donation","Donation","Apoie o jogo"},{"Revive","Revive","Crédito para voltar à partida"}}) do
-    local k=row[1]
-    local f=cell(shop,14,60+(i-1)*70,436,62,"",ink)
-    local icon=new(f,"ImageLabel",{BackgroundTransparency=1,Size=px(50,50),Position=px(9,6)})
-    left(f,69,3,246,27,row[2],nil,gold,19)
-    left(f,69,31,245,24,row[3],nil,cream,14)
-    local pass=Book.passes[k]
-    local ready,id=false,nil
-    local button=cell(f,319,10,106,42,"—",sea,cream,15,function()
-        if game:GetService("RunService"):IsStudio() or not ready or not id or (pass and p:GetAttribute("Pass"..k)) then return end
-        if pass then Market:PromptGamePassPurchase(p,id) else Market:PromptProductPurchase(p,id) end
+local coinLabel=cell(log,246,9,152,38,"",ink,gold,16)
+local feedback=new(gui,"Sound",{SoundId="rbxasset://sounds/impact_water.mp3",Volume=.23,PlaybackSpeed=1.65})
+local function ping()
+    if not p:GetAttribute("QuietHarbor") then feedback:Play() end
+end
+local notice=cell(shop,217,9,180,38,"",nil,aqua,15)
+local prompt
+Market.PromptGamePassPurchaseFinished:Connect(function(who,id,paid)
+    if who==p and id==prompt then
+        prompt=nil
+        notice.Text=paid and "Verificando…" or "Compra cancelada"
+        if paid then
+            for k,v in pairs(Book.passes) do
+                if v==id and p:GetAttribute("Pass"..k) then notice.Text="Passe ativo" end
+            end
+        end
+    end
+end)
+for i,row in ipairs({{"VIP","VIP","Insígnia e +20% de moedas"},
+    {"Backpack","Bigger Backpack","45 espaços em vez de 30"},
+    {"Raft","Custom Raft","Velas, bandeiras e madeiras"},
+    {"Supporter","Donation","Medalha e tag de apoiador"}}) do
+    local k,id=row[1],Book.passes[row[1]]
+    local f=cell(shop,14,57+(i-1)*87,436,79,"",ink)
+    local icon=new(f,"ImageLabel",{BackgroundTransparency=1,Size=px(56,56),Position=px(8,11),
+        Image="rbxthumb://type=GamePass&id="..id.."&w=150&h=150"})
+    local title=left(f,72,5,238,26,row[2],nil,gold,19)
+    title.TextTruncate=Enum.TextTruncate.AtEnd
+    local desc=left(f,72,32,232,40,row[3],nil,cream,14)
+    desc.TextWrapped=true
+    desc.TextTruncate=Enum.TextTruncate.AtEnd
+    local ready=false
+    local button=cell(f,310,16,116,47,"…",sea,cream,15,function()
+        if prompt or not ready or p:GetAttribute("Pass"..k) or Rep:GetAttribute(k.."Id")~=id then return end
+        prompt=id
+        ping()
+        notice.Text=""
+        local ok=pcall(function() Market:PromptGamePassPurchase(p,id) end)
+        if not ok then prompt=nil notice.Text="Tente novamente" end
     end)
     local function load()
-        id=pass or Rep:GetAttribute(k.."Id")
-        if not id then button.Text="Indisponível" return end
-        local ok,info=pcall(function() return Market:GetProductInfoAsync(id,pass and Enum.InfoType.GamePass or Enum.InfoType.Product) end)
-        if ok and info.IconImageAssetId and info.IconImageAssetId>0 then
-            icon.Image="rbxassetid://"..info.IconImageAssetId
-        elseif pass then icon.Image="rbxthumb://type=GamePass&id="..id.."&w=150&h=150" end
-        ready=ok and info.IsForSale==true and type(info.PriceInRobux)=="number"
-        if game:GetService("RunService"):IsStudio() then button.Text="Teste local"
-        elseif pass and p:GetAttribute("Pass"..k) then
+        local ok,info=pcall(function() return Market:GetProductInfoAsync(id,Enum.InfoType.GamePass) end)
+        if ok and Book.matches(k,id,info) then
+            title.Text=info.Name
+            if (info.IconImageAssetId or 0)>0 then icon.Image="rbxassetid://"..info.IconImageAssetId end
+            if info.Description and info.Description~="" then
+                desc.Text=row[3].."  •  "..info.Description
+            end
+        end
+        ready=ok and Book.offer(k,id,info) and Rep:GetAttribute(k.."Id")==id
+        local owned=p:GetAttribute("Pass"..k)
+        button.TextColor3=hex(cream)
+        button.BackgroundColor3=hex(sea)
+        if owned then
             button.Text="Adquirido"
             button.TextColor3=hex(aqua)
+        elseif game:GetService("RunService"):IsStudio() then button.Text="Teste local"
         elseif ready then
             button.Text=info.PriceInRobux.." Robux"
             button.TextColor3,button.BackgroundColor3=hex(ink),hex(aqua)
         else button.Text="Indisponível" end
     end
-    if pass then p:GetAttributeChangedSignal("Pass"..k):Connect(load)
-    else Rep:GetAttributeChangedSignal(k.."Id"):Connect(load) end
+    p:GetAttributeChangedSignal("Pass"..k):Connect(function()
+        if p:GetAttribute("Pass"..k) then
+            button.Text="Adquirido"
+            if shop.Visible then notice.Text="Passe ativo" ping() end
+        end
+        load()
+    end)
+    Rep:GetAttributeChangedSignal(k.."Id"):Connect(load)
+    shop:GetPropertyChangedSignal("Visible"):Connect(function() if shop.Visible then load() end end)
     task.spawn(load)
 end
 local values,awards={},{}
@@ -113,6 +152,7 @@ for i=1,7 do
 end
 local trims={}
 local function refresh()
+    coinLabel.Text=tostring(p:GetAttribute("Log_coins") or 0).." moedas"
     local d={}
     for key,f in pairs(values) do
         d[key]=p:GetAttribute("Log_"..key) or 0
@@ -140,50 +180,17 @@ for i,title in ipairs({"Sons do porto","Movimento das ondas","Sombras"}) do
         else game:GetService("Lighting").GlobalShadows=options[i] end
     end)
 end
-local trimText=left(settings,16,252,430,37,"Acabamento • Custom Raft",nil,gold,18)
-for i,name in ipairs({"Turquesa","Coral","Anil"}) do
-    trims[i]=cell(settings,14+(i-1)*147,297,140,46,name,sea,cream,17,function() remote:FireServer("trim",i) end)
+local trimText=left(settings,16,252,430,37,"Vela, bandeira e madeira",nil,gold,18)
+for i,name in ipairs({"Laguna","Coral","Noite"}) do
+    trims[i]=cell(settings,14+(i-1)*147,297,140,46,name,sea,cream,17,function() ping() remote:FireServer("trim",i) end)
 end
 local balance=left(settings,16,353,430,40,"",nil,cream,16)
 local function state()
     refresh()
-    trimText.Text=p:GetAttribute("PassRaft") and "Acabamento • Custom Raft" or "Personalização disponível com Custom Raft"
+    trimText.Text=p:GetAttribute("PassRaft") and "Vela, bandeira e madeira" or "Personalização disponível com Custom Raft"
     balance.Text="Créditos de resgate • "..(p:GetAttribute("Log_credits") or 0)
 end
-for _,k in ipairs({"CrewTitle","PassRaft","Trim","HasLogbook","Log_credits","Log_days","Log_runs","Log_kills","Log_best","Log_bosses"}) do
+for _,k in ipairs({"Log_coins","CrewTitle","PassRaft","Trim","HasLogbook","Log_credits","Log_days","Log_runs","Log_kills","Log_best","Log_bosses"}) do
     p:GetAttributeChangedSignal(k):Connect(state)
 end
 state()
-local function tag(other)
-    local function apply()
-        local ch=other.Character
-        local head=ch and ch:FindFirstChild("Head")
-        if not head then return end
-        local old=head:FindFirstChild("CrewName")
-        if old then old:Destroy() end
-        local vip=other:GetAttribute("PassVIP")
-        local boss=(other:GetAttribute("Log_bosses") or 0)>0
-        local title=other:GetAttribute("CrewTitle")
-        if not vip and not boss and (not title or title=="Tripulação") then return end
-        local label=new(head,"BillboardGui",{Name="CrewName",StudsOffset=Vector3.new(0,3.2,0),Size=px(235,28),MaxDistance=47})
-        local t=cell(label,0,0,235,28,(vip and "VIP  •  " or "")..(title or "Tripulação"),nil,vip and gold or boss and "FF9882" or aqua,17)
-        new(t,"UIStroke",{Thickness=2,Color=hex(ink)})
-        -- A gilded jawbone badge stays with the crew member even on a different title.
-        if boss then
-            local badge=new(label,"Frame",{Name="Presa",Position=px(2,2),Size=px(23,23),BackgroundColor3=hex(ink),BorderSizePixel=0})
-            new(badge,"UICorner",{CornerRadius=UDim.new(1,0)})
-            new(badge,"UIStroke",{Color=hex(gold),Thickness=1.5})
-            for j=0,4 do
-                new(badge,"Frame",{Position=px(5+j,5+j*2.7),Size=px(13-j*2.4,3),Rotation=9,
-                    BackgroundColor3=hex(j==0 and gold or cream),BorderSizePixel=0})
-            end
-        end
-        if vip then new(t,"UIGradient",{Color=ColorSequence.new(hex("FFCF62"),hex("FFFBE1")),Rotation=90}) end
-    end
-    local function show(ch) if ch:WaitForChild("Head",10) then apply() end end
-    other.CharacterAdded:Connect(show)
-    for _,k in ipairs({"CrewTitle","PassVIP","Log_bosses"}) do other:GetAttributeChangedSignal(k):Connect(apply) end
-    if other.Character then task.spawn(show,other.Character) end
-end
-P.PlayerAdded:Connect(tag)
-for _,other in ipairs(P:GetPlayers()) do tag(other) end

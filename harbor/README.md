@@ -1,4 +1,4 @@
-# DON'T SINK! • Porto 1.0.0
+# DON'T SINK! • Porto 1.0.1
 
 ![Vista da ilha renderizada pelo Blender, sem a interface gerada durante o jogo](Quay.jpg)
 
@@ -10,7 +10,7 @@ Pise no quadrado de um dos cinco píeres ou use **Escolher píer** na praça. Ca
 
 A configuração expira em 45 s. O próximo integrante assume quando o líder sai. A sala fecha para novas entradas durante a viagem. Uma falha permite até três tentativas na mesma reserva. O servidor libera as vagas ao receber a saída ou ao atingir o limite de 50 segundos. A sobrevivência valida a origem, o servidor reservado e a lista temporária de embarque. Os dados de teleporte não autorizam jogadores.
 
-A viagem começa no Dia 1. Após cair, aguarde resgate com bandagem ou use **Voltar ao porto**. Quando todos caem, a viagem termina. O servidor registra partidas, dias totais e recorde. O placar da praça usa os dez melhores resultados positivos, com atualização a cada dois minutos.
+A viagem começa no Dia 1. Após cair, aguarde resgate com bandagem ou use **Voltar ao porto**. Quando todos caem com a jangada intacta, há 35 segundos para voltar. O naufrágio encerra a viagem. O servidor registra partidas, dias totais e recorde. O placar da praça usa os dez melhores resultados positivos, com atualização a cada dois minutos.
 
 ## Diário e loja
 
@@ -18,13 +18,15 @@ O servidor importa o recorde antigo e o histórico do porto e grava os contadore
 
 | Item | Origem | Efeito |
 | --- | --- | --- |
-| VIP | Gamepass 2134673218 | Identificação dourada no porto |
-| Bigger Backpack | Gamepass 2134876804 | Seis espaços extras, inclusive para transferir itens no baú |
-| Custom Raft | Gamepass 2134533327 | Acabamento turquesa, coral ou anil visível para o comprador |
-| Donation | Developer Product | Apoio voluntário, registrado uma vez por recibo |
-| Revive | Developer Product | Crédito individual persistente para usar quando caído com a equipe ativa |
+| VIP | Passe 2134673218 | Bússola dourada, tag VIP e 12 moedas por dia completo em vez de 10 |
+| Bigger Backpack | Passe 2134876804 | 45 espaços no total, incluindo os seis de acesso rápido. Use o botão de página na mochila ou no baú. |
+| Custom Raft | Passe 2134533327 | Em Ajustes, escolha Laguna, Coral ou Noite. Vale a escolha do primeiro dono a embarcar ainda presente. |
+| Donation | Passe 2134545270 | Medalha e tag de apoiador, sem bônus de jogo |
+| Revive | Produto 3755197216 | Na tela de morte, restaura vida total e metade da fome e sede. Proteção de 5 s. |
 
-O servidor consulta todas as páginas do catálogo do universo. O nome do produto precisa corresponder a Donation ou Revive, sem duplicatas. O cliente consulta os ícones e preços do Roblox. Os passes antigos 2134545270 e 2134483461 são excluídos. Um recibo pendente ou desconhecido não é confirmado. O crédito só é usado ao tocar em Usar resgate. Se a viagem já terminou, o crédito fica guardado. Uma viagem solo termina quando o único jogador cai.
+O servidor valida os nomes e o cliente consulta os preços da conta no Roblox. Não há preço fixo no jogo.
+O Revive é processado só por ProcessReceipt. Um pagamento confirmado fora da janela de resgate gera crédito para usar em outra morte.
+O resgate por bandagem permanece independente. Os saldos de moedas são acumulados no diário e ainda não há itens compráveis com elas.
 
 ## Arquivos e publicação
 
@@ -40,7 +42,7 @@ python3 harbor/check.py --compile
 ```
 
 - Lobby.rbxlx é gerado de forma independente. O Blender regenera os barcos com `blender -b -P harbor/skiff.py` e a vista da geometria com `blender -b -P harbor/preview.py`.
-- Survival.rbxlx parte da versão [Ocean Survival 1.0.0](../raft/README.md) gerada dos scripts da jangada. A transformação não grava por cima do arquivo de origem.
+- Survival.rbxlx parte da versão [Ocean Survival 1.0.1](../raft/README.md) gerada dos scripts da jangada. A transformação não grava por cima do arquivo de origem.
 - Em Actions, Rain and Fishing permite escolher lobby, survival, both ou test. Para publicação, o destino é conferido novamente pelo conteúdo no script publish.sh. Os dois mapas ficam no artefato Harbor-Places.
 - A gravação original Departure.ogg tem um ciclo de 20 s. Se a chave puder registrar áudio para o criador da experiência, a primeira inclusão tenta um único upload. Para reutilizar um ID aprovado, configure HARBOR_MUSIC nas variáveis do repositório e execute o destino lobby. Se o registro estiver pendente, verifique o Creator Hub antes de repetir qualquer envio.
 

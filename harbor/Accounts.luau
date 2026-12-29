@@ -10,13 +10,13 @@ local okStores,db,legacy,archive=pcall(function()
 end)
 local sandbox=game:GetService("RunService"):IsStudio()
 local localBooks={}
-local catalogDone=false
+local checked={}
 local A,active,pending,products={},{},0,{}
 local request=Instance.new("RemoteEvent")
 request.Name="HarborAccount"
 local function reflect(p,d)
     if not p.Parent then return end
-    for _,key in ipairs({"days","runs","best","kills","bosses","credits","donations"}) do
+    for _,key in ipairs({"days","runs","best","kills","bosses","credits","donations","coins"}) do
         p:SetAttribute("Log_"..key,d[key])
     end
     local title=d.title
@@ -58,11 +58,12 @@ local function save(p,r)
         r.busy=false
     end)
 end
-local function pass(p,key)
+local function pass(p,key,justBought)
+    if not checked[key] or not active[p] or p:GetAttribute("Pass"..key) then return end
     for attempt=1,3 do
         local ok,owns=pcall(function() return Market:UserOwnsGamePassAsync(p.UserId,Book.passes[key]) end)
-        if ok then
-            if owns and p.Parent then
+        if ok and (owns or not justBought) then
+            if owns and p.Parent and active[p] and not p:GetAttribute("Pass"..key) then
                 p:SetAttribute("Pass"..key,true)
                 local r=active[p]
                 if key=="Backpack" and r and r.expand then r.expand() end
@@ -73,7 +74,7 @@ local function pass(p,key)
     end
 end
 Market.PromptGamePassPurchaseFinished:Connect(function(p,id,bought)
-    if bought then for k,v in pairs(Book.passes) do if v==id then pass(p,k) end end end
+    if bought then for k,v in pairs(Book.passes) do if v==id then pass(p,k,true) end end end
 end)
 local function attach(p)
     if active[p] then return end
@@ -107,7 +108,7 @@ function A.start(p,s,expand,canRevive,revive)
     attach(p)
     local r=active[p]
     r.expand,r.canRevive,r.revive=expand,canRevive,revive
-    r.snap={id=game:GetService("HttpService"):GenerateGUID(false),days=0,kills=0,bosses=0}
+    r.snap={id=game:GetService("HttpService"):GenerateGUID(false),days=0,kills=0,bosses=0,coins=0}
     r.dirty=true
     if p:GetAttribute("PassBackpack") then expand() end
     save(p,r)
@@ -115,7 +116,9 @@ end
 function A.day(p,s)
     local r=active[p]
     if r and r.snap then
-        r.snap.days,r.snap.best=s.days,s.best
+        local delta=math.max(0,s.days-r.snap.days)
+        r.snap.coins+=delta*(p:GetAttribute("PassVIP") and 12 or 10)
+        r.snap.days,r.snap.best=math.max(r.snap.days,s.days),s.best
         r.dirty=true
         save(p,r)
     end
@@ -129,21 +132,26 @@ function A.kill(p,boss)
         if boss then save(p,r) end
     end
 end
-local function redeem(p,r)
+local function redeem(p,r,death)
     if not r or not r.canRevive or r.spending or not r.canRevive() then return end
+    local function eligible()
+        return active[p]==r and p.Parent and r.canRevive() and death==p:GetAttribute("Knockdown")
+    end
+    if not eligible() then return end
     r.spending=true
     local token=game:GetService("HttpService"):GenerateGUID(false)
     local d=update(p,function(old)
         local a=Book.profile(old)
         if a.lastSpend==token then return a end
-        if a.credits<1 or not r.canRevive() then return nil end
+        if a.credits<1 or not eligible() then return nil end
         a.credits-=1
         a.lastSpend=token
         return a
     end)
     if d and d.lastSpend==token then
-        if r.canRevive() then r.revive()
-        else
+        local ok,started=false,false
+        if eligible() then ok,started=pcall(r.revive) end
+        if not ok or not started then
             update(p,function(old)
                 if old.lastSpend==token then old.credits+=1 old.lastSpend=nil end
                 return old
@@ -156,7 +164,17 @@ request.OnServerEvent:Connect(function(p,op,i)
     local r=active[p]
     if not r or r.next>os.clock() then return end
     r.next=os.clock()+.8
-    if op=="revive" then redeem(p,r) return end
+    if op=="revive" then
+        redeem(p,r,p:GetAttribute("Knockdown"))
+        return
+    end
+    if op=="buyRevive" then
+        if not r.canRevive or not r.canRevive() or r.spending or not products.Revive
+            or not p:GetAttribute("HasLogbook") or (p:GetAttribute("Log_credits") or 0)>0 then return end
+        r.intent=p:GetAttribute("Knockdown")
+        request:FireClient(p,"prompt",products.Revive,r.intent)
+        return
+    end
     if typeof(i)~="number" or i%1~=0 or i<1 or i>7 then return end
     if op=="trim" and i<=3 and p:GetAttribute("PassRaft") then
         update(p,function(old) local d=Book.profile(old) d.trim=i return d end)
@@ -173,47 +191,43 @@ Market.ProcessReceipt=function(receipt)
     local waitFor=Enum.ProductPurchaseDecision.NotProcessedYet
     local p=Players:GetPlayerByUserId(receipt.PlayerId)
     if not p or sandbox or not okStores then return waitFor end
-    local deadline=os.clock()+12
-    while not catalogDone and os.clock()<deadline do task.wait(.15) end
-    local kind
-    for k,v in pairs(products) do if v==receipt.ProductId then kind=k end end
-    if not kind then return waitFor end
+    -- An already-paid receipt stays valid when the product goes off sale.
+    if receipt.ProductId~=Book.reviveId or not receipt.PurchaseId then return waitFor end
+    local r=active[p]
+    local death=r and r.intent
+    local nonce=game:GetService("HttpService"):GenerateGUID(false)
     local id=tostring(receipt.PurchaseId)
-    local d=update(p,function(old) return Book.grant(old,id,kind) end)
+    local d=update(p,function(old) return Book.grant(old,id,"Revive",nonce) end)
     if not d or not d.receipts[id] then return waitFor end
+    if d.receipts[id]==nonce and death and active[p]==r and r.intent==death then
+        r.intent=nil
+        task.spawn(redeem,p,r,death)
+    end
     return Enum.ProductPurchaseDecision.PurchaseGranted
 end
-task.spawn(function()
-    if sandbox or not okStores then catalogDone=true return end
+-- A mismatch blocks the listing. Independent checks keep a single outage local.
+local function inspect(key,id,kind)
     for attempt=1,5 do
-        local ok,rows=pcall(function()
-            local pages=Market:GetDeveloperProductsAsync()
-            local list={}
-            while true do
-                for _,v in ipairs(pages:GetCurrentPage()) do table.insert(list,v) end
-                if pages.IsFinished then return list end
-                pages:AdvanceToNextPageAsync()
+        local ok,info=pcall(function() return Market:GetProductInfoAsync(id,kind) end)
+        if ok and Book.matches(key,id,info) then
+            if key~="Revive" then
+                checked[key]=true
+                for p in pairs(active) do task.spawn(pass,p,key) end
             end
-        end)
-        if ok then
-            local verified={}
-            local retry=false
-            for k,id in pairs(Book.products(rows)) do
-                local found,info=pcall(function() return Market:GetProductInfoAsync(id,Enum.InfoType.Product) end)
-                if not found or type(info)~="table" or type(info.Name)~="string" then retry=true
-                elseif string.lower(info.Name):match("^%s*(.-)%s*$")==string.lower(k) then
-                    verified[k]=id
-                    if info.IsForSale then Rep:SetAttribute(k.."Id",id) end
-                end
+            if Book.offer(key,id,info) and (key~="Revive" or okStores) then
+                if key=="Revive" then products.Revive=id end
+                Rep:SetAttribute(key.."Id",id)
             end
-            for k,id in pairs(verified) do products[k]=id end
-            if not retry then catalogDone=true return end
+            return
         end
-        task.wait(5*attempt)
+        task.wait(attempt*2)
     end
-    catalogDone=true
-    warn("Não foi possível validar os produtos deste universo.")
-end)
+    warn("Confira o catálogo do Roblox",key,id)
+end
+if not sandbox then
+    for key,id in pairs(Book.passes) do task.spawn(inspect,key,id,Enum.InfoType.GamePass) end
+    task.spawn(inspect,"Revive",Book.reviveId,Enum.InfoType.Product)
+end
 Players.PlayerAdded:Connect(attach)
 for _,p in ipairs(Players:GetPlayers()) do attach(p) end
 Players.PlayerRemoving:Connect(function(p)
@@ -227,6 +241,14 @@ game:BindToClose(function()
     while pending>0 and os.clock()<deadline do task.wait(.15) end
 end)
 task.spawn(function()
-    while task.wait(50) do for p,r in pairs(active) do save(p,r) end end
+    while task.wait(50) do
+        for p,r in pairs(active) do save(p,r) end
+        if not sandbox then
+            for key,id in pairs(Book.passes) do
+                if not checked[key] then task.spawn(inspect,key,id,Enum.InfoType.GamePass) end
+            end
+            if not products.Revive then task.spawn(inspect,"Revive",Book.reviveId,Enum.InfoType.Product) end
+        end
+    end
 end)
 return A

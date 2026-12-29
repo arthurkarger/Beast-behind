@@ -26,7 +26,7 @@ return function(ui,remote,B,M,Kit,actions)
     text(launcher,"Key",ui.mobile and "Construir" or "B",-12,ui.mobile and 43 or -5,ui.mobile and 86 or 28,23,ui.mobile and 16 or 18,cream,2)
     launch.Activated:Connect(actions.build)
     local launchScale=scale(launch)
-    local craftBtn=button(ui.pack,"Craft","Fabricar",235,10,135,39,gold,actions.craft,19)
+    local craftBtn=button(ui.pack,"Craft","Fabricar",235,10,98,39,gold,actions.craft,19)
     local shade=box(screen,"WorkshopShade",px(0,0),at(1,0,1,0),ink)
     shade.BackgroundTransparency=.43
     shade.Active=true
@@ -234,6 +234,13 @@ return function(ui,remote,B,M,Kit,actions)
     local tip=text(chest,"Help","Escolha uma pilha para transferir de uma vez.",422,292,236,83,18)
     tip.TextWrapped=true
     local grids={}
+    local second=false
+    deposit.Size=px(280,31)
+    local pager,pageLabel=button(chest,"ChestPage","1/2 ›",307,46,86,39,sea,function()
+        second=not second
+        panel:refresh()
+    end,17)
+    pager.Visible=false
     for _,inBag in ipairs({true,false}) do
         local n=inBag and M.maxSlots or B.storage
         local cols=inBag and 6 or 4
@@ -241,7 +248,7 @@ return function(ui,remote,B,M,Kit,actions)
         grids[inBag and 1 or 2]=grid
         for i=1,n do
             local b,face=input(chest,(inBag and "Pack" or "Store")..i,
-                px((inBag and 19 or 420)+(i-1)%cols*64,91+math.floor((i-1)/cols)*64),57,57)
+                px((inBag and 19 or 420)+(i-1)%cols*64,91+math.floor(((i-1)%M.slots)/cols)*64),57,57)
             edge(face,2,12,2)
             box(face,"Tile",px(0,0),px(57,57),inBag and sea or blue,12)
             local set=picture(face,3,2,51)
@@ -320,7 +327,7 @@ return function(ui,remote,B,M,Kit,actions)
         dock.Position=at(.5,0,1,portrait and -146 or -15)
         levelScale.Scale=math.clamp(height/430,.72,1)
         launchScale.Scale=math.clamp(height/430,.76,1.08)
-        craftBtn.Position=px(portrait and 224 or 248,10)
+        craftBtn.Position=px(portrait and 278 or 288,10)
     end
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
@@ -328,10 +335,13 @@ return function(ui,remote,B,M,Kit,actions)
         if self.mode=="menu" then showGroup(self.group)
         elseif self.mode=="craft" then draw()
         elseif self.mode=="chest" then
+            pager.Visible=#ui.bag>M.slots
+            if not pager.Visible then second=false end
+            pageLabel.Text=second and "‹ 2/2" or "1/2 ›"
             for j,grid in ipairs(grids) do
                 local inventory=j==1 and ui.bag or self.slots
                 for i,c in ipairs(grid) do
-                    c.node.Visible=i<=#inventory
+                    c.node.Visible=i<=#inventory and (j==2 or (i>M.slots)==second)
                     local slot=inventory[i]
                     c.set(slot and slot.k or nil)
                     c.label.Text=slot and slot.k~="Hook" and tostring(slot.n) or ""

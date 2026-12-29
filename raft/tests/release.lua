@@ -11,20 +11,22 @@ for i=1,7 do assert(L.available(d,i)==(i<=3 or i==7)) end
 for i=1,4 do d=L.grant(d,"r1","Revive") end
 d=L.grant(d,"d1","Donation")
 assert(d.credits==1 and d.donations==1 and not L.grant(d,"bad","Unknown"))
-local rows={{Name="Revive",ProductId=2134483461},{Name="Donation",ProductId=2134545270}}
-assert(not next(L.products(rows)))
-table.insert(rows,{Name="Revive",ProductId=301})
-table.insert(rows,{Name=" Donation ",ProductId=302})
-assert(L.products(rows).Revive==301 and L.products(rows).Donation==302)
-table.insert(rows,{Name="Revive",ProductId=303})
-assert(not L.products(rows).Revive)
+assert(L.matches("Supporter",2134545270,{Name="Donation"}))
+assert(not L.matches("VIP",2134545270,{Name="VIP"}))
+assert(not L.matches("VIP",2134673218,{Name="Donation"}))
+assert(not L.offer("Revive",L.reviveId,{Name="Revive",IsForSale=false,PriceInRobux=1}))
+assert(not L.offer("Raft",L.passes.Raft,{Name="Custom Raft",IsForSale=true}))
+assert(L.offer("Revive",3755197216,{Name="Revive",PriceInRobux=27,IsForSale=true}))
+assert(not next(L.products({{Name="Revive",DeveloperProductId=2134483461}})))
+assert(L.products({{Name="Revive",DeveloperProductId=L.reviveId}}).Revive==L.reviveId)
+assert(M.maxSlots==M.slots*1.5)
 local bag=M.bag()
 for i=2,M.slots do bag[i]={k="Wood",n=50} end
 assert(not M.deposit(bag,{Pearl=1}))
-for i=31,36 do bag[i]=false end
+for i=31,44 do bag[i]={k="Wood",n=50} end bag[45]=false
 bag=M.deposit(bag,{Pearl=1})
-assert(#bag==36 and bag[31].k=="Pearl")
-assert(#B.spend(bag,{Wood=1})==36)
+assert(#bag==45 and bag[45].k=="Pearl")
+assert(#B.spend(bag,{Wood=1})==45)
 local actor={UserId=44}
 local function noop() end
 local user={bag=M.deposit(M.bag(),{Wood=20,Leaf=2,Rope=1,Scrap=1,Stone=2,Pearl=2,Sand=2,Iron=3})}

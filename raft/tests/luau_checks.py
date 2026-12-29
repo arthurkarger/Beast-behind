@@ -3,7 +3,7 @@ from pathlib import Path
 import re, subprocess, tempfile
 base = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as d:
-    for name in ('angler', 'survival', 'building', 'shark', 'reef', 'ocean090', 'deep', 'deepview', 'helm', 'pose', 'playback', 'pack', 'release', 'voyage', 'rescue', 'reefview', 'accounts'):
+    for name in ('angler', 'survival', 'building', 'shark', 'reef', 'ocean090', 'deep', 'deepview', 'helm', 'pose', 'playback', 'pack', 'release', 'voyage', 'rescue', 'reefview', 'accounts', 'paid_rescue'):
         test = (base / 'tests' / (name+'.lua')).read_text()
         modules = sorted(set(re.findall(r'dofile\("([^"]+)"\)', test)))
         if name=='reefview':

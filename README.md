@@ -1,4 +1,4 @@
-# DON'T SINK! · 1.0.0 para testes
+# DON'T SINK! · 1.0.1 · Loja e resgates
 
 ![Vista do porto no Blender](harbor/Quay.jpg)
 
@@ -9,7 +9,7 @@ A atualização reúne o [porto](harbor/README.md) e a [sobrevivência](raft/REA
 | Lobby.rbxlx | 8505391483 | Cinco píeres, salas, diário, loja, ajustes e ranking |
 | Survival.rbxlx | 114663547468277 | Partida cooperativa, oficina, recifes, criaturas e retorno |
 
-A branch de teste não dispara o fluxo de publicação. A opção **both** do fluxo de publicação envia as duas Places. O repositório também publica automaticamente mudanças na main que afetem os mapas. Mantenha a versão de teste em branch até a aprovação.
+Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja). O arquivo intermediário serve apenas aos testes. Os scripts de publicação enviam cada mapa à sua própria Place.
 
 ## Roteiro da primeira viagem
 
@@ -21,7 +21,7 @@ A branch de teste não dispara o fluxo de publicação. A opção **both** do fl
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.0.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.0.1.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
 Os testes locais cobrem os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 

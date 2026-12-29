@@ -79,10 +79,24 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         part.Parent=workspace
         s.marker=part
     end
-    local function check()
+    local function check(expired)
         if E.over or not next(users) then return end
         for _,s in pairs(users) do if not s.down then return end end
+        if api.accounts and (deck:GetAttribute("Integrity") or 100)>0 and not expired then
+            if E.deadline then return end
+            local deadline=now()+35
+            E.deadline=deadline
+            for p in pairs(users) do p:SetAttribute("RescueUntil",deadline) end
+            task.delay(35,function()
+                if E.deadline==deadline then check(true) end
+            end)
+            return
+        end
+        E.deadline=nil
         E.over=true
+        if api.accounts then
+            for p in pairs(users) do p:SetAttribute("RescueUntil",nil) end
+        end
         for p,s in pairs(users) do
             marker(p,s)
             persist(p,s)
@@ -92,6 +106,10 @@ return function(players,api,M,B,deck,life,abort,idle,now)
     function E.attach(p,s)
         s.days,s.best,s.written=0,0,0
         s.down=E.over
+        if E.deadline and not E.over then
+            E.deadline=nil
+            for other in pairs(users) do other:SetAttribute("RescueUntil",nil) end
+        end
         local function bind(ch)
             local h=ch:WaitForChild("Humanoid",10)
             if not h or users[p]~=s or ch~=p.Character then return end
@@ -102,13 +120,25 @@ return function(players,api,M,B,deck,life,abort,idle,now)
                 lastHP=hp
             end)
             if s.revive then
-                h.Health=math.min(cfg.revive,h.MaxHealth)
+                if s.revive=="paid" then
+                    local shield=Instance.new("ForceField")
+                    shield.Name="Resgate"
+                    shield.Parent=ch
+                    h.Health=h.MaxHealth
+                    task.delay(5,function() shield:Destroy() end)
+                else
+                    h.Health=math.min(cfg.revive,h.MaxHealth)
+                end
                 s.revive=nil
                 ch:PivotTo(deck.CFrame*CFrame.new(0,5,0))
             end
             h.Died:Connect(function()
                 if p.Character~=ch or users[p]~=s or s.down or E.over then return end
                 s.down=true
+                if api.accounts then
+                    s.knockdown=(s.knockdown or 0)+1
+                    p:SetAttribute("Knockdown",s.knockdown)
+                end
                 api.perform(p,"death")
                 local bodyRoot=h.RootPart or ch:FindFirstChild("HumanoidRootPart")
                 if bodyRoot then bodyRoot.Anchored=true end
@@ -170,13 +200,20 @@ return function(players,api,M,B,deck,life,abort,idle,now)
             end
         end
     end
-    function E.recover(p,s)
+    function E.recover(p,s,paid)
+        if E.over or s.loading or not s.down or not p.Parent or users[p]~=s then return false end
+        if E.deadline then
+            E.deadline=nil
+            for other in pairs(users) do other:SetAttribute("RescueUntil",nil) end
+        end
         s.down,s.localPoint=false,nil
         marker(p,s)
         life.reset(s,true)
+        if paid then s.food,s.water=50,50 end
         life.sync(p,s)
         score(p,s)
-        spawn(p,s,true)
+        spawn(p,s,paid and "paid" or true)
+        return true
     end
     function E.help(p,s,part,root,t)
         if typeof(part)~="Instance" or t<s.manual then return end

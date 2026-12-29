@@ -217,14 +217,22 @@ local function build(remote)
         if slots and slots[i] and ui.open then remote:FireServer("eat",i,slots[i].k) end
     end)
     local resizePack
+    local second=false
+    local page,pg=input(pack,"BagPage",px(193,7),64,43)
+    box(pg,"Face",px(0,0),px(64,43),blue,12)
+    local pageLabel=text(pg,"Page","1/2 ›",0,0,64,43,17,cream)
+    page.Visible=false
     local function paint()
         local used=0
+        page.Visible=slots~=nil and #slots>M.slots
+        if not page.Visible then second=false end
+        pageLabel.Text=second and "‹ 2/2" or "1/2 ›"
         for i,c in ipairs(cells) do
-            c.button.Visible=not slots or i<=#slots
+            c.button.Visible=i<=M.hotbar or (slots~=nil and i<=#slots and (i>M.slots)==second)
             local slot=slots and slots[i]
             local key=slot and slot.k or nil
             local n=slot and slot.n or 0
-            if i>M.hotbar and key then used=used+1 end
+            if key then used=used+1 end
             if key~=c.key then c.set(key) end
             if c.n~=n then
                 c.qty.Text=(n>0 and key~="Hook" and key~="Rod") and tostring(n) or ""
@@ -242,12 +250,12 @@ local function build(remote)
                 tween(c.root,.12,{Position=at(.5,0,.5,active and -4 or 0)})
             end
         end
-        count.Text=used.." / "..((slots and #slots or M.slots)-M.hotbar)
+        count.Text=used.." / "..(slots and #slots or M.slots)
         local slot=slots and slots[moving or ui.selected]
         local item=slot and M.items[slot.k]
         preview(item and slot.k or "Pack")
         name.Text=item and item.name or "Mochila"
-        info.Text=item and (item.type.."  ×"..slot.n) or "24 espaços"
+        info.Text=item and (item.type.."  ×"..slot.n) or ((slots and #slots or M.slots).." espaços")
         name.TextSize=#name.Text>12 and 16 or 22
         eat.Visible=item~=nil and item.food~=nil
         hint.Visible=not eat.Visible
@@ -264,6 +272,7 @@ local function build(remote)
             hint.Text=ui.mobile and "Toque em um item para mover ou juntar." or "Clique em um item para mover ou juntar."
         end
     end
+    page.Activated:Connect(function() second=not second paint() end)
     function ui:setBag(data,index)
         local changed=not slots or #slots~=#data
         slots=data
@@ -296,7 +305,7 @@ local function build(remote)
     end
     for i=1,M.maxSlots do
         local hot=i<=M.hotbar
-        local j=i-M.hotbar-1
+        local j=(i-M.hotbar-1)%(M.slots-M.hotbar)
         local pos=hot and px((i-1)*70,0) or px(18+(j%6)*69,68+math.floor(j/6)*69)
         local b,face,zoom=input(hot and bar or pack,"Slot"..i,pos,60,60)
         edge(face,3,13,4)
@@ -430,15 +439,18 @@ local function build(remote)
         tipScale.Scale=math.min(1,(w-24)/410,math.max(.71,h/435))
         local free=h-bottom-60*s-12
         local narrow=w<525 and h>w
-        local extra=slots and #slots>M.slots and 69 or 0
+        local extra=0
         local pw,ph=narrow and 444 or 606,(narrow and 488 or 352)+extra
         panelTarget=math.max(.25,math.min(1.16,(w-28)/pw,(free-24)/ph))
         pack.Size=px(pw,ph)
         pack.Position=at(.5,0,0,math.floor(free*.5))
         packScale.Scale=panelTarget
         close.Position=px(pw-58,6)
-        capacity.Position=px(pw-192,13)
-        capacity.Visible=not narrow
+        capacity.Position=px(narrow and 82 or pw-192,13)
+        capacity.Visible=true
+        heading.Visible=not narrow
+        heading.TextSize=25
+        page.Position=px(narrow and 206 or 196,7)
         detail.Position=narrow and px(18,354+extra) or px(437,67)
         detail.Size=narrow and px(408,117) or px(151,269)
         medallion.Position=narrow and px(6,5) or px(22,12)

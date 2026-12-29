@@ -9,17 +9,10 @@ local view=require(Rep:WaitForChild("HaulView"))
 local ui=require(Rep:WaitForChild("PackView"))(remote)
 local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
 view.reef=require(Rep:WaitForChild("ReefView"))(M,deck,ui)
--- Per-player paint on the shared hull, without competing color changes by crew members.
-local function paint()
-    if not player:GetAttribute("PassRaft") then return end
-    local tint=({"2BCBB6","FF7359","7677F5"})[player:GetAttribute("Trim") or 1]
-    for _,piece in ipairs(deck.Parent.Hull.Beams:GetChildren()) do
-        if piece.Name=="Teak trim" then piece.Color=Color3.fromHex(tint) end
-    end
-end
-player:GetAttributeChangedSignal("PassRaft"):Connect(paint)
-player:GetAttributeChangedSignal("Trim"):Connect(paint)
-paint()
+task.spawn(function()
+    local skins=Rep:WaitForChild("Regalia",15)
+    if skins then require(skins).hull(deck.Parent:WaitForChild("Hull")) end
+end)
 local center=M.flat(deck.Position)
 local function clock() return workspace:GetServerTimeNow() end
 local function root()

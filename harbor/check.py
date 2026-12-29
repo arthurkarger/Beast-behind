@@ -19,14 +19,14 @@ def parse(file):
     names=[name(o) for o in allitems]
     scripts={name(i):value(i,'Source').text for i in allitems if i.get('class').endswith('Script')}
     return names,scripts,allitems
-_,base,_=parse('DontSink_1.0.0.rbxlx')
+_,base,_=parse('DontSink_1.0.1.rbxlx')
 n,l,items=parse('Lobby.rbxlx')
 m,s,_=parse('Survival.rbxlx')
 assert 'Raft' not in n and 'Raft' in m and n.count('Pad')==n.count('Sign')==5 and 'Board' in n
-assert set(l)=={'Port','Rooms','Records','Boarding','Crossing','HarborView','Journal','Logbook','Accounts'} and '114663547468277' in l['Port']
-assert set(s)-set(base)=={'Passage','Arrival','Crossing','Logbook','Accounts'} and '8505391483' in s['Passage']
+assert set(l)=={'Port','Rooms','Records','Boarding','Crossing','HarborView','Journal','Logbook','Accounts','Regalia','RegaliaData','Badges'} and '114663547468277' in l['Port']
+assert set(s)-set(base)=={'Passage','Arrival','Crossing','Logbook','Accounts','Regalia','RegaliaData','Badges'} and '8505391483' in s['Passage']
 assert {k for k,v in base.items() if s[k]!=v}=={'Harvest','Expedition','Salvage','VoyageResult'}
-assert l['Accounts']==s['Accounts'] and l['Logbook']==s['Logbook']
+assert all(l[k]==s[k] for k in ('Accounts','Logbook','Regalia','RegaliaData','Badges'))
 assert n.count("Enamel")>40 and "Breakwater" in n and "Rigger" in n
 assert s['ReefShark']==Path('raft/src/ReefShark.luau').read_text()
 assert sum(o.get('class')=='SpawnLocation' for o in items)==1
@@ -100,14 +100,3 @@ if __import__('os').getenv('GITHUB_ACTIONS')=='true':
         if expected: print('Missing from public catalog',sorted(expected))
     except Exception as exc:
         print("Public catalog unavailable",type(exc).__name__,getattr(exc,'code',''))
-    endpoint='https://apis.roblox.com/developer-products/v1/developer-products/list?universeId=10795128460&page=1'
-    try:
-        with urllib.request.urlopen(endpoint,timeout=10) as resp:
-            catalog=json.load(resp)
-        entries=catalog.get('DeveloperProducts',catalog.get('developerProducts',[]))
-        for product in entries:
-            fields={k.lower():v for k,v in product.items()}
-            print('Roblox product',fields.get('developerproductid'),ascii(fields.get('name')),fields.get('priceinrobux'),fields.get('isforsale'))
-        if not entries: print('Catalog has no listed developer products')
-    except Exception as exc:
-        print('Public catalog for products unavailable',type(exc).__name__,getattr(exc,'code',''))

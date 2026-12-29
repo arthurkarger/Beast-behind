@@ -49,25 +49,67 @@ return function(ui,remote,player,view)
     local revive,front=w.input(card,"Revive",px(24,157),292,45)
     w.box(front,"Button",px(0,0),px(292,45),gold,13)
     local caption=w.text(front,"Label","Usar resgate",0,0,292,45,17,ink)
-    local downOnly=false
+    local market=game:GetService("MarketplaceService")
+    local account=rep:FindFirstChild("HarborAccount")
+    local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
+    local downOnly,busy,price=false,false,nil
     local function offer()
         local count=player:GetAttribute("Log_credits") or 0
-        revive.Visible=downOnly and (count>0 or rep:GetAttribute("ReviveId")~=nil)
-        caption.Text=count>0 and "Usar resgate  •  "..count or "Comprar resgate"
+        local deadline=player:GetAttribute("RescueUntil")
+        local remaining=deadline and math.ceil(deadline-workspace:GetServerTimeNow())
+        local valid=downOnly and not player:GetAttribute("Returning") and (deck:GetAttribute("Integrity") or 100)>0
+            and player:GetAttribute("HasLogbook") and (not remaining or remaining>0)
+        revive.Visible=valid==true and (count>0 or price~=nil)
+        caption.Text=busy and "Aguardando Roblox…" or count>0 and "Usar resgate  •  "..count or "Reviver  •  "..tostring(price).." Robux"
+        waitLabel.Text=remaining and ("Último resgate  •  "..math.max(0,remaining).." s") or "Um aliado pode usar uma bandagem."
         card.Size=px(340,revive.Visible and 288 or 234)
         restart.Position=px(24,revive.Visible and 210 or 158)
         waitLabel.Position=px(12,revive.Visible and 264 or 211)
         resize()
     end
-    player:GetAttributeChangedSignal("Log_credits"):Connect(offer)
-    rep:GetAttributeChangedSignal("ReviveId"):Connect(offer)
-    revive.Activated:Connect(function()
-        if not downOnly then return end
-        if (player:GetAttribute("Log_credits") or 0)>0 then
-            rep:WaitForChild("HarborAccount"):FireServer("revive")
-        elseif rep:GetAttribute("ReviveId") then
-            game:GetService("MarketplaceService"):PromptProductPurchase(player,rep:GetAttribute("ReviveId"))
+    local function lookup()
+        local id=rep:GetAttribute("ReviveId")
+        if not id then price=nil offer() return end
+        local book=require(rep:WaitForChild("Logbook"))
+        for attempt=1,3 do
+            local ok,info=pcall(function() return market:GetProductInfoAsync(id,Enum.InfoType.Product) end)
+            if ok and book.offer("Revive",id,info) then price=info.PriceInRobux offer() return end
+            task.wait(attempt)
         end
+    end
+    for _,key in ipairs({"Log_credits","RescueUntil","Returning","HasLogbook"}) do
+        player:GetAttributeChangedSignal(key):Connect(offer)
+    end
+    deck:GetAttributeChangedSignal("Integrity"):Connect(offer)
+    rep:GetAttributeChangedSignal("ReviveId"):Connect(lookup)
+    task.spawn(lookup)
+    task.spawn(function()
+        account=rep:WaitForChild("HarborAccount",30)
+        if not account then return end
+        account.OnClientEvent:Connect(function(op,id,death)
+            if op~="prompt" or not busy or not revive.Visible or player:GetAttribute("Knockdown")~=death
+                or id~=rep:GetAttribute("ReviveId") then return end
+            local ok=pcall(function() market:PromptProductPurchase(player,id) end)
+            if not ok then busy=false offer() end
+        end)
+        while screen.Parent and task.wait(.5) do
+            if downOnly and player:GetAttribute("RescueUntil") then offer() end
+        end
+    end)
+    market.PromptProductPurchaseFinished:Connect(function(uid,id,purchased)
+        if uid==player.UserId and id==rep:GetAttribute("ReviveId") then
+            if not purchased then busy=false offer() end
+        end
+    end)
+    local requestId=0
+    revive.Activated:Connect(function()
+        if not downOnly or busy or not account or not revive.Visible then return end
+        busy=true
+        requestId+=1
+        local token=requestId
+        offer()
+        account:FireServer((player:GetAttribute("Log_credits") or 0)>0 and "revive" or "buyRevive")
+        task.delay(10,function() if token==requestId then busy=false offer() end end)
     end)
     local shown=false
     function R.show(n,high,over,down,saved)
@@ -85,6 +127,8 @@ return function(ui,remote,player,view)
         status.Text=saved and "" or "Recorde local • gravação não confirmada"
         restart.Visible=over
         waitLabel.Visible=not over
+        if downOnly and not blocked then intro("De volta à jangada",3) end
+        if not down or over then busy=false end
         downOnly=down and not over
         offer()
     end

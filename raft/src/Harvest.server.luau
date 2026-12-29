@@ -186,6 +186,18 @@ local sea=require(server:WaitForChild("HighSeas"))(api,deck,workshop,rootOf,M,B,
 local A=require(Rep:WaitForChild("Abyss"))
 local terror=require(server:WaitForChild("Leviathan"))(A,api,deck,M,B,sea,workshop,rootOf,rng)
 local depths=require(server:WaitForChild("Depths"))(A,api,deck,M,B,workshop,rootOf,rng,terror,Rep)
+-- Join order resolves competing cosmetics for the shared hull.
+local artists={}
+local function refreshFinish()
+    local style
+    for _,artist in ipairs(artists) do
+        if users[artist] and artist:GetAttribute("PassRaft") and artist:GetAttribute("Admitted") then
+            style=artist:GetAttribute("Trim") or 1
+            break
+        end
+    end
+    deck.Parent.Hull:SetAttribute("CrewFinish",style)
+end
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
@@ -195,14 +207,19 @@ local function attachPlayer(p)
     idle(p,s,t,"equip")
     crew.attach(p,s)
     if accounts then
+        table.insert(artists,p)
+        p:GetAttributeChangedSignal("PassRaft"):Connect(refreshFinish)
+        p:GetAttributeChangedSignal("Trim"):Connect(refreshFinish)
+        refreshFinish()
         accounts.start(p,s,function()
             if users[p]~=s then return end
             for i=#s.bag+1,M.maxSlots do s.bag[i]=false end
             pack(p,s)
         end,function()
             return users[p]==s and s.down and not crew.over and not s.loading
+                and (deck:GetAttribute("Integrity") or 100)>0 and (not crew.deadline or now()<crew.deadline)
                 and not p:GetAttribute("Returning") and not terror.protected()
-        end,function() crew.recover(p,s) end)
+        end,function() return crew.recover(p,s,true) end)
     end
     p.CharacterRemoving:Connect(function()
         if users[p] then s.chest=nil abort(p,s,now()) end
@@ -210,6 +227,8 @@ local function attachPlayer(p)
 end
 Players.PlayerAdded:Connect(attachPlayer)
 Players.PlayerRemoving:Connect(function(p)
+    local idx=table.find(artists,p)
+    if idx then table.remove(artists,idx) refreshFinish() end
     if users[p] then workshop.leave(p,users[p]) abort(p,users[p],now()) end
     if users[p] then crew.leave(p,users[p]) end
 end)
@@ -496,6 +515,7 @@ Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
     if crew.over then terror.finish() depths.finish() shark.clear() last=t return end
+    if crew.deadline then last=t return end
     voyage.step(t)
     crew.follow()
     center=M.flat(deck.Position)

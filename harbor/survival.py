@@ -1,7 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 base=Path(__file__).resolve().parent
-root=ET.parse(base.parent/'DontSink_1.0.0.rbxlx').getroot()
+root=ET.parse(base.parent/'DontSink_1.0.1.rbxlx').getroot()
 items={i.findtext('Properties/string[@name="Name"]'):i for i in root.iter('Item')}
 def add(parent,kind,name,src=None):
     obj=ET.SubElement(parent,'Item',{'class':kind,'referent':'RBX'+format(900000+len(items),'032X')})
@@ -14,6 +14,9 @@ def edit(name,a,b):
     node=items[name].find('Properties/ProtectedString[@name="Source"]')
     assert node.text.count(a)==1,(name,a)
     node.text=node.text.replace(a,b)
+for key in ('Regalia','RegaliaData'):
+    add(items['ReplicatedStorage'],'ModuleScript',key,key+'.luau')
+add(items['StarterPlayerScripts'],'LocalScript','Badges','Badges.client.luau')
 add(items['ServerScriptService'],'ModuleScript','Accounts','Accounts.luau')
 add(items['ReplicatedStorage'],'ModuleScript','Logbook','Logbook.luau')
 add(items['ServerScriptService'],'ModuleScript','Passage','Passage.luau')

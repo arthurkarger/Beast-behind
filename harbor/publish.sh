@@ -58,3 +58,8 @@ echo "Published $1 $place version $version" | tee -a "$GITHUB_STEP_SUMMARY"
 if [[ "$1" == Survival ]] && git diff --diff-filter=A --name-only HEAD^ HEAD | grep -Fxq raft/src/ApexRig.luau; then
     python3 raft/tests/after_publish.py "$version"
 fi
+
+# Query read-only MarketplaceService in an isolated session on this build.
+if [[ "$1" == Survival ]] && git diff --name-only HEAD^ HEAD | grep -Eq '^harbor/(Accounts|Logbook)\.luau$'; then
+    python3 raft/tests/market_probe.py "$version"
+fi
