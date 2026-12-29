@@ -100,3 +100,14 @@ if __import__('os').getenv('GITHUB_ACTIONS')=='true':
         if expected: print('Missing from public catalog',sorted(expected))
     except Exception as exc:
         print("Public catalog unavailable",type(exc).__name__,getattr(exc,'code',''))
+    endpoint='https://apis.roblox.com/developer-products/v1/universes/10795128460/developerproducts?pageNumber=1&pageSize=50'
+    try:
+        with urllib.request.urlopen(endpoint,timeout=10) as resp:
+            catalog=json.load(resp)
+        entries=catalog.get('DeveloperProducts',catalog.get('developerProducts',[]))
+        for product in entries:
+            fields={k.lower():v for k,v in product.items()}
+            print('Roblox product',fields.get('developerproductid'),ascii(fields.get('name')),fields.get('priceinrobux'),fields.get('isforsale'))
+        if not entries: print('Catalog has no listed developer products')
+    except Exception as exc:
+        print('Public catalog for products unavailable',type(exc).__name__,getattr(exc,'code',''))
