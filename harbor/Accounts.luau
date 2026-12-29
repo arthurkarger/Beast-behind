@@ -6,6 +6,7 @@ local Stores=game:GetService("DataStoreService")
 local Book=require(Rep:WaitForChild("Logbook"))
 local db=Stores:GetDataStore("DontSinkCrew_v1")
 local legacy=Stores:GetDataStore("RaftDays_v1")
+local archive=Stores:GetDataStore("HarborStats1")
 local A,active,pending,products={},{},0,{}
 local request=Instance.new("RemoteEvent")
 request.Name="HarborAccount"
@@ -71,9 +72,18 @@ local function attach(p)
     for k in pairs(Book.passes) do task.spawn(pass,p,k) end
     task.spawn(function()
         local ok,best=pcall(function() return legacy:GetAsync(tostring(p.UserId)) end)
+        local got,history=pcall(function() return archive:GetAsync(tostring(p.UserId)) end)
         if active[p]~=r then return end
         update(p,function(old)
             local d=Book.profile(old)
+            if got and not d.imported then
+                if history then
+                    d.runs+=history.matches or 0
+                    d.days+=history.totalDays or 0
+                    d.best=math.max(d.best,history.best or 0)
+                end
+                d.imported=true
+            end
             if ok then d.best=math.max(d.best,tonumber(best) or 0) end
             return d
         end)

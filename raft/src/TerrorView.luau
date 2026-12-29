@@ -133,6 +133,8 @@ return function(M,deck,view,ui)
             sign.AnchorPoint=Vector2.new(.5,.5)
         end
     end
+    local water=make(game:GetService("Lighting"),"ColorCorrectionEffect","ReefDepth",{Enabled=false})
+    local torch=make(nil,"PointLight","DiverLight",{Range=21,Brightness=2.1,Color=hex("AFFFEF"),Enabled=false})
     local mask=make(game:GetService("Lighting"),"ColorCorrectionEffect","DivingMask",{Enabled=false,Brightness=.08,
         Contrast=.14,Saturation=.13,TintColor=hex("FFF6EF")})
     local song=make(game:GetService("SoundService"),"Sound","Undertow",{Volume=.42,Looped=true})
@@ -297,6 +299,22 @@ return function(M,deck,view,ui)
         local bag=ui.bag
         if not bag then return end
         local free=ui.screen.Enabled and not ui.open and not ui.block
+        local y=cam.CFrame.Position.Y
+        local depth=math.clamp(-y/15,0,1)
+        water.Enabled=depth>0 and not film.Enabled
+        if water.Enabled then
+            water.TintColor=Color3.new(.93-.44*depth,1-.23*depth,1-.05*depth)
+            water.Brightness=-depth*.14
+            water.Contrast=.08*depth
+        end
+        local head=player.Character and player.Character:FindFirstChild("Head")
+        if torch.Parent and not head then torch.Parent=nil end
+        if head and torch.Parent~=head then
+            if not pcall(function() torch.Parent=head end) then
+                torch=make(head,"PointLight","DiverLight",{Range=21,Brightness=2.1,Color=hex("AFFFEF")})
+            end
+        end
+        torch.Enabled=head~=nil and head.Position.Y<.2 and B.total(bag,"Beacon")>0
         mask.Enabled=cam.CFrame.Position.Y<0 and B.total(bag,"Mask")>0 and not film.Enabled
         button.Visible=free and mark and B.total(bag,"Chart")>0 or false
         if not button.Visible then chart.Visible=false end

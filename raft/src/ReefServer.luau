@@ -26,6 +26,8 @@ return function(R,M,B,api,deck,rootOf)
     function api.reefDepth(pos)
         local floor=-14.25
         for i,c in ipairs(centers or {}) do
+            local shelf=R.grotto(c,i)
+            if math.abs(pos.X-shelf.X)<7 and math.abs(pos.Z-shelf.Z)<6 then floor=math.max(floor,shelf.Y+5.2) end
             local gap=math.max(math.abs(pos.X-c.X)-4.7,math.abs(pos.Z-c.Z)-4)
             if gap<16 then floor=math.max(floor,c.Y+1.62-math.max(0,gap-4)*.56) end
             -- Lead the shark over the outlying bridge and the broken mast.
@@ -38,7 +40,7 @@ return function(R,M,B,api,deck,rootOf)
         return floor
     end
     function S.harvest(p,s,t,id,version)
-        if not centers or type(id)~="number" or id%1~=0 or id<1 or id>9 or t<s.manual or s.down then return end
+        if not centers or type(id)~="number" or id%1~=0 or id<1 or id>R.count or t<s.manual or s.down then return end
         local node=states[id]
         if node[1]<1 or version~=node[2] then return end
         local root=rootOf(p)
@@ -49,17 +51,22 @@ return function(R,M,B,api,deck,rootOf)
         if R.ore[k] and (not slot or slot.k~="Pick") then return api.send(p,"note","Equipe a picareta") end
         local left=node[1]-1
         if left==0 then
-            local loot={[k]=R.yields[k]}
+            local loot
+            if k=="Pearl" then loot={Pearl=1}
+            elseif k=="Sunken" then
+                loot={Pearl=1,Scrap=2}
+                loot[id==13 and "CopperOre" or "IronOre"]=1
+            else loot={[k]=R.yields[k]} end
             local bag=M.deposit(s.bag,loot)
             if not bag then return api.send(p,"note","Mochila cheia") end
             s.bag=bag
-            regen[id]=t+R.delay
+            regen[id]=k~="Sunken" and t+R.delay or nil
             api.pack(p,s)
             api.send(p,"gain",loot)
         end
         s.manual=t+(R.ore[k] and M.balance.toolDelay or .32)
         state(id,left)
-        if R.ore[k] then api.all("impact",p,"Pick",left,target) elseif api.perform then api.perform(p,"gather") end
+        if R.ore[k] then api.all("impact",p,"Pick",left,target) elseif api.perform then api.perform(p,k=="Sunken" and "chest" or "gather") end
         api.all("deposit",id,states[id])
     end
     function S.step(day,t)
@@ -74,12 +81,12 @@ return function(R,M,B,api,deck,rootOf)
                 if fresh or (centers[i]-c).Magnitude>.1 then
                     moved=true
                     if not fresh then
-                        for id=3*i-2,3*i do state(id,states[id][1]) end
+                        for id=1,R.count do if R.bank(id)==i then state(id,states[id][1]) end end
                     end
                 end
             end
             centers=new
-            if fresh then for id=1,9 do refill(id) end end
+            if fresh then regen={} for id=1,R.count do refill(id) end end
             if moved then
                 if api.reefBeds then api.reefBeds(centers) end
                 api.all("reef",centers,states)

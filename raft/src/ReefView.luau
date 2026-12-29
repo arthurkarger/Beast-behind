@@ -70,6 +70,8 @@ return function(M,deck,ui)
         rocks[i]=rock
         local bank=R.banks[i]
         Kit.habitat(bank,banks[bank],rock)
+        local pocket=Kit.prop("Grotto"..i,rock)
+        pocket:PivotTo(cf(R.grotto(v(0,0,0),i)))
         local group=Instance.new("Folder")
         group.Name="Fauna"..i
         group.Parent=scene
@@ -122,7 +124,7 @@ return function(M,deck,ui)
         end
         for id,m in pairs(ores) do
             local at=R.node(centers,id)
-            m:PivotTo(cf(center+v(at.X,at.Y-R.offsets[(id-1)%3+1].Y,at.Z)))
+            m:PivotTo(cf(center+v(at.X,at.Y-R.lift(id),at.Z)))
         end
         last=center
     end
@@ -136,7 +138,7 @@ return function(M,deck,ui)
             if not ores[id] then ores[id]=Kit.prop(k,scene) end
             local m=ores[id]
             m:ScaleTo(R.ore[k] and node[1]==1 and .78 or 1)
-            m:PivotTo(cf(M.flat(deck.Position)+v(at.X,at.Y-R.offsets[(id-1)%3+1].Y,at.Z)))
+            m:PivotTo(cf(M.flat(deck.Position)+v(at.X,at.Y-R.lift(id),at.Z)))
         end
     end
     function V.show(points,nodes)
@@ -166,7 +168,7 @@ return function(M,deck,ui)
             local at,k=R.node(centers,id)
             local ore=R.ore[k]
             if pos.Y>=at.Y-1.5 and (pos-center-at).Magnitude<=R.range-.1 and (ore or not pick or not closeOre) then
-                local label=M.items[k].name
+                local label=k=="Sunken" and "Abrir baú" or M.items[k].name
                 if ore then label=pick and ore.."  "..states[id][1] or "Picareta" end
                 offer("dig",id,center+at,ore and 1.48 or .77,label,states[id][2])
             end

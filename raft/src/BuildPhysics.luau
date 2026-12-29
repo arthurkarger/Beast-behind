@@ -26,6 +26,7 @@ return function(B,deck,players,rootOf,api)
     local rep=game:GetService("ReplicatedStorage")
     local reef=require(rep:WaitForChild("Reef"))
     local banks=require(rep:WaitForChild("TideKit"))
+    local kit=require(rep:WaitForChild("Structures"))
     local beds={}
     function api.reefBeds(centers)
         for i,c in ipairs(centers) do
@@ -40,6 +41,13 @@ return function(B,deck,players,rootOf,api)
                     attach(p,p.CFrame)
                     p.Parent=deck.Parent
                     table.insert(beds[i],{p.DeckJoint,offset})
+                end
+                local origin=cf(reef.grotto(Vector3.zero,i))
+                solid(origin*cf(0,-1.23,0),Vector3.new(7.6,2.24,5.6))
+                for _,r in ipairs(kit["Grotto"..i]) do
+                    if r[1]=="Vault" or r[1]=="Rock" then
+                        solid(origin*cf(r[4],r[5],r[6],table.unpack(r,10,18)),Vector3.new(r[7],r[8],r[9]))
+                    end
                 end
                 solid(cf(0,-1.58,0),Vector3.new(9.35,3.16,7.95))
                 for _,r in ipairs(banks[reef.banks[i]]) do

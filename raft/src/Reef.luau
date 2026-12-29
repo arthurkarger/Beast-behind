@@ -32,7 +32,19 @@ function R.anchors(B,layout)
     end
     return out
 end
+-- The outside shelves descend below the old reefs. Node IDs stay stable per bank.
+R.count=15
+local pockets={v(-10,-5,-13),v(11,-5.6,-10),v(-11,-6.2,10)}
+function R.grotto(c,i) return c+pockets[i] end
+function R.bank(id) return id<=9 and math.ceil(id/3) or (id-10)%3+1 end
+function R.lift(id) return id<=9 and R.offsets[(id-1)%3+1].Y or .14 end
 function R.node(centers,id)
+    if id>9 then
+        local i=R.bank(id)
+        local at=R.grotto(centers[i],i)
+        if id<=12 then return at+v(-1.46,.14,.36),"Pearl" end
+        return at+v(1.04,.14,-.62),"Sunken"
+    end
     local i,j=math.ceil(id/3),(id-1)%3+1
     return centers[i]+R.offsets[j],R.kinds[i][j]
 end
