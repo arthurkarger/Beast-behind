@@ -101,8 +101,9 @@ return function(R,M,B,api,deck,rootOf)
                             local hum=p.Character:FindFirstChildOfClass("Humanoid")
                             if hum and hum.Health>0 and hum:GetState()==Enum.HumanoidStateType.Swimming then
                                 s.stungUntil=t+4
-                                hum:TakeDamage(8)
-                                api.send(p,"note","Água-viva  •  −8 de vida")
+                                local damage=M.hit(8,day.day)
+                                hum:TakeDamage(damage)
+                                api.send(p,"note","Água-viva  •  −"..damage.." de vida")
                             end
                             break
                         end

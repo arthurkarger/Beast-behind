@@ -75,6 +75,12 @@ art.Build={
 local at,px,vec=UDim2.new,UDim2.fromOffset,Vector2.new
 local mid=vec(.5,.5)
 local color=Color3.fromHex
+for k,colors in pairs({Pearl={"F9A6A8","FFEBCE"},Lens={"5ACED6","BBFCFF"},Beacon={"EAA42E","FFF575"},Reel={"CB6332","C8DEFA"}}) do
+    art[k]={{"13253B",32,34,50,50,25,0},{colors[1],32,34,43,43,22,0},{colors[2],29,31,31,31,16,0},
+        {"FFFFFF",22,21,14,6,3,-38},{"FFFFFF",32,17,5,4,2,-15}}
+    if k=="Reel" then table.insert(art[k],{"13253B",32,34,14,14,7,0}) end
+    if k=="Beacon" then table.insert(art[k],{"13253B",32,54,42,10,4,0}) end
+end
 local ink,dark,sea,blue=color("13253B"),color("103753"),color("17557B"),color("307CA1")
 local cream,aqua,gold,coral=color("FFF9E9"),color("39E4D4"),color("FFCA40"),color("FF604B")
 local bright,orange,peach=color("52BFDC"),color("FFB435"),color("FFD755")
@@ -209,9 +215,11 @@ local function build(remote)
         local i=moving or ui.selected
         if slots and slots[i] and ui.open then remote:FireServer("eat",i,slots[i].k) end
     end)
+    local resizePack
     local function paint()
         local used=0
         for i,c in ipairs(cells) do
+            c.button.Visible=not slots or i<=#slots
             local slot=slots and slots[i]
             local key=slot and slot.k or nil
             local n=slot and slot.n or 0
@@ -233,7 +241,7 @@ local function build(remote)
                 tween(c.root,.12,{Position=at(.5,0,.5,active and -4 or 0)})
             end
         end
-        count.Text=used.." / 24"
+        count.Text=used.." / "..((slots and #slots or M.slots)-M.hotbar)
         local slot=slots and slots[moving or ui.selected]
         local item=slot and M.items[slot.k]
         preview(item and slot.k or "Pack")
@@ -257,6 +265,7 @@ local function build(remote)
     end
     function ui:setBag(data,index)
         slots=data
+        if resizePack then resizePack() end
         self.bag=data
         self.selected=index
         local selected=slots[index]
@@ -283,7 +292,7 @@ local function build(remote)
             paint()
         end
     end
-    for i=1,M.slots do
+    for i=1,M.maxSlots do
         local hot=i<=M.hotbar
         local j=i-M.hotbar-1
         local pos=hot and px((i-1)*70,0) or px(18+(j%6)*69,68+math.floor(j/6)*69)
@@ -295,7 +304,7 @@ local function build(remote)
         if hot and not ui.mobile then text(face,"Key",tostring(i),-3,-5,19,21,15,cream,2) end
         local qty=text(face,"Quantity","",18,39,42,23,19,cream,2)
         qty.TextXAlignment=Enum.TextXAlignment.Right
-        cells[i]={root=face,rim=rim,face=inside,set=set,qty=qty,zoom=zoom}
+        cells[i]={button=b,root=face,rim=rim,face=inside,set=set,qty=qty,zoom=zoom}
         b.Activated:Connect(function() ui:choose(i) end)
         b.MouseEnter:Connect(function()
             if not ui.mobile and not cells[i].active then inside.BackgroundColor3=blue end
@@ -419,7 +428,8 @@ local function build(remote)
         tipScale.Scale=math.min(1,(w-24)/410,math.max(.71,h/435))
         local free=h-bottom-60*s-12
         local narrow=w<525 and h>w
-        local pw,ph=narrow and 444 or 606,narrow and 488 or 352
+        local extra=slots and #slots>M.slots and 69 or 0
+        local pw,ph=narrow and 444 or 606,(narrow and 488 or 352)+extra
         panelTarget=math.max(.25,math.min(1.16,(w-28)/pw,(free-24)/ph))
         pack.Size=px(pw,ph)
         pack.Position=at(.5,0,0,math.floor(free*.5))
@@ -427,7 +437,7 @@ local function build(remote)
         close.Position=px(pw-58,6)
         capacity.Position=px(pw-192,13)
         capacity.Visible=not narrow
-        detail.Position=narrow and px(18,354) or px(437,67)
+        detail.Position=narrow and px(18,354+extra) or px(437,67)
         detail.Size=narrow and px(408,117) or px(151,269)
         medallion.Position=narrow and px(6,5) or px(22,12)
         name.Position=narrow and px(117,5) or px(1,121)
@@ -453,6 +463,7 @@ local function build(remote)
         notices.Position=px(12,8)
         toast.TextSize=math.min(21,math.max(16,math.floor(w/22)))
     end
+    resizePack=resize
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
     function ui:toggle()

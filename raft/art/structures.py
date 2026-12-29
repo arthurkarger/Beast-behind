@@ -66,10 +66,10 @@ for name,height in [('Wall',8),('Half',4),('Fence',2.9)]:
         if name=='Fence': part('Knot',s*3.35,2.42,0,.5,.42,.71,cord)
     n=2 if name=='Fence' else int(height/2)
     for i in range(n):
-        part('Slat',0,(i+.5)*height/n,0,7.2,.56 if name=='Fence' else height/n,.38,palette[i+1])
+        part('Slat',0,(i+.5)*height/n,0,7.24,.56 if name=='Fence' else height/n,.38,palette[i+1])
     if name!='Fence':
         part('Brace',0,height*.5,.247,math.hypot(height-1.1,6),.44,.13,timber,rz=math.degrees(math.atan((height-1.1)/6)))
-    part('Cap',0,height-.15,0,7.2,.3,.68,palette[5])
+    part('Cap',0,height-.15,0,7.24,.3,.68,palette[5])
 for name,height in [('Seam',8),('RailEnd',2.9),('HalfEnd',4)]:
     group(name)
     part('Timber',0,height/2,0,.8,height,.8,timber)
@@ -266,6 +266,97 @@ part('Fin',0,.12,.86,.47,1.97,.63,'3C6588',rx=31)
 part('Tip',0,.96,1.37,.35,1.04,.45,'3C6588',rx=36)
 part('Lobe',0,-.48,1.11,.36,1.23,.49,'5588A6',rx=-53)
 part('Root',0,0,.22,.92,.92,1.3,'487C94')
+
+# Release kit. Local Y is up, local origin rests on the socket / shelf.
+for name,tint in [('Bench',teal),('Press','B6615B'),('Forge','32739B')]:
+    group(name)
+    for side in (-1,1):
+        for end in (-1,1):
+            part('Timber',side*1.8,1.13,end*.91,.39,2.26,.42,timber)
+            part('Collar',side*1.8,.29,end*.91,.44,.26,.47,iron)
+        part('Brace',side*1.8,.62,0,.25,.25,2.42,shadow)
+        part('Board',side*1.02,1.66,1.05,1.96,.61,.19,tint)
+        part('Latch',side*1.02,1.68,1.18,.5,.13,.12,sun)
+    for i in range(4):
+        part('Board',0,2.23,-.99+.66*i,4.6,.32,.66,palette[i])
+    part('Beam',0,.66,0,4,.21,1.76,timber)
+    part('Canvas',-.22,2.42,.12,2.32,.055,1.64,tint)
+    if name=='Bench':
+        for i in range(3):
+            part('Roll',1.39,2.53+i*.21,-.3,.22,.23,1.5,cord,ry=90,shape='tube')
+        part('Shaft',-.5,2.55,0,1.58,.18,.16,timber,ry=28)
+        part('GripMetal',-1.11,2.56,.3,.42,.36,.93,iron,ry=28)
+        for i in range(4):part('Bolt',.31+i*.16,2.53,.67,.22,.09,.09,sun,rz=90,shape='tube')
+    elif name=='Press':
+        for side in (-1,1): part('Brace',side,3.12,-.12,.22,1.55,.28,iron)
+        part('Beam',0,3.97,-.12,2.5,.27,.49,timber)
+        part('Bolt',0,3.71,-.12,1.34,.21,.21,iron,rz=90,shape='tube')
+        part('Shaft',0,4.33,-.12,1.22,.2,.2,sun)
+        for y in (2.56,3.06):part('Rim',0,y,-.12,.17,1.48,1.48,cord,rz=90,shape='tube')
+        part('Crystal',0,2.83,-.12,.99,.32,.81,'76E2E4',ry=32)
+    else:
+        for i in range(4):part('Barrel',1.45,2.56+.23*i,-.54,.24,.8,.8,iron if i%2 else sun,rz=90,shape='tube')
+        part('GripMetal',-.37,2.7,0,1.44,.62,1.15,'466073')
+        part('GripMetal',-.37,3.11,0,2.32,.29,1.2,iron)
+        part('Gilt',-.37,3.29,0,2.22,.08,1.15,sun)
+        for i in range(3):part('Blade',-.8+i*.64,.99,0,.58,.43,1.29,'658CA8')
+group('HarborLight')
+part('Timber',0,2.3,0,.55,4.6,.55,timber)
+for y,r in [(.29,1.4),(.72,.85),(4.26,1.25),(5.57,1.22),(5.82,.83)]:
+    part('Collar',0,y,0,.31,r,r,iron if y<5 else teal,rz=90,shape='tube')
+part('Wick',0,4.9,0,.84,1.1,.84,'99FFF5')
+for a in range(4):
+    part('Gilt',.45*math.cos(a*1.57),4.9,.45*math.sin(a*1.57),.1,1.2,.1,sun)
+group('Sunken')
+for i in range(4):
+    part('Board',0,.17+.28*i,0,2.76,.277,1.62,palette[i])
+for i in range(5):
+    a=math.radians(-72+36*i)
+    part('Lid',0,1.08+.68*math.cos(a),.68*math.sin(a),2.79,.3,.52,teal,rx=36*i-72)
+for side in (-1,1):
+    part('Collar',side*1.03,.62,0,.23,1.21,1.76,iron)
+    part('Collar',side*1.03,1.08,0,.25,1.74,1.74,sun,shape='tube')
+    part('Bolt',side*1.03,.32,.915,.14,.14,.14,cord)
+part('Latch',0,1.06,.9,.54,.54,.19,sun,rz=45)
+part('Crystal',0,1.06,1.02,.23,.23,.14,'75FFF1',rz=45)
+group('Pearl')
+for i in range(-3,4):
+    part('Rim',i*.176,.22+abs(i)*.063,0,.31,.21,1.38-.11*abs(i),'ED8B80' if i%2 else 'FFCEAB',ry=i*10,rz=i*8)
+    part('Rim',i*.176,.62,-.36,.3,.21,1.21-.08*abs(i),'FFA795' if i%2 else 'FFD9A4',rx=53,ry=9*i)
+part('Crystal',0,.56,.22,.59,.58,.58,'FCFBDC',rz=44,ry=23,shape='tube')
+# Offset pockets with nested mineral strata and three distinct coral silhouettes.
+for bank in range(3):
+    group('Grotto'+str(bank+1))
+    rng=__import__('random').Random(32+bank)
+    for j in range(4):
+        part('Strata' if j<3 else 'Sand',0,-2.4+.61*j,0,12-j*1.5,.93,9.5-j*1.3,
+             ['355872','47728B','739396','E7CB99'][j],ry=(-1)**j*(6+j*2))
+    for s in [-1,1]:
+        for j in range(3):
+            part('Rock',3.8*s,j*.83-.24,-1.8,2.3-.21*j,1.28,3-j*.3,['40778B','62909A','88A8A0'][j],ry=s*(14+j*8),rz=s*6)
+    for j in [-1,0,1]:
+        part('Vault',2.6*j,3.17-abs(j)*.45,-1.8,3.5,1.25,2.7,'487987',ry=j*6,rz=-j*16)
+        part('Sand',2.6*j,3.86-abs(j)*.45,-1.8,3.25,.21,2.55,'BAAF84',ry=j*6,rz=-j*16)
+    branch,tip=[('D74865','FFAD82'),('6550A8','DE98F7'),('D67524','FFCD53')][bank]
+    for i in range(3):
+        x,z=(-2.31,1.14) if i==0 else (2.49,.94) if i==1 else (.31,-1.73)
+        y=-.13 if i!=2 else 3.88
+        for j in range(-2,3):
+            a=math.radians(18*j)
+            h=rng.uniform(.85,1.68)
+            if bank==0:
+                part('Branch',x-math.sin(a)*h*.5,y+math.cos(a)*h*.5,z,.18,h,.2,branch,rz=18*j)
+                part('Leaf',x-math.sin(a)*h,y+math.cos(a)*h,z,.24,.33,.24,tip,rz=18*j)
+            elif bank==1:
+                part('Tube',x+j*.25,y+h*.5,z+math.sin(j*2)*.26,h,.31,.31,branch,rz=90,shape='tube')
+                part('Rim',x+j*.25,y+h,z+math.sin(j*2)*.26,.14,.4,.4,tip,rz=90,shape='tube')
+            else:
+                part('Leaf',x+math.sin(j*2)*.28,y+.17*(j+3),z+math.cos(j*3)*.24,.14,h,h,branch if j%2 else tip,rz=90+j*6,shape='tube')
+        for j in range(4):
+            h=rng.uniform(1.14,2.35)
+            part('Frond',x+(j-1.5)*.23,y+h*.43,z-.49,.24,h,.16,['278D84','53CB95'][j%2],ry=j*40,rz=28-17*j)
+    for j in range(11):
+        part('Rubble',rng.uniform(-3.5,3.5),-.1,rng.uniform(1.5,2.26),rng.uniform(.27,.8),.35,.5,'899494',ry=j*28,rz=j*13)
 
 m=meshes['wedge']
 m.clear_geometry()

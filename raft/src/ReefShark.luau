@@ -216,7 +216,7 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
         priorMouth=mouth
         if dist<=2.3 and (at-pos):Dot(locked)>0 and nav.line(pos,at,0) then
             local s=api.users[target.player]
-            h:TakeDamage(s and s.bag and B.total(s.bag,"Vest")>0 and 14 or cfg.biteDamage)
+            h:TakeDamage(M.hit(s and s.bag and B.total(s.bag,"Vest")>0 and 14 or cfg.biteDamage))
             api.all("biteFX",prey,false)
             finish(t,"fed")
         elseif blocked or t-since>.61 then finish(t,"miss") end

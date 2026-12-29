@@ -150,9 +150,10 @@ return function(ui,remote,M,view,root,phase,cancel)
         local model=Kit.prop(q.k,hull)
         q.model=model
         model:PivotTo(visual()*at(q))
-        if q.k=="Lamp" then
+        if q.k=="Lamp" or q.k=="HarborLight" then
             local light=Instance.new("PointLight")
             light.Range,light.Brightness,light.Color=17,1.55,Color3.fromHex("FFCB78")
+            if q.k=="HarborLight" then light.Range,light.Color=28,Color3.fromHex("9DFFF8") end
             light.Parent=model:FindFirstChild("Wick")
             local function illuminate()
                 local hour=game:GetService("Lighting").ClockTime
@@ -420,6 +421,9 @@ return function(ui,remote,M,view,root,phase,cancel)
         elseif op=="chest" and s.byId[a] then
             panel.id,panel.slots,panel.version=a,b,c
             if panel.mode=="chest" then panel:refresh() else change("chest") end
+        elseif op=="bench" then
+            actions.craft()
+            panel:selectStation(a)
         elseif op=="gain" then
             ui:received(a)
             if panel.mode=="craft" then
@@ -463,6 +467,7 @@ return function(ui,remote,M,view,root,phase,cancel)
             if (xyz-pos).Magnitude<=B.useRange then
                 local label
                 if q.k=="Door" then label=q.open and "Fechar" or "Abrir"
+                elseif B.benches[q.k] then label=B.types[q.k][1]
                 elseif q.k=="Launcher" then
                     local waitTime=math.ceil((q.loadedAt or 0)-t)
                     label=waitTime>0 and "Recarregando  "..waitTime or "Disparar  •  "..B.total(ui.bag,"Ammo").." dardos"

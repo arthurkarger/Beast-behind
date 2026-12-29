@@ -88,7 +88,7 @@ return function(A,api,deck,M,B,sea,workshop,rootOf,rng)
             local r=not s.down and rootOf(p)
             if r and (r.Position-pt).Magnitude<(b.mode=="breach" and 12 or 8) then
                 local h=p.Character:FindFirstChildOfClass("Humanoid")
-                if h then h:TakeDamage((16+6*b.phase)*(B.total(s.bag,"Vest")>0 and .6 or 1)) end
+                if h then h:TakeDamage(M.hit((16+6*b.phase)*(B.total(s.bag,"Vest")>0 and .6 or 1))) end
             end
         end
         api.all("surge",pt)

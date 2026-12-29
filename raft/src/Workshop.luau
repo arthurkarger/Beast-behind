@@ -108,11 +108,20 @@ return function(B,M,api)
     function W.request(p,user,pos,t,op,a,b,c,d,e)
         if op=="closeChest" then user.chest=nil return end
         if op=="craft" and type(a)=="string" and M.recipes[a] then
+            local station=M.requires[a]
+            if station then
+                local found=false
+                for _,piece in pairs(s.interact) do
+                    if piece.k==station and pos and near(pos,piece,B.useRange) then found=true break end
+                end
+                if not found then return report(p,"Aproxime-se de uma estação • "..B.types[station][1]) end
+            end
             local rest=B.spend(user.bag,M.recipes[a])
             if not rest then return report(p,"Faltam materiais") end
             local bag=M.deposit(rest,{[a]=a=="Ammo" and 4 or 1})
             if not bag then return report(p,"Mochila cheia") end
             store(p,user,bag)
+            perform(p,"station")
             api.send(p,"gain",{[a]=a=="Ammo" and 4 or 1})
             return
         end
@@ -123,6 +132,7 @@ return function(B,M,api)
             local bag=M.deposit(rest,{Rope=a})
             if not bag then return report(p,"Mochila cheia") end
             store(p,user,bag)
+            perform(p,"station")
             api.send(p,"gain",{Rope=a})
             return
         end
@@ -173,6 +183,8 @@ return function(B,M,api)
             store(p,user,bag)
             api.send(p,"gain",refund)
             api.all("removed",q.id)
+        elseif op=="use" and B.benches[q.k] then
+            api.send(p,"bench",q.k)
         elseif op=="use" and B.stations[q.k] then
             -- A queued interaction for an old batch must never buy another.
             if (q.sequence or 0)~=b then return end
@@ -276,11 +288,11 @@ return function(B,M,api)
             if d~=q.version then chest(p,q) return report(p,"O baú mudou. Escolha novamente.") end
             if b~="in" and b~="out" then return end
             local toChest=b=="in"
-            if not integer(c,1,toChest and M.slots or B.storage) then return end
+            if not integer(c,1,toChest and #user.bag or B.storage) then return end
             local from=toChest and user.bag or q.slots
             local slot=from[c]
             if not slot or slot.k~=e or slot.k=="Hook" then return report(p,"Escolha uma pilha de materiais") end
-            local dest=M.deposit(toChest and q.slots or user.bag,{[slot.k]=slot.n},toChest and B.storage or M.slots)
+            local dest=M.deposit(toChest and q.slots or user.bag,{[slot.k]=slot.n},toChest and B.storage or #user.bag)
             if not dest then return report(p,toChest and "Baú cheio" or "Mochila cheia") end
             from[c]=false
             if toChest then q.slots=dest else user.bag=dest end

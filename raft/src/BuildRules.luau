@@ -9,9 +9,15 @@ B.groups={
     {"Utilidades","Net","Grill","Purifier","Planter","Collector"},
     {"Oficina","Kiln","Armored","Lamp","Window","Stove"},
     {"Caça","Launcher","Trophy"},
+    {"Bancadas","Bench","Press","Forge","HarborLight"},
 }
 -- Display name, plank count, socket, placement hint.
+B.benches={Bench=true,Press=true,Forge=true}
 B.types={
+    Bench={"Bancada básica",4,"inside","Libera ferramentas e equipamento de mergulho."},
+    Press={"Prensa de nácar",3,"inside","Faça lentes com areia e nácar."},
+    Forge={"Bancada avançada",6,"inside","Monte equipamentos com metais e lentes."},
+    HarborLight={"Farol de bordo",3,"inside","Use uma lente para iluminar a jangada."},
     Launcher={"Lançador de arpões",5,"inside","Dispare dardos contra o Megalodon."},
     Trophy={"Troféu do Megalodon",2,"inside","Decore sua jangada com a mandíbula."},
     Kiln={"Forno de fundição",4,"inside","Use argila, areia ou minério e 1 madeira."},
@@ -39,6 +45,10 @@ B.types={
     Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
 }
 for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
+B.types.Bench.cost.Scrap=1
+B.types.Press.cost.Stone=2
+B.types.Forge.cost.Iron=2
+B.types.HarborLight.cost.Lens=1
 B.types.Launcher.cost.Iron=3
 B.types.Trophy.cost.Tooth=2
 B.types.Collector.cost.Plastic=3
@@ -106,7 +116,7 @@ function B.set(s,p,add)
     local value=add and p or nil
     s[t][i],s.byId[p.id]=value,value
     if p.k=="Net" then s.nets[i]=value end
-    if B.stations[p.k] or p.k=="Chest" or p.k=="Net" or p.k=="Door" or p.k=="Launcher" then s.interact[p.id]=value end
+    if B.benches[p.k] or B.stations[p.k] or p.k=="Chest" or p.k=="Net" or p.k=="Door" or p.k=="Launcher" then s.interact[p.id]=value end
     s.count=s.count+(add and 1 or -1)
 end
 function B.walk(s,x,z,h)
@@ -305,7 +315,9 @@ function B.shapes(origin,q,open,fn)
         local function box(x,y,z,w,h,d,slope)
             return fn(frame*cf(x,y,z)*rot(slope or 0,0,0),v(w,h,d))
         end
-        if k=="Planter" then return box(0,.75,0,5,1.5,3.1)
+        if B.benches[k] then return box(0,1.4,0,4.6,2.8,2.65)
+        elseif k=="HarborLight" then return box(0,2.7,0,.65,5.4,.65)
+        elseif k=="Planter" then return box(0,.75,0,5,1.5,3.1)
         elseif k=="Launcher" then return box(0,1.45,0,3,2.9,3)
         elseif k=="Trophy" then return box(0,1.8,0,4.2,3.6,1)
         elseif k=="Kiln" then return box(0,2.05,0,3.8,4.1,3.5)
