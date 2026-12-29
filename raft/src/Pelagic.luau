@@ -48,7 +48,7 @@ local function template(name)
     return kit
 end
 function Art.get(name,level,parent,scale,variation)
-    local key=name..level..(Art.textured and "uv" or "")
+    local key=name..level..(Art.textured and level==2 and "uv" or "")
     local pool=pools[key] or {}
     pools[key]=pool
     local thing=table.remove(pool)

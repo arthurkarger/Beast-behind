@@ -31,7 +31,7 @@ end
 local function release(a)
     Art.free(a.obj)
     visible[a.key]=nil
-    a.obj=nil
+    a.obj,a.tick=nil,nil
 end
 local function near(a,b) return a.d<b.d end
 local function plan(eye,t,budget)
@@ -44,7 +44,7 @@ local function plan(eye,t,budget)
         if not chunks[key] and (new<5 or c.score<=1) then chunk(c) new+=1 end
         for _,a in ipairs(chunks[key] or {}) do
             local d=(eye.X-a.x)^2+(eye.Y-a.y)^2+(eye.Z-a.z)^2
-            if d<68^2 and not S.taken[a.key] then
+            if d<68^2 and not S.taken[a.key] and t>=(a.retry or 0) then
                 a.d=d
                 candidates[#candidates+1]=a
             end
@@ -58,16 +58,20 @@ local function plan(eye,t,budget)
     for _,a in ipairs(candidates) do
         if not keep[a.key] then break end
         local level=a.d<(a.level==2 and 26 or 21)^2 and 2 or 1
-        if not a.obj or a.level~=level or t>=(a.check or 0) then
+        -- Stop allocating and raycasting provisional samples once the frame
+        -- allowance is exhausted. Already visible props keep their old LOD.
+        if made<6 and (not a.obj or a.level~=level or t>=(a.check or 0)) then
             local p,n=B.ground(a)
             a.check=t+1.9+a.shade
             if a.obj and (not p or a.level~=level or (a.p-p).Magnitude>.12) then release(a) end
-            if p and not a.obj and made<6 then
+            if not p then a.retry=t+.48+a.shade*.27 end
+            if p and not a.obj then
                 a.p,a.level=p,level
                 local right=n:Cross(v(0,0,1)).Unit
                 a.base=CFrame.fromMatrix(p-n*(.094*a.scale),right,n)*rot(0,a.yaw,0)
                 a.obj=Art.get(a.kind,level,world,a.scale,a.shade)
-                Art.pose(a.obj,a.base,a.shade)
+                -- Animated stalks enter the sway pass below, exactly once.
+                if #a.obj.poses==0 then Art.pose(a.obj,a.base,a.shade) end
                 visible[a.key]=a
                 made+=1
             end

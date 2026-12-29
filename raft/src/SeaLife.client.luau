@@ -113,6 +113,13 @@ local function surface(t,eye)
 end
 local function refuge(p)
     local h=B.field(p.X,p.Z)
+    -- Leave clearance over the original shared mining banks.
+    if Motion.reefs then
+        local at=p-deck.Position
+        for _,bank in ipairs(Motion.reefs) do
+            if (at.X-bank.X)^2+(at.Z-bank.Z)^2<9^2 then h=math.max(h,bank.Y-1) end
+        end
+    end
     return v(p.X,clamp(p.Y,h+4,-1.38),p.Z)
 end
 local function danger(at)

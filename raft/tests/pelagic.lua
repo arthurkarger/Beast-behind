@@ -63,7 +63,12 @@ workspace={CurrentCamera=cam,Terrain={},GetServerTimeNow=function() return clock
     WaitForChild=function() return {WaitForChild=function() return deck end} end,
     BulkMoveTo=function(_,ps,fs)
         assert(#ps==#fs and #ps<=2600)
-        for j,piece in ipairs(ps) do assert(piece.Anchored and not piece.CanCollide and fs[j].Position.Magnitude<2000) end
+        local visited={}
+        for j,piece in ipairs(ps) do
+            assert(not visited[piece],"duplicate part in one movement batch")
+            visited[piece]=true
+            assert(piece.Anchored and not piece.CanCollide and fs[j].Position.Magnitude<2000)
+        end
         moves+=1
     end}
 local user={Character={FindFirstChild=function() return {Position=cam.CFrame.Position} end}}
