@@ -128,6 +128,7 @@ u.bag[2]=false hit(b,9,2) assert(B.total(u.bag,"Sand")==2)
 at(b,13) hit(b,10,13) assert(nodes[13][1]==1)
 at(a,13) local prior=nodes[13][2]
 hit(a,11,13) hit(b,12,13,prior)
+assert(B.total(s.bag,"Coral")==2 and B.total(u.bag,"Coral")==0)
 assert(nodes[13][1]==0 and B.total(s.bag,"Pearl")==1 and B.total(u.bag,"Pearl")==0)
 at(a,10) hit(a,13,10) assert(B.total(s.bag,"Pearl")==2)
 local function touch(d,t)

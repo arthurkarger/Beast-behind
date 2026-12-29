@@ -82,6 +82,21 @@ for k,colors in pairs({Pearl={"F9A6A8","FFEBCE"},Lens={"5ACED6","BBFCFF"},Beacon
     if k=="Beacon" then table.insert(art[k],{"13253B",32,54,42,10,4,0}) end
 end
 art.Sunken=art.Crate
+art.Coral={{"13253B",33,35,15,50,5,8},{"FF7B69",33,35,9,45,4,8},{"FF8C83",21,34,22,9,3,35},
+    {"FF8C83",14,25,9,19,4,0},{"FF8C83",44,26,22,9,4,-36},{"FFF0A1",51,16,8,13,3,0},{"FFF0A1",34,14,9,9,4,0}}
+for _,set in ipairs(M.armors) do
+    local base,tone,trim=set.base,set.tone,set.trim
+    art[set[1][1]]={{"13253B",32,32,52,43,12,0},{base,32,31,46,38,9,0},{tone,32,21,40,15,6,0},
+        {"13253B",32,42,30,26,3,0},{trim,32,28,52,6,2,0},{trim,32,20,13,13,2,45}}
+    art[set[2][1]]={{"13253B",32,34,44,48,6,0},{base,32,34,38,41,5,0},{tone,13,22,20,18,4,-18},
+        {tone,51,22,20,18,4,18},{trim,32,30,17,17,2,45},{trim,32,48,41,6,2,0}}
+    local boots={}
+    for _,x in ipairs({18,46}) do
+        for _,row in ipairs({{"13253B",x,33,26,48,5,0},{base,x,33,20,42,3,0},{tone,x,48,21,12,3,0},
+            {trim,x,20,14,14,2,45}}) do table.insert(boots,row) end
+    end
+    art[set[3][1]]=boots
+end
 local ink,dark,sea,blue=color("13253B"),color("103753"),color("17557B"),color("307CA1")
 local cream,aqua,gold,coral=color("FFF9E9"),color("39E4D4"),color("FFCA40"),color("FF604B")
 local bright,orange,peach=color("52BFDC"),color("FFB435"),color("FFD755")
@@ -214,7 +229,11 @@ local function build(remote)
     local eatLabel=text(eatFace,"EatLabel","Comer",0,0,131,42,19,ink)
     eat.Activated:Connect(function()
         local i=moving or ui.selected
-        if slots and slots[i] and ui.open then remote:FireServer("eat",i,slots[i].k) end
+        if slots and slots[i] and ui.open then
+            local key=slots[i].k
+            if M.items[key].slot then remote:FireServer("wear",key,false)
+            else remote:FireServer("eat",i,key) end
+        end
     end)
     local resizePack
     local second=false
@@ -254,18 +273,18 @@ local function build(remote)
         local slot=slots and slots[moving or ui.selected]
         local item=slot and M.items[slot.k]
         preview(item and slot.k or "Pack")
-        name.Text=item and item.name or "Mochila"
+        name.Text=item and (item.slot and M.armorSlots[item.slot] or item.name) or "Mochila"
         info.Text=item and (item.type.."  ×"..slot.n) or ((slots and #slots or M.slots).." espaços")
         name.TextSize=#name.Text>12 and 16 or 22
-        eat.Visible=item~=nil and item.food~=nil
+        eat.Visible=item~=nil and (item.food~=nil or item.slot~=nil)
         hint.Visible=not eat.Visible
         if eat.Visible then
-            info.Text=item.desc
+            info.Text=item.slot and (item.set.." • "..item.guard.."%") or item.desc
             info.TextSize=14
-            eatLabel.Text=(slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
+            eatLabel.Text=item.slot and "Equipar" or (slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
-        elseif item and (slot.k=="Pearl" or slot.k=="Lens" or slot.k=="Beacon" or slot.k=="Reel" or slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
+        elseif item and (slot.k=="Coral" or slot.k=="Pearl" or slot.k=="Lens" or slot.k=="Beacon" or slot.k=="Reel" or slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
         elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else
@@ -474,7 +493,7 @@ local function build(remote)
         end
         stack()
         lootScale.Scale=compactLoot and math.clamp((h*.46-48)/144,.49,.77) or 1
-        notices.Position=px(12,8)
+        notices.Position=if h<510 then px(112,9) else px(12,57)
         toast.TextSize=math.min(21,math.max(16,math.floor(w/22)))
     end
     resizePack=resize

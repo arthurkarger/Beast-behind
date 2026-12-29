@@ -133,6 +133,7 @@ return function(ui,remote,B,M,Kit,actions)
         row.wood,row.rope=wood,rope
     end
     local craft=pages.craft.frame
+    local armor=button(craft,"Armor","Armaduras",393,9,133,40,aqua,function() actions.book("gear") end,17)
     local card=box(craft,"Recipe",px(256,114),px(332,270),ink,16)
     local preview=picture(card,9,6,68,"Rope")
     local function line(p,n,x,y,width,h,sz,color)
@@ -303,6 +304,7 @@ return function(ui,remote,B,M,Kit,actions)
             r.title.Size=px(width-46,34)
             r.title.TextSize=portrait and 13 or 16
         end
+        armor.Position=px(pages.craft.width-203,9)
         card.Position=portrait and px(12,312) or px(256,114)
         remove.Position=px(pages.menu.width-217,10)
         for i,tab in ipairs(tabs) do

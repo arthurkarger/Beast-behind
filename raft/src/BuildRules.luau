@@ -79,6 +79,18 @@ function B.edge(x,z,h,r)
     local a,b=B.dir(r)
     return key(x*2+a,z*2+b,h)
 end
+-- X limits and half-width relative to each starboard encounter.
+-- Use a water-only reserve around the stars and vortex, so predators can still swim through.
+local sites={
+    ghost={-3,20,23},volcano={-2,57,34},merchant={-5,4,9},
+    whirlpool={-6,27,17,true},luminous={-2,11,20,true},
+}
+function B.berth(x,z,site)
+    if not x or not z then return end
+    local bounds=sites[site]
+    if not bounds then return {x=x,z=z,span=142} end
+    return {x=x+bounds[1],last=x+bounds[2],z=z,span=0,half=bounds[3],water=bounds[4]}
+end
 function B.new()
     local s={tile={},inside={},corner={},edge={},door={},byId={},nets={},interact={},count=0}
     for x=-1,0 do for z=-1,0 do
@@ -187,8 +199,10 @@ function B.valid(s,p)
     local coast=s.coast
     if coast then
         local u,_,w=B.xyz(p)
-        if u+6>=coast.x and u<coast.x+129 and w>=coast.z-86-coast.span and w<=coast.z+86 then
-            return false,"Deixe espaço para a ilha"
+        local half=coast.half and coast.half+5 or 86
+        if u+6>=coast.x and u<(coast.last and coast.last+5 or coast.x+129)
+            and w>=coast.z-half-coast.span and w<=coast.z+half then
+            return false,coast.last and "Deixe espaço para o encontro" or "Deixe espaço para a ilha"
         end
     end
     local x,z,h,r,k=p.x,p.z,p.h,p.r,p.k

@@ -181,6 +181,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         for p,s in pairs(users) do
             if not s.down then
                 s.days=s.days+1
+                if api.progress then api.progress(p,s,"sail") end
                 if api.accounts then api.accounts.day(p,s) end
                 persist(p,s)
             elseif s.marker then
@@ -226,7 +227,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
                 api.pack(p,s)
                 idle(p,s,t)
                 api.all("impact",p,"Revive")
-                E.recover(other,u)
+                if E.recover(other,u) and api.progress then api.progress(p,s,"rescue") end
                 return
             end
         end
@@ -234,6 +235,9 @@ return function(players,api,M,B,deck,life,abort,idle,now)
     function E.restart(t)
         E.over=false
         for p,s in pairs(users) do
+            s.gear={}
+            if p.SetAttribute then p:SetAttribute("Outfit","||") end
+            api.send(p,"gear",s.gear)
             s.days,s.down,s.localPoint,s.selected,s.bag=0,false,nil,1,M.bag()
             s.manual,s.deadline=t,t
             s.chest=nil

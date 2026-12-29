@@ -167,10 +167,14 @@ local motion=require(game:GetService("ReplicatedStorage"):WaitForChild("Motion")
 local callout=group(screen,"Discovery",398,88,122)
 local callScale=scale(callout)
 local names={
+    luminous={"MAR LUMINOSO","Estrelas e peixes raros","70FFE5","Mist",4},
+    ghost={"NAVIO FANTASMA","Explore os três baús","8DFFE0","Barrel",4},
+    whirlpool={"REDEMOINHO","Evite o centro da corrente","96CFFF","Mist",4},
+    volcano={"ILHA VULCÂNICA","Cuidado com a lava!","FF9A62","Bolt",4},
     wreck={"NAUFRÁGIO","Baú no casco do recife sul","FFCE59","Barrel",4.5},
     bloom={"ÁGUAS-VIVAS","Cuidado ao mergulhar!","ABDCFF","Mist",4.5},
     island={"ILHA TROPICAL","Terra à vista!","70F199","Leaf",4.5},
-    supply={"SUPRIMENTOS","Recursos à deriva!","FFC84F","Barrel",2.2},
+    supply={"SUPRIMENTOS","Mercador à direita!","FFC84F","Barrel",2.2},
     storm={"TEMPESTADE","Prepare a jangada!","FFDE6A","Bolt",7},
     fog={"NEVOEIRO","A visibilidade está caindo…","A1F6FA","Mist",7},
 }

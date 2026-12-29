@@ -9,6 +9,7 @@ return function(D,env)
     end
     local function begin(t)
         start,length=t,nextLength
+        if env.dawn then env.dawn(day) end
         events.begin(t)
         publish("Active")
     end

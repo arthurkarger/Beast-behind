@@ -24,6 +24,7 @@ local rng=Random.new()
 local resources,claims,rewards,users={},{},{},{}
 local nextID,total=0,0
 local config=require(game:GetService("ServerScriptService"):WaitForChild("WatersConfig"))
+local trading=false
 local profile,rate,minimum,limit,group=nil,1,M.floor,M.limit,nil
 local function reward(k) return config.reward(rng,k) end
 local function random(a,b) return rng:NextNumber(a,b) end
@@ -50,7 +51,7 @@ local function path(t,z,skip,cluster)
         -- Some items skim the raft, most require aiming further out.
         local x=random(0,1)<.27 and random(12.2,15.9) or random(16,34)
         local spread=.19
-        if profile=="island" then sign=-1
+        if trading or profile=="island" or profile=="volcano" or profile=="ghost" then sign=-1
         elseif profile=="storm" or profile=="fog" then
             spread=.32
             x=random(12,36)
@@ -174,6 +175,7 @@ function api.avatar(p)
     return h and h.Health>0 and h.RootPart or nil
 end
 require(server:WaitForChild("BuildPhysics"))(B,deck,Players,rootOf,api)
+local outfitter=require(server:WaitForChild("Outfitter"))(M,B,api)
 local workshop=require(server:WaitForChild("Workshop"))(B,M,api)
 M.rules,M.layout=B,workshop.layout
 local life=require(server:WaitForChild("Survival"))(M,B,api,Random.new(),rootOf,deck,idle,publish)
@@ -203,6 +205,7 @@ local function attachPlayer(p)
     local t=now()
     local s={bag=M.bag(),selected=1,credits=18,last=t,deadline=0,manual=0,sync=0}
     users[p]=s
+    outfitter.attach(p,s)
     life.reset(s,false)
     idle(p,s,t,"equip")
     crew.attach(p,s)
@@ -255,6 +258,7 @@ local function request(p,op,a,b,c,d,e)
         life.sync(p,s)
         crew.score(p,s)
         workshop.sync(p)
+        outfitter.sync(p,s)
         reef.sync(p)
         terror.sync(p)
         depths.sync(p)
@@ -288,7 +292,13 @@ local function request(p,op,a,b,c,d,e)
         return
     end
     if r.phase=="idle" then
-        if op=="revive" then
+        if op=="wear" or op=="trade" then
+            local before=s.bag[s.selected]
+            if op=="wear" then outfitter.wear(p,s,a,b)
+            else outfitter.trade(p,s,world.events.current,root,a,b) end
+            local after=s.bag[s.selected]
+            if (before and before.k)~=(after and after.k) then idle(p,s,t) end
+        elseif op=="revive" then
             crew.help(p,s,a,root,t)
         elseif op=="tool" and t>=s.manual then
             local slot=s.bag[s.selected]
@@ -446,6 +456,7 @@ local function startDrift(c)
     local t=now()
     center=M.flat(deck.Position)
     profile=c and c.def.id
+    trading=c and c.shop~=nil
     rate=c and c.density or 1
     minimum=math.floor(M.floor*rate+.5)
     limit=math.ceil(M.limit*rate)
@@ -474,6 +485,22 @@ end
 world={
     deck=deck,rules=B,layout=workshop.layout,balance=M.balance,tier=M.tier,
     terror=terror,depths=depths,
+    dawn=outfitter.dawn,
+    visit=function(p,c)
+        local s=users[p]
+        local root=s and rootOf(p)
+        if root and c==world.events.current then return outfitter.visit(p,s,c,root) end
+    end,
+    hazard=function(at,radius,loss,t)
+        for p,s in pairs(users) do
+            local root=not s.down and rootOf(p)
+            if root and t>=(s.hazardAt or 0) and (root.Position-at).Magnitude<=radius then
+                s.hazardAt=t+1.4
+                local h=p.Character:FindFirstChildOfClass("Humanoid")
+                if h then h:TakeDamage(M.injury(s,loss)) end
+            end
+        end
+    end,
     complete=function() terror.finish() depths.finish() crew.complete() shark.clear() end,
     work=function(p,point,tool,hits,loot)
         local s=users[p]
@@ -484,7 +511,7 @@ world={
         local bag=hits==1 and M.deposit(s.bag,loot)
         if hits==1 and not bag then send(p,"note","Mochila cheia") return false end
         s.manual=now()+M.balance.toolDelay
-        if bag then s.bag=bag pack(p,s) send(p,"gain",loot) end
+        if bag then s.bag=bag pack(p,s) send(p,"gain",loot) api.progress(p,s,"dive") end
         all("impact",p,tool,hits-1,point.Position)
         return true
     end,
@@ -499,6 +526,7 @@ world={
         if not bag then send(p,"note","Mochila cheia") return false end
         s.bag=bag
         pack(p,s)
+        api.progress(p,s,"dive")
         api.perform(p,k=="TideChest" and "chest" or "gather")
         all("earned",p,k,loot,1)
         return true

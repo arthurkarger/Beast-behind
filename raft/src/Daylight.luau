@@ -65,7 +65,12 @@ return function(D,info,t)
     local high,mid,low,fog=shade(2),shade(3),shade(4),shade(5)
     local storm,mist,flash=Motion.storm or 0,Motion.fog or 0,Motion.flash or 0
     local rain=Motion.rain or 0
+    local glow=Motion.glow or 0
     local haze=math.max(storm,mist,.77*rain)
+    high=high:Lerp(color("152153"),glow)
+    mid=mid:Lerp(color("204074"),glow)
+    low=low:Lerp(color("33869B"),glow)
+    fog=fog:Lerp(color("67CFCE"),glow)
     local overcast=color("B3D0D6"):Lerp(color("748DA2"),storm):Lerp(color("394E6D"),dark)
     high=high:Lerp(overcast,haze*.74)
     mid=mid:Lerp(overcast,haze*.86)
@@ -77,20 +82,24 @@ return function(D,info,t)
     local scale=Motion.travelRange and math.max(1,math.ceil(Motion.travelRange/140)) or 1
     sea.WaterReflectance=mix(12)+.035*(1-haze)
     sea.WaterTransparency=.41-.12*haze-.05*dark
-    Motion.sunlight=(1-dark)*(1-haze)
+    Motion.sunlight=(1-dark)*(1-haze)*(1-glow)
     if Motion.coast then scale=math.max(2,scale) end
     local distant=(462-dark*80)*scale
     local clear=(235-dark*38)*scale
-    local visibility=math.min(1,math.max(mist*1.25,storm*.88))
+    -- Pull in the horizon independently of the travel range on large rafts.
+    local visibility=math.clamp(math.max(mist*1.25,smooth(storm/.77),smooth(rain/.61)),0,1)
+    local near=math.max(mist*1.35,storm)
+    local veilStart=35-18*math.min(1,near)
+    local veilEnd=162-math.min(1,near)*60-math.min(1,mist)*23
     local dive=Motion.dive or 0
     L.FogColor=fog:Lerp(color("177F94"):Lerp(color("0B2D52"),dark),dive)
-    L.FogStart=(clear+(22-clear)*visibility)*(1-dive)+5*dive
-    L.FogEnd=(distant+(79+(1-mist)*34-distant)*visibility)*(1-dive)+(72-19*dark-10*haze)*dive
+    L.FogStart=(clear+(veilStart-clear)*visibility)*(1-dive)+5*dive
+    L.FogEnd=(distant+(veilEnd-distant)*visibility)*(1-dive)+(72-19*dark-10*haze)*dive
     L.Brightness=mix(10)*(1-.26*storm-.13*mist-.17*rain)+flash*.36
     L.ShadowSoftness=math.min(1,mix(11)+.44*haze)
     L.OutdoorAmbient=shade(8):Lerp(overcast,haze*.33)
     sea.WaterWaveSize=Motion.size*(1+.61*storm)
-    sea.WaterColor=shade(6):Lerp(color("36607D"),.61*storm):Lerp(overcast,.28*mist)
+    sea.WaterColor=shade(6):Lerp(color("064572"),glow):Lerp(color("285A74"),.53*rain):Lerp(color("153957"),.84*storm):Lerp(overcast,.28*mist)
     local gradient=ColorSequence.new({key(0,high),key(.14,high),key(.58,mid),key(.89,low),key(1,fog)})
     for _,p in ipairs(panels) do
         p.gradient.Color=gradient
@@ -105,9 +114,9 @@ return function(D,info,t)
     end
     sun.Position=UDim2.fromScale(.5-sun.Size.X.Scale*.5,mix(14)-sun.Size.Y.Scale*.5)
     sun.BackgroundColor3=color("FFF4C4"):Lerp(color("FFBD69"),dark)
-    sun.BackgroundTransparency=math.max(smooth((dark-.47)/.28),haze*.97)
+    sun.BackgroundTransparency=math.max(smooth((dark-.47)/.28),haze*.97,glow)
     moon.BackgroundTransparency=1-(1-haze)*smooth((dark-.71)/.28)
-    local alpha=math.floor((1-haze)*smooth((dark-.17)/.75)*32)/32
+    local alpha=math.floor((1-haze)*math.max(glow,smooth((dark-.17)/.75))*32)/32
     if alpha~=lastAlpha then
         for _,star in ipairs(stars) do star.BackgroundTransparency=1-alpha*.91 end
         lastAlpha=alpha

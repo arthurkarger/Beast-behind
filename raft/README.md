@@ -1,6 +1,38 @@
-# DON'T SINK! · 1.0.1
+# DON'T SINK! · 1.1.0
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Armaduras e Diário
+
+![Megalodon, Coral e Ferro, da esquerda para a direita](art/TideArmor.jpg)
+
+Abra **Diário → Armaduras** ou **Mochila → Fabricar → Armaduras**. Use **Fabricar** perto de uma bancada avançada. Depois, selecione **Equipar** na peça ou na mochila. Para recuperar uma peça, escolha o conjunto correspondente e toque em **Tirar**. Trocar de peça devolve a anterior à mochila. A reanimação conserva o equipamento até o fim da partida.
+
+| Conjunto | Capacete | Peitoral | Grevas | Total | Materiais do conjunto completo |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Ferro | 4% | 10% | 6% | 20% | 5 ferros, 3 cordas e 2 plásticos |
+| Coral | 7% | 14% | 9% | 30% | 7 corais, 1 vidro, 2 nácares, 2 cordas e 1 cobre |
+| Megalodon | 10% | 18% | 12% | 40% | 3 dentes, 2 couros e 6 ferros |
+
+O servidor aplica a soma das três peças às criaturas, à lava e ao centro do redemoinho. O efeito máximo é 40%. Fome, sede, afogamento, tempestade e danos ao casco seguem suas próprias regras. Os baús das grutas contêm dois corais cada. Uma vitória contra o Megalodon fornece os dentes e couros de um conjunto.
+
+As missões são individuais e reiniciam a cada dia da partida. Sobreviver até o fim do dia rende 6 moedas, pescar dois peixes rende 8 e realizar três coletas em terra ou nos recifes rende 9. Reanimar um aliado dá 12 moedas extras em grupo. O crédito entra automaticamente no saldo da conta, além das moedas normais de sobrevivência. No Studio o saldo é local.
+
+O mercador chega sempre em Suprimentos e em cerca de metade dos dias de Nevoeiro ou Águas-vivas. Nade até o barco à direita, aproxime-se do balcão e use **Negociar**. Cada tripulante pode trocar recursos uma vez por oferta em cada visita. Há bandagens, mapas, nadadeiras, corais e uma lâmina de coral. O servidor confere a distância, o estoque, os ingredientes e o espaço na mochila.
+
+### Arquivos de arte e testes
+
+O [gerador do Blender](art/tide_armor.py) cria [a cena](art/TideArmor.blend), a prévia e os dados de [ArmorKit](src/ArmorKit.luau). Execute `blender -b --python-exit-code 1 -P raft/art/tide_armor.py` a partir da raiz para regerar esses arquivos. O jogo usa materiais nativos e os mesmos padrões gráficos sobre o capacete, peitoral e grevas. A granulação e a iluminação do Blender são específicas da prévia.
+
+A rotina [de testes](tests/luau_checks.py) inclui simulações de inventário cheio, peças misturadas, reanimação, estoque individual, falha de gravação, mudança do tempo e limpeza de objetos. Para conferir no Studio, abra Survival.rbxlx, inicie dois jogadores e execute o trecho a seguir na barra de comandos do servidor.
+
+```lua
+local debugDay=game.ServerScriptService.DayDebug
+debugDay:Invoke("event","supply")
+debugDay:Invoke("next")
+```
+
+Repita com `ghost`, `luminous`, `whirlpool`, `volcano` e `storm`. Confira o desembarque, a retirada dos objetos ao amanhecer e a visibilidade da armadura no segundo cliente. As simulações locais não medem o desempenho em celular.
 
 ## Oficinas e recifes
 
@@ -15,7 +47,7 @@ O menu Fabricar tem quatro categorias. Na primeira, corda, copo, bandagem e vara
 
 A luz de mergulho se acende sob a água e a carretilha aumenta em 30% a velocidade de recolhimento do gancho. Elas funcionam na mochila. Cada gruta tem uma concha que se renova e um baú compartilhado que só reaparece na virada do dia. A mochila cheia impede o consumo do depósito.
 
-O multiplicador de dano contra jogadores cresce 2,5 pontos percentuais a cada dia depois do terceiro até atingir 1,75. A curva está em M.damageCurve, em Scavenge. Os valores são arredondados após considerar proteção. A configuração preserva fome, sede, tempestade e a vida dos inimigos.
+O multiplicador de dano contra jogadores cresce 2,5 pontos percentuais a cada dia depois do terceiro até atingir 1,75. A curva está em M.damageCurve, em Scavenge. A proteção é aplicada após arredondar o dano base. A configuração preserva fome, sede, tempestade e a vida dos inimigos.
 
 Para regenerar os modelos e a animação de fabricação, execute na raiz do repositório os dois comandos abaixo.
 
@@ -51,7 +83,7 @@ Os arquivos Blender estão em [art](art). Os geradores `deep.py`, `salvage10.py`
 
 O risco continua aumentando depois do dia 21. A tripulação precisa manter a jangada flutuando. Durante uma tempestade use o martelo no centro da jangada. Cada madeira recupera até 26 pontos de integridade. O convés começa a baixar abaixo de 80 pontos. Se a jangada afundar completamente, a tripulação cai. Ainda não há batalha final com o Kraken.
 
-O ar dura 26 segundos debaixo d'água e até 65 com o tanque. Volte à superfície para recarregar. O colete e o tanque funcionam na mochila. Procure baús de três níveis, desvie das pinças dos caranguejos e experimente a lança reforçada e o arpão. O tubarão pode ser repelido.
+O ar dura 26 segundos debaixo d'água e até 65 com o tanque. Volte à superfície para recarregar. O tanque funciona na mochila. Equipe o colete no espaço do peitoral. Procure baús de três níveis, desvie das pinças dos caranguejos e experimente a lança reforçada e o arpão. O tubarão pode ser repelido.
 
 As três ilhas têm escala horizontal multiplicada por 1,55. Procure a passagem na pedra, a gruta atrás da queda d'água e os mirantes. A geometria nativa mantém as colisões. O cliente usa malhas com UVs e um atlas quando há suporte e memória para EditableMesh e EditableImage. Os materiais nativos continuam disponíveis sem essas APIs.
 
@@ -149,12 +181,18 @@ O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 s
 
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
-| Tropical Island | 35% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e abrir um ou dois tesouros. |
-| Supply Waters | 20% | Há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
-| Ocean Storm | 18% | Entram nuvens, vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
-| Lost in the Fog | 11% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
-| Sunken Cargo | 9% | Procure o tesouro no naufrágio ao sul. |
-| Jellyfish Bloom | 7% | Mais águas-vivas rondam os recifes. |
+| Tropical Island | 25% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e abrir um ou dois tesouros. |
+| Supply Waters | 16% | O mercador aparece e há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
+| Ocean Storm | 13% | O mar escurece, a neblina engrossa e há vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
+| Lost in the Fog | 8% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
+| Sunken Cargo | 7% | Procure o tesouro no naufrágio ao sul. |
+| Jellyfish Bloom | 5% | Mais águas-vivas rondam os recifes. |
+| Mar bioluminescente | 9% | Procure seis estrelas com coral e nácar. A chance de peixes raros aumenta. |
+| Navio fantasma | 6% | Suba pela escada lateral e procure os três baús no convés. |
+| Redemoinho | 6% | Nade contra a corrente para alcançar os três salvados e evite o centro. |
+| Ilha vulcânica | 5% | Contorne as poças de lava para encontrar metais e materiais de oficina. |
+
+O dia 1 fica livre de eventos. O encontro do Megalodon tem prioridade sobre o sorteio comum. As chuvas normais usam uma névoa mais leve que a tempestade. Ambas dispensam blocos de nuvens.
 
 ![Emerald Isle, Rocky Haven e Palm Cove no Blender](art/Coasts.jpg)
 

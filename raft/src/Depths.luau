@@ -181,7 +181,7 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
                     local r=not s.down and rootOf(p)
                     if r and r.Position.Y<.75 and (r.Position-a.pos).Magnitude<(volt and 10 or ambush and 5 or 7) and api.visible(p,r,a.pos) then
                         local hum=p.Character:FindFirstChildOfClass("Humanoid")
-                        if hum then hum:TakeDamage(M.hit((volt and 14 or ambush and 19 or 24)*(B.total(s.bag,"Vest")>0 and .6 or 1))) end
+                        if hum then hum:TakeDamage(M.injury(s,volt and 14 or ambush and 19 or 24)) end
                     end
                 end
             end

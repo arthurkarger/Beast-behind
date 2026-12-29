@@ -1,4 +1,8 @@
-# DON'T SINK! · 1.0.1 · Loja e resgates
+# DON'T SINK! · 1.1.0 · Marés
+
+![Megalodon, Coral e Ferro em manequins R6 no Blender](raft/art/TideArmor.jpg)
+
+Abra **Diário → Armaduras** para ver as peças, os materiais e a defesa. A fabricação exige uma bancada avançada por perto. No PC, J abre o Diário. Veja [os conjuntos, as missões e os novos encontros](raft/README.md#armaduras-e-diário).
 
 ![Vista do porto no Blender](harbor/Quay.jpg)
 
@@ -21,9 +25,9 @@ Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja).
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.0.1.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.1.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
-Os testes locais cobrem os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
+Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os quatro novos eventos, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 
 Ainda é preciso verificar no cliente Roblox o embarque entre servidores, a recuperação após perda de conexão, os dados persistidos entre as duas Places, os preços e ícones do catálogo, as compras e o desempenho em aparelhos reais. Não há medição de FPS no Studio nesta entrega.
 

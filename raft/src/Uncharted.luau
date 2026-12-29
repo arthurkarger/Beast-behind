@@ -7,12 +7,17 @@ return function(server,rep,env,events,rng)
         rep:SetAttribute("Waters",table.concat({c.day,c.def.id,c.intensity,c.seed,
             string.format("%.5f",c.arrival or 0),c.duration or 0},"|"))
     end
+    local sites={luminous=true,ghost=true,whirlpool=true,volcano=true}
     local function prepare(c)
         local id=c.def.id
         c.seed=rng:NextInteger(10,1000000)
         c.intensity=id=="island" and 1 or c.variant
         if id=="storm" or id=="fog" then c.intensity=math.min(1,c.difficulty*c.variant+.07) end
         c.density=C.density[id]*(id=="supply" and c.variant or 1)
+        if env.site then
+            if sites[id] then env.site(c,id)
+            elseif id=="supply" or ((id=="fog" or id=="bloom") and c.seed%2==0) then env.site(c,"merchant") end
+        end
         if id=="island" then
             c.variant=options.model or c.variant
             options.model=nil
@@ -30,6 +35,11 @@ return function(server,rep,env,events,rng)
         if c.dock then c.arrival=c.started+c.duration c.sail() publish(c) end
     end
     local function step(c,t)
+        if t>=(c.checkHazards or 0) and (c.eye or c.vents) then
+            c.checkHazards=t+.2
+            if c.eye then env.hazard(c.eye,5,7,t) end
+            for _,at in ipairs(c.vents or {}) do env.hazard(at,4,10,t) end
+        end
         if c.dock and not c.docked and t>=c.arrival then c.dock() end
     end
     local function finish(c)

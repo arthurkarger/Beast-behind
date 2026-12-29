@@ -54,7 +54,7 @@ return function(R,M,B,api,deck,rootOf)
             local loot
             if k=="Pearl" then loot={Pearl=1}
             elseif k=="Sunken" then
-                loot={Pearl=1,Scrap=2}
+                loot={Pearl=1,Scrap=2,Coral=2}
                 loot[id==13 and "CopperOre" or "IronOre"]=1
             else loot={[k]=R.yields[k]} end
             local bag=M.deposit(s.bag,loot)
@@ -63,6 +63,7 @@ return function(R,M,B,api,deck,rootOf)
             regen[id]=k~="Sunken" and t+R.delay or nil
             api.pack(p,s)
             api.send(p,"gain",loot)
+            if api.progress then api.progress(p,s,"dive") end
         end
         s.manual=t+(R.ore[k] and M.balance.toolDelay or .32)
         state(id,left)
@@ -108,9 +109,9 @@ return function(R,M,B,api,deck,rootOf)
                             local hum=p.Character:FindFirstChildOfClass("Humanoid")
                             if hum and hum.Health>0 and hum:GetState()==Enum.HumanoidStateType.Swimming then
                                 s.stungUntil=t+4
-                                local damage=M.hit(8,day.day)
+                                local damage=M.injury(s,8,day.day)
                                 hum:TakeDamage(damage)
-                                api.send(p,"note","Água-viva  •  −"..damage.." de vida")
+                                api.send(p,"note","Água-viva  •  −"..math.floor(damage+.5).." de vida")
                             end
                             break
                         end

@@ -25,10 +25,11 @@ return function(ui,remote,M,view,root,phase,cancel)
     end
     local function berth()
         local x,z=deck:GetAttribute("BerthX"),deck:GetAttribute("BerthZ")
-        s.coast=x and z and {x=x,z=z,span=142} or nil
+        s.coast=B.berth(x,z,deck:GetAttribute("BerthKind"))
     end
     deck:GetAttributeChangedSignal("BerthX"):Connect(berth)
     deck:GetAttributeChangedSignal("BerthZ"):Connect(berth)
+    deck:GetAttributeChangedSignal("BerthKind"):Connect(berth)
     berth()
     M.rules,M.layout=B,s
     local actions={}
@@ -201,7 +202,9 @@ return function(ui,remote,M,view,root,phase,cancel)
         focus.Enabled=false
         focus.Adornee=nil
     end
+    local book
     local function change(mode)
+        if book and mode~="journal" then book.show(nil) end
         local old=panel.mode
         if old=="chest" and mode~="chest" then
             remote:FireServer("closeChest")
@@ -366,11 +369,21 @@ return function(ui,remote,M,view,root,phase,cancel)
             remote:FireServer("salvage",selected.id)
         end
     end
+    function actions.book(tab)
+        if not ui.bag then return end
+        if panel.mode~="journal" then change("journal") end
+        book.show(tab)
+    end
     panel=newUI(ui,remote,B,M,Kit,actions)
+    book=require(Rep:WaitForChild("CrewBook"))(ui,remote,M,B,player,actions)
     function actions.input(input,processed)
         local code=input.KeyCode
         if code==Enum.KeyCode.Escape and ui.block then actions.close() return true end
         if processed then return true end
+        if code==Enum.KeyCode.J and (not ui.block or book.mode) then
+            if book.mode then actions.close() else actions.book("orders") end
+            return true
+        end
         if code==Enum.KeyCode.B then actions.build() return true end
         if code==Enum.KeyCode.X and not ui.open and panel.mode~="chest" and panel.mode~="craft" then actions.remove() return true end
         if ui.block then
@@ -382,6 +395,7 @@ return function(ui,remote,M,view,root,phase,cancel)
         return false
     end
     function actions.message(op,a,b,c)
+        book.message(op,a,b,c)
         if op=="clearLayout" then
             change("idle")
             for _,q in pairs(s.byId) do q.model:Destroy() end
@@ -433,6 +447,7 @@ return function(ui,remote,M,view,root,phase,cancel)
         elseif op=="note" and ui.block then view.buildError() end
     end
     function actions.update(part,t,dt)
+        book.tick(part)
         if not part then return end
         local targeting=panel.mode=="place" or panel.mode=="remove"
         if not targeting and t<nextScan then return end

@@ -200,6 +200,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
             if not bag then return stop(p,s,t,"Mochila cheia","escape") end
             s.bag=bag
             if api.chart then api.chart(p,s) end
+            if api.progress then api.progress(p,s,"fish") end
             r.phase,r.landed="land",t
             api.pack(p,s)
             publish(p,s)

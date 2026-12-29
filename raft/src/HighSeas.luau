@@ -92,7 +92,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 local root=s and not s.down and rootOf(p)
                 local h=root and p.Character:FindFirstChildOfClass("Humanoid")
                 if h and (root.Position-a.pos).Magnitude<5.7 and clear(root,a.pos+v(0,1,0),p.Character) then
-                    h:TakeDamage(M.hit(B.total(s.bag,"Vest")>0 and 7 or 12))
+                    h:TakeDamage(M.injury(s,12))
                 end
             end
             if age<.74 then return end

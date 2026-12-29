@@ -191,6 +191,57 @@ for _,touch in ipairs({false,true}) do
     workshop:modeTo("idle")
     drain()
     assert(not ui.block and bar.Visible and not modal.Visible)
+    -- The book reflows on orientation changes and reuses the inventory state.
+    package.loaded.ArmorView={preview=function() return obj("Model") end}
+    local wallet={GetAttribute=function() return 41 end,GetAttributeChangedSignal=function() return signal() end}
+    local journal
+    function commands.book(mode) journal.show(mode) end
+    function commands.close() journal.show(nil) end
+    journal=dofile("src/CrewBook.luau")(ui,remote,M,B,wallet,commands)
+    local book=child(screen,"CrewBook")
+    local page=child(book,"Page")
+    local gear=child(page,"Equipment")
+    local orders=child(page,"Missions")
+    local shop=child(page,"Trade")
+    child(screen,"Journal").Activated:fire()
+    assert(orders.Visible and not gear.Visible)
+    journal.message("orders",7,{fish=2})
+    assert(child(child(orders,"fish"),"Coins").Text=="Pago")
+    assert(child(page,"Wallet").Text=="41 moedas")
+    local scale=child(page,"UIScale")
+    for _,size in ipairs({v(1440,810),v(844,390),v(732,320),v(568,268),v(360,692),v(320,540),v(960,600)}) do
+        screen.AbsoluteSize=size
+        screen.resized:fire()
+        for _,mode in ipairs({"orders","gear"}) do
+            child(page,mode).Activated:fire()
+            assert(page.Size[2]*scale.Scale<=size.X and page.Size[4]*scale.Scale<=size.Y)
+            if mode=="gear" then
+                local slot=child(gear,"Slot3")
+                assert(slot.Position[4]+slot.Size[4]+62<=page.Size[4])
+            end
+        end
+    end
+    local use=child(child(gear,"Slot1"),"Action")
+    child(gear,"Set3").Activated:fire()
+    use.Activated:fire()
+    assert(sent[1]=="craft" and sent[2]=="ApexHelm")
+    bag[7]={k="ApexHelm",n=1}
+    journal.message("bag")
+    use.Activated:fire()
+    assert(sent[1]=="wear" and sent[2]=="ApexHelm" and sent[3]==false)
+    bag[7]=false
+    journal.message("gear",{"ApexHelm",false,false})
+    use.Activated:fire()
+    assert(sent[1]=="wear" and sent[2]=="ApexHelm" and sent[3]==true)
+    local seller={Parent=true}
+    journal.message("market",4,seller,{})
+    assert(shop.Visible and not gear.Visible and not journal.model)
+    child(child(shop,"Offer3"),"Buy").Activated:fire()
+    assert(sent[1]=="trade" and sent[2]==4 and sent[3]==3)
+    seller.Parent=nil
+    journal.tick({})
+    assert(not book.Visible)
+    print("OK: journal, portrait and landscape, rewards, preview, craft, equip, remove and trade")
     -- Run real HUD selection at two zoom levels, for both input profiles.
     local oldV,oldV2=Vector3.new,Vector2.new
     local vec={}

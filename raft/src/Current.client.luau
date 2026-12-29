@@ -64,6 +64,17 @@ local function update(dt)
     local axis = direction(offset.X,offset.Z)
     -- Only control the component along the current. Movement across it,
     -- vertical swim, buoyancy and jumping stay with the Humanoid.
+    local eye=deck:GetAttribute("Vortex")
+    local strength=0
+    if eye then
+        local inward=Vector3.new(eye.X-root.Position.X,0,eye.Z-root.Position.Z)
+        local d=inward.Magnitude
+        strength=smooth((22-d)/15)
+        if strength>0 and d>.1 then
+            local n=inward.Unit
+            axis=n*.8+Vector3.new(-n.Z,0,n.X)*.6
+        end
+    end
     local stroke = hum.MoveDirection:Dot(axis)
     local swimming = 0.875*hum.WalkSpeed*(1-.21*(Motion.storm or 0))
     local drift = flowSpeed*(1+.42*(Motion.storm or 0))*(Motion.throttle or 1)*smooth(elapsed/0.38)
@@ -79,6 +90,7 @@ local function update(dt)
     local radial = Vector3.new(offset.X,0,offset.Z)
     local inward = -hum.MoveDirection:Dot(radial)/math.max(radial.Magnitude,1)
     drift = drift*(1-0.5*math.max(0,inward)*(1-smooth(gap/6)))
+    drift=drift*(1-strength)+strength*9.5
     drive.LineDirection = axis
     drive.LineVelocity = swimming*stroke+drift
     drive.MaxForce = root.AssemblyMass*320

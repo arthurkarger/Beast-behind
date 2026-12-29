@@ -24,7 +24,7 @@ local params=RaycastParams.new()
 params.RespectCanCollide=true
 local folder=Instance.new("Folder")
 folder.Name="Showers"
-local drops,clouds={},{}
+local drops={}
 local function sprite(name,color,size)
     local p=Instance.new("Part")
     p.Name,p.Size,p.Color=name,size,Color3.fromHex(color)
@@ -44,13 +44,6 @@ local function init()
             ripple.Shape=Enum.PartType.Cylinder
         end
         drops[i]={p=p,ring=ripple,speed=rng:NextNumber(1.4,2.1),offset=rng:NextNumber(0,1)}
-    end
-    for i=1,7 do
-        local base=rot(0,i*math.pi*2/7,0)*cf(0,31+i%3*5,-75)
-        for j=-1,1 do
-            local p=sprite("Cloud",j==0 and "9FBACA" or "B8CED9",v(j==0 and 39 or 22,j==0 and 12 or 7,18))
-            clouds[#clouds+1]={p,base*cf(17*j,math.abs(j)*-2,2*j)}
-        end
     end
 end
 local step,check,covered=0,0,false
@@ -89,10 +82,6 @@ game:GetService("RunService").Heartbeat:Connect(function()
     local muffled=covered or eye.Y<0
     eq.HighGain,eq.MidGain=muffled and -19 or 0,muffled and -8 or 0
     sound.Volume=sound.Volume+((muffled and .1 or .42)*level-sound.Volume)*.18
-    local sky=cf(eye.X,0,eye.Z)*rot(0,(t-start)*.011,0)
-    for _,a in ipairs(clouds) do
-        a[1].CFrame,a[1].Transparency=sky*a[2],1-level*.9
-    end
     local z=deck.Position.Z
     for i,a in ipairs(drops) do
         local age=((t-start)*a.speed+a.offset)%1

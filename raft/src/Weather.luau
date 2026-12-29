@@ -23,17 +23,60 @@ local function volume(s,n)
     elseif s.IsPlaying then s:Stop() end
 end
 local day,id,intensity,seed,arrival,duration
-local clouds,nextRain
-local drops,frames,bolts,banks={},{},{},{}
+local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
+local lightField,particles,poses
+local function biomes(t: number,level: number)
+    local swirl=id=="whirlpool"
+    local eye=if swirl then deck:GetAttribute("Vortex") else deck.Position
+    if not eye then return end
+    if not lightField then
+        lightField=Instance.new("Folder")
+        lightField.Name="LuminousCurrent"
+        particles,poses={},{}
+        for i=1,(touch and 45 or 84) do
+            local p=Instance.new("Part")
+            p.Name=swirl and "Foam" or "Plankton"
+            p.Material=Enum.Material.Neon
+            p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery,p.CastShadow=true,false,false,false,false
+            p.Color=Color3.fromHex(swirl and (i%3==0 and "478DD7" or "C8FFFF") or ({"2CFFDF","81CFFF","6DEAF8"})[i%3+1])
+            local d=.13+i%6*.044
+            p.Size=swirl and v(d*1.7,.15,1.36+d*3) or v(d*1.8,d,d)
+            p.Parent=lightField
+            particles[i]=p
+        end
+        lightField.Parent=workspace
+    end
+    local phase=time()-Motion.start(workspace.Terrain)
+    for i,p in ipairs(particles) do
+        local radius: number
+        local angle: number
+        if swirl then
+            local u=(i/#particles-t*.108)%1
+            radius,angle=1.2+16*u,t*1.82+u*6.1+(i%3)*2.094
+            p.Transparency=.13+.65*math.abs(2*u-1)^4
+        else
+            radius,angle=10+(i*11.414)%35,i*2.4+.043*t
+            p.Transparency=1-level*(.61+.32*math.sin(t*1.65+i))
+        end
+        local x,z=eye.X+radius*math.cos(angle),eye.Z+radius*math.sin(angle)
+        local y=Motion.surface(phase,x,z)
+        poses[i]=cf(x,y+(swirl and .11 or .18+.22*math.sin(i+t)),z)*rot(0,-angle,0)
+    end
+    workspace:BulkMoveTo(particles,poses,Enum.BulkMoveMode.FireCFrameChanged)
+end
+local squallFolder,nextRain
+local drops,frames,bolts={},{},{}
 local thunder,lightning,pulse,angle,index
 local function changed()
-    if clouds then clouds:Destroy() clouds=nil end
-    drops,frames,bolts,banks={},{},{},{}
+    if lightField then lightField:Destroy() lightField,particles,poses=nil,nil,nil end
+    if squallFolder then squallFolder:Destroy() squallFolder=nil end
+    drops,frames,bolts={},{},{}
     local meta=string.split(rep:GetAttribute("Waters") or "","|")
     day,id,intensity,seed,arrival,duration=tonumber(meta[1]),meta[2],tonumber(meta[3]),tonumber(meta[4]),tonumber(meta[5]),tonumber(meta[6])
     Motion.discovery=id
     Motion.storm,Motion.fog,Motion.flash,Motion.throttle=0,0,0,1
     Motion.coast=false
+    Motion.glow=0
     nextRain,thunder,lightning,pulse,angle,index=0,nil,21,nil,0,0
     volume(wind,0)
     roll:Stop()
@@ -43,7 +86,7 @@ rep:GetAttributeChangedSignal("Waters"):Connect(changed)
 changed()
 local function approach(now,film,t)
     local left=arrival==0 and duration or arrival-now
-    local distance,speed=coast.approach(left,duration)
+    local _,speed=coast.approach(left,duration)
     if film and arrival>0 then speed=smooth(t/1.6) end
     Motion.throttle=speed
     Motion.coast=true
@@ -56,22 +99,12 @@ local function part(name,size,color)
     p.Material=Enum.Material.SmoothPlastic
     p.Anchored,p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=true,false,false,false,false
     p.Transparency=1
-    p.Parent=clouds
+    p.Parent=squallFolder
     return p
 end
 local function pool()
-    clouds=Instance.new("Folder")
-    clouds.Name="Squall"
-    local rng=Random.new(seed)
-    for i=1,8 do
-        local a=i*math.pi*.25
-        local base=rot(0,a,0)*cf(0,rng:NextNumber(24,37),-85)
-        for j=-1,1 do
-            local w=j==0 and 46 or 31
-            local p=part("Cloud",v(w,j==0 and 14 or 8,rng:NextNumber(16,21)),j==0 and "506078" or "647692")
-            banks[#banks+1]={p,base*cf(j*21,math.abs(j)*-3,j*4)*rot(0,.16*j,.05*j)}
-        end
-    end
+    squallFolder=Instance.new("Folder")
+    squallFolder.Name="Squall"
     for i=1,(touch and 58 or 96) do
         drops[i]=part("Rain",v(.065,1.2+i%4*.27,.065),"B4E9FF")
     end
@@ -80,15 +113,10 @@ local function pool()
         p.Material=Enum.Material.Neon
         bolts[i]=p
     end
-    clouds.Parent=workspace
+    squallFolder.Parent=workspace
 end
 local function squall(t,eye,level,film)
-    if not clouds then pool() end
-    local anchor=cf(eye.X,math.max(0,eye.Y-8),eye.Z)*rot(0,.046*math.sin(t*.24),0)
-    for _,b in ipairs(banks) do
-        b[1].Transparency=1-.96*math.min(1,level*1.55)
-        b[1].CFrame=anchor*b[2]
-    end
+    if not squallFolder then pool() end
     local rain=math.clamp((level-.21)*1.36,0,1)
     local speed=39+intensity*19
     for i,p in ipairs(drops) do
@@ -125,11 +153,15 @@ local function update(info,t,now)
     local camera=workspace.CurrentCamera
     if not camera then return end
     if id=="island" then approach(now,info.film,t) return end
-    if id~="storm" and id~="fog" then return end
+    if id=="whirlpool" then biomes(t,1) return end
+    if id=="volcano" or id=="ghost" then Motion.coast=true Motion.throttle=0 end
+    if id~="storm" and id~="fog" and id~="ghost" and id~="luminous" then return end
     local incoming=info.film and day>info.day
     local a=info.film and (incoming and .22*smooth((t-3)/2) or 1-smooth((t-1)/1.86))
         or .22+.78*smooth(t/24)
     local level=a*intensity
+    if id=="luminous" then Motion.glow=level biomes(t,level) return end
+    if id=="ghost" then level*=.65 end
     if id=="storm" then
         Motion.storm=level
         squall(t,camera.CFrame.Position,level,info.film)

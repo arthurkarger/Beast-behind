@@ -123,6 +123,15 @@ function A.day(p,s)
         save(p,r)
     end
 end
+-- Like the day bonus, this is part of the cumulative per-voyage snapshot.
+function A.bounty(p,n)
+    local r=active[p]
+    if r and r.snap then
+        r.snap.coins+=n
+        r.dirty=true
+        save(p,r)
+    end
+end
 function A.kill(p,boss)
     local r=active[p]
     if r and r.snap then

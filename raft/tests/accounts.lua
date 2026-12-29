@@ -128,10 +128,16 @@ action("buyRevive")
 down=false
 receipt.PurchaseId="delayed"
 assert(offer()==1 and offer()==1 and p.Log_credits==1 and revived==2)
+fail=true
+A.bounty(p,9)
+assert(p.Log_coins==192)
+fail=false
+A.day(p,{days=19,best=19})
+assert(p.Log_coins==201)
 players.PlayerRemoving.fire(p)
 players.PlayerAdded.fire(p)
 assert(p.Log_days==36 and p.Log_runs==3 and p.Log_best==19)
-assert(p.Log_credits==1 and p.Log_coins==192 and p.Trim==3)
+assert(p.Log_credits==1 and p.Log_coins==201 and p.Trim==3)
 assert(offer()==1 and p.Log_credits==1 and revived==2)
 services.close()
 print("OK: account migration, server ownership checks, double receipts, outage retry, rescue race and title validation")

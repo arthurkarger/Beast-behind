@@ -35,6 +35,7 @@ return function(server,rep,players,env)
                 env.terror.begin(c.day,c.started,env.crew)
             end,finish=function(c) c.stopDrift() c.clearDrift() end})
     end
+    env.site=import("SeaSites")(rep,env)
     import("Uncharted")(server,rep,env,events,rng)
     if env.studio then
         local test=import("TestWaters")

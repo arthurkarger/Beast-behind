@@ -51,6 +51,20 @@ function M.tier(day)
         if day>=d.day then return d end
     end
 end
+M.orderKeys={"sail","fish","dive","rescue"}
+M.orders={
+    sail={title="Sobreviva ao dia",goal=1,coins=6,icon="Health"},
+    fish={title="Pesque dois peixes",goal=2,coins=8,icon="Rod"},
+    dive={title="Colete três recursos em ilhas ou recifes",goal=3,coins=9,icon="Pearl"},
+    rescue={title="Reanime um aliado • bônus em grupo",goal=1,coins=12,icon="Bandage"},
+}
+M.trades={
+    {name="2 bandagens",cost={Wood=3,Leaf=2},loot={Bandage=2},icon="Bandage"},
+    {name="Mapa do tesouro",cost={Scrap=4,Rope=1},loot={Chart=1},icon="Chart"},
+    {name="Nadadeiras",cost={Plastic=3,Wood=2},loot={Fins=1},icon="Fins"},
+    {name="3 corais",cost={Copper=1,Glass=1},loot={Coral=3},icon="Coral"},
+    {name="Lâmina de coral",cost={Pearl=4,Iron=3,Coral=3},loot={CoralBlade=1},icon="CoralBlade"},
+}
 M.damageCurve={grace=3,rate=.025,cap=1.75}
 function M.hit(base,day)
     local c=M.damageCurve
@@ -90,7 +104,39 @@ item("Hammer","Martelo de reparo","Ferramenta","No centro, repare o casco com 1 
 item("Spear","Lança de madeira","Defesa","Repila o tubarão a curta distância.")
 item("Bandage","Bandagem","Curativo","Cure-se ou reanime um aliado.",12)
 item("Tank","Cilindro de ar","Mergulho","Na mochila, aumenta o fôlego de 26 para 65 s.")
-item("Vest","Colete de ferro","Proteção","Na mochila, reduz danos de mordidas e pinças.")
+-- Slot order is also the order of the replicated R6 outfit.
+M.armorSlots={"Capacete","Peitoral","Grevas"}
+M.armors={
+    {name="Ferro",rarity="Incomum",tone="A2BED0",trim="FFBF57",base="415F80",
+        {"IronHelm",4,{Iron=1,Rope=1}},{"Vest",10,M.recipes.Vest},{"IronLegs",6,{Iron=2,Plastic=2}}},
+    {name="Coral",rarity="Épico",tone="29CAB5",trim="FF846A",base="097C89",
+        {"CoralHelm",7,{Coral=2,Glass=1}},{"CoralMail",14,{Coral=3,Pearl=2,Rope=2}},{"CoralLegs",9,{Coral=2,Copper=1}}},
+    {name="Megalodon",rarity="Lendário",tone="8374BF",trim="FFD28B",base="353561",
+        {"ApexHelm",10,{Tooth=1,Iron=2}},{"ApexMail",18,{Tooth=1,Hide=1,Iron=3}},{"ApexLegs",12,{Tooth=1,Hide=1,Iron=1}}},
+}
+item("Coral","Coral marinho","Material","Procure nos baús das grutas e no mar luminoso.",30)
+for _,set in ipairs(M.armors) do
+    for i,piece in ipairs(set) do
+        local key,guard=piece[1],piece[2]
+        local name=M.armorSlots[i].." • "..set.name
+        item(key,name,set.rarity,guard.."% de defesa")
+        local def=M.items[key]
+        def.slot,def.guard,def.set=i,guard,set.name
+        M.recipes[key],M.requires[key]=piece[3],"Forge"
+        if key~="Vest" then table.insert(M.recipeList,key) end
+    end
+end
+function M.guard(slots)
+    local n=0
+    for i=1,3 do
+        local piece=slots and M.items[slots[i]]
+        if piece and piece.slot==i then n+=piece.guard end
+    end
+    return math.min(n,40)
+end
+function M.injury(s,base,day)
+    return M.hit(base,day)*(100-M.guard(s and s.gear))/100
+end
 item("IronSpear","Lança reforçada","Defesa","Dois pontos de dano. Alcance de 14 studs.")
 item("Harpoon","Arpão","Defesa","Mire na criatura e dispare. Alcance de 43 studs.")
 item("Spade","Pá","Ferramenta","Com um mapa, cave três vezes no X da ilha.")
@@ -103,8 +149,8 @@ item("Compass","Bússola","Exploração","Na mochila, mostra o rumo e aponta par
 item("DepthGun","Arpão submarino","Defesa","Alcance de 58 studs, acima e abaixo da água.")
 item("CoralBlade","Lâmina de coral","Defesa","Relíquia de um tesouro lendário.")
 item("Fang","Lança serrilhada","Defesa","Fabricada com um dente de Megalodon.")
-item("Tooth","Dente de Megalodon","Material","Fabrique uma lança ou um troféu.",20)
-item("Hide","Couro de Megalodon","Material","Empunhadura para a lança serrilhada.",20)
+item("Tooth","Dente de Megalodon","Material","Use na armadura, na lança ou no troféu.",20)
+item("Hide","Couro de Megalodon","Material","Faça armadura ou a lança serrilhada.",20)
 item("Meat","Carne de Megalodon","Refeição","+55 fome",12)
 M.items.Meat.food,M.items.Meat.water=55,0
 item("Stone","Pedra","Material","Reforce as fundações.",50)
@@ -153,7 +199,7 @@ function M.power(seconds)
 end
 function M.drawFish(rng,weather,rain,perfect)
     -- Shift odds smoothly, without pushing all the extra probability into legendary.
-    local luck=(perfect and .14 or 0)+.28*rain+(weather=="storm" and .24 or weather=="fog" and .12 or 0)
+    local luck=(perfect and .14 or 0)+.28*rain+(weather=="luminous" and .72 or weather=="storm" and .24 or weather=="fog" and .12 or 0)
     local roll=100*rng:NextNumber(0,1)^(1/(1+luck))
     for _,group in ipairs(M.schools) do
         if roll<=group[1] then return group[rng:NextInteger(3,#group)] end

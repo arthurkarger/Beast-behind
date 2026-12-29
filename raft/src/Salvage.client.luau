@@ -5,6 +5,8 @@ local Rep=game:GetService("ReplicatedStorage")
 local player=Players.LocalPlayer
 local remote=Rep:WaitForChild("OceanPlay")
 local M=require(Rep:WaitForChild("Scavenge"))
+local armor=require(Rep:WaitForChild("ArmorView"))
+armor.watch(Players)
 local view=require(Rep:WaitForChild("HaulView"))
 local ui=require(Rep:WaitForChild("PackView"))(remote)
 local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
