@@ -69,6 +69,10 @@ return function(raft,players)
             local hum=ch and ch:FindFirstChildOfClass("Humanoid")
             local root=hum and hum.RootPart
             if root and hum.Health>0 and not held[root] then
+                if root.Parent:GetAttribute("Bunk") then
+                    root.Parent:SetAttribute("Bunk",nil)
+                    root.Anchored=false
+                end
                 local ff=Instance.new("ForceField")
                 ff.Visible=false
                 ff.Parent=ch

@@ -163,7 +163,7 @@ for _,touch in ipairs({false,true}) do
     update(.2,v(0,-3,0),center)
     local warm=made
     assert(visible("Wake")==0 and visible("Dive")==11 and visible("Sunshaft")== (touch and 5 or 9))
-    assert(visible("Lagoon")== (touch and 150 or 294))
+    assert(visible("Lagoon")==0 and m.pressure==0)
     for i=1,35 do update(.2+i*.1,v(-3*i,-4,9*i),center) end
     assert(made==warm and visible("Dive")==0 and m.dive>.99)
     m.sunlight,m.throttle=0,0

@@ -6,6 +6,20 @@ case "$1" in
 esac
 # Register the original cue once. A missing Assets permission should leave gameplay intact.
 if [[ "$1" == Survival ]]; then
+  cue="${SOUNDINGS_AUDIO_ID:-}"
+  if [[ -z "$cue" && "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] && git diff --name-only --diff-filter=A HEAD^ HEAD | grep -Fxq raft/art/Soundings.ogg; then
+    receipt=$(mktemp)
+    if bash raft/tests/undertow.sh "$receipt" Soundings; then
+      cue=$(cat "$receipt")
+    else
+      echo "::warning::Soundings master unconfirmed. Using its bell arrangement."
+    fi
+    rm -f "$receipt"
+  fi
+  if [[ "$cue" =~ ^[1-9][0-9]*$ ]]; then
+    grep -q 'local cueId=0 -- Soundings' Survival.rbxlx
+    sed -i "s/local cueId=0 -- Soundings/local cueId=$cue -- Soundings/" Survival.rbxlx
+  fi
   music="${UNDERTOW_AUDIO_ID:-}"
   if [[ -z "$music" && "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] && git diff --name-only --diff-filter=A HEAD^ HEAD | grep -Fxq raft/art/Undertow.ogg; then
     audio_result=$(mktemp)
@@ -55,7 +69,7 @@ version=$(jq -er '.versionNumber | select(type=="number" and .>0)' response.json
 echo "Published $1 $place version $version" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # Scope the isolated engine probe to the Survival revision containing the new rig.
-if [[ "$1" == Survival ]] && git diff --diff-filter=A --name-only HEAD^ HEAD | grep -Fxq raft/src/ApexRig.luau; then
+if [[ "$1" == Survival ]] && git diff --diff-filter=A --name-only HEAD^ HEAD | grep -Eq '^raft/src/(ApexRig|Pelagic)\.luau$'; then
     python3 raft/tests/after_publish.py "$version"
 fi
 

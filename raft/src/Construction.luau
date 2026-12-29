@@ -156,6 +156,16 @@ return function(ui,remote,M,view,root,phase,cancel)
             light.Range,light.Brightness,light.Color=17,1.55,Color3.fromHex("FFCB78")
             if q.k=="HarborLight" then light.Range,light.Color=28,Color3.fromHex("9DFFF8") end
             light.Parent=model:FindFirstChild("Wick")
+            if q.k=="Lamp" then
+                local pivot=visual()*at(q)*cf(0,5.96,0)
+                for _,part in ipairs(model:GetChildren()) do
+                    if part:IsA("BasePart") and pivot:PointToObjectSpace(part.Position).Y> -1.75 then
+                        part:SetAttribute("Socket",at(q)*cf(0,5.96,0))
+                        part:SetAttribute("Hanging",pivot:ToObjectSpace(part.CFrame))
+                        part:AddTag("TradeWind")
+                    end
+                end
+            end
             local function illuminate()
                 local hour=game:GetService("Lighting").ClockTime
                 light.Enabled=hour<6.4 or hour>17.7
@@ -466,6 +476,10 @@ return function(ui,remote,M,view,root,phase,cancel)
     function actions.targets(position,t,offer)
         local frame=base()
         local pos=frame:PointToObjectSpace(position)
+        local slot,frameAt,clip=B.rest(s,pos)
+        if slot and (not ui.tool or clip=="lie") then
+            offer("rest",slot,(frame*frameAt).Position,.85,clip=="lie" and "Deitar" or "Sentar")
+        end
         if not B.onDeck(s,pos.X,pos.Y,pos.Z) then return end
         if ui.tool=="Hammer" then
             for _,q in pairs(s.byId) do

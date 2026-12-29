@@ -11,6 +11,7 @@ local view=require(Rep:WaitForChild("HaulView"))
 local ui=require(Rep:WaitForChild("PackView"))(remote)
 local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
 view.reef=require(Rep:WaitForChild("ReefView"))(M,deck,ui)
+view.bed=require(Rep:WaitForChild("Benthos"))
 task.spawn(function()
     local skins=Rep:WaitForChild("Regalia",15)
     if skins then require(skins).hull(deck.Parent:WaitForChild("Hull")) end
@@ -21,6 +22,9 @@ local function root()
     local ch=player.Character
     return ch and ch:FindFirstChild("HumanoidRootPart")
 end
+UIS.JumpRequest:Connect(function()
+    if player.Character and player.Character:GetAttribute("Bunk") then remote:FireServer("stand") end
+end)
 local function phase()
     local rig=view.rigs[player]
     return rig and rig.phase or "idle"
@@ -177,6 +181,7 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
     elseif op=="perform" then view.action(a,b,c,d)
     elseif op=="shark" then M.layout.predator=a or nil view.shark(a,b,c,d,extra)
     elseif op=="biteFX" then view.biteFX(a,b)
+    elseif op=="depleted" then view.bed.taken[a]=b
     elseif op=="air" then life.air(a,b)
     elseif op=="runners" then view.runners(a,b)
     elseif op=="breaker" then view.breaker(a)

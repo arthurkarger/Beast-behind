@@ -33,6 +33,9 @@ return function(rep,env)
             p.Anchored,p.CanCollide,p.CanTouch,p.CanQuery=true,solid==true,false,solid==true
             p.CastShadow=solid==true
             p.Parent=site
+            if name=="Tattered sail" or name=="Rigging" or name=="Lantern" or name=="Pennant" or name=="Fringe" then
+                p:AddTag("TradeWind")
+            end
             return p
         end
         local function lamp(p,tone,radius)

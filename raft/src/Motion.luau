@@ -42,7 +42,7 @@ function Motion.heave(t,x,z)
     -- Allow a small, slower cross swell and damp the response of the hull.
     -- Keep the walkable plane stable, including when a player jumps.
     local long = t*0.83 + 0.39*sin(0.37*t)
-    local weight = 0.384 + 0.035*sin(t*0.47)
+    local weight = 0.384 + 0.035*sin(t*0.47) + .059*(Motion.storm or 0)
     return 0.56*h + 0.042*sin(long),
         weight*p + 0.0021*sin(long+0.7),
         weight*r + 0.0025*cos(0.71*t)

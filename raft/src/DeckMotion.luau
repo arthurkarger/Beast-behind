@@ -75,6 +75,9 @@ function D.tool(p)
     if a then return a.pose[7],a.action end
 end
 local function base(a,hum,root,t,dt,deck)
+    local ch=root.Parent
+    local bunk=ch and ch:GetAttribute("Bunk")
+    if bunk then return bunk,t,true end
     local current=hum:GetState()
     local velocity=root.AssemblyLinearVelocity
     if current==state.Swimming then
@@ -138,9 +141,13 @@ function D.pose(p,r,torso,hum,applied,t,dt,deck,angler,links)
     local action=a.action
     local u=action and t-a.start or 0
     if action and action~="death" and u>decode(action).duration then a.action,action=nil,nil end
-    local rod=(r.rod or r.phase=="fill") and key~="swim" and not action
+    local resting=key=="perch" or key=="lie"
+    local rod=not resting and (r.rod or r.phase=="fill") and key~="swim" and not action
     local overlay,elapsed,cycle=action,u,false
-    if not overlay and not rod then
+    if not overlay and key=="swim" and root.Parent and root.Parent:GetAttribute("ShortBreath") then
+        overlay,elapsed,cycle="gasp",t,true
+    end
+    if not overlay and not rod and not resting then
         elapsed=t-r.t
         if r.phase=="charge" then overlay="charge"
         elseif r.phase=="fly" then overlay="throw"
@@ -157,7 +164,9 @@ function D.pose(p,r,torso,hum,applied,t,dt,deck,angler,links)
         local value=a.base[j]
         if overlay then
             local weight=1
-            if overlay=="hold" and (key=="fall" or key=="jump" or key=="land") then
+            if overlay=="gasp" then
+                weight=j==2 and 1 or j==1 and .25 or 0
+            elseif overlay=="hold" and (key=="fall" or key=="jump" or key=="land") then
                 weight=j==7 and 1 or 0
             elseif overlay=="hold" then
                 weight=(j==3 or j==7) and 1 or j==4 and .14 or 0

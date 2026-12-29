@@ -5,7 +5,7 @@ B.groups={
     {"Paredes","Wall","Half","Fence","Frame","Door"},
     {"Pisos e telhados","Floor","Roof","Flat"},
     {"Escadas e suportes","Stairs","Post"},
-    {"Armazenamento","Chest"},
+    {"Armazenamento","Chest","Bed"},
     {"Utilidades","Net","Grill","Purifier","Planter","Collector"},
     {"Oficina","Kiln","Armored","Lamp","Window","Stove"},
     {"Caça","Launcher","Trophy"},
@@ -14,6 +14,7 @@ B.groups={
 -- Display name, plank count, socket, placement hint.
 B.benches={Bench=true,Press=true,Forge=true}
 B.types={
+    Bed={"Cama de bordo",4,"inside","Deite para descansar. Use Levantar ou pule para sair."},
     Bench={"Bancada básica",4,"inside","Libera ferramentas e equipamento de mergulho."},
     Press={"Prensa de nácar",3,"inside","Faça lentes com areia e nácar."},
     Forge={"Bancada avançada",6,"inside","Monte equipamentos com metais e lentes."},
@@ -45,6 +46,7 @@ B.types={
     Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
 }
 for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
+B.types.Bed.cost.Leaf=3
 B.types.Bench.cost.Scrap=1
 B.types.Press.cost.Stone=2
 B.types.Forge.cost.Iron=2
@@ -344,6 +346,7 @@ function B.shapes(origin,q,open,fn)
         elseif k=="Collector" then return box(0,1.52,0,3.65,3.04,3.05)
         elseif k=="Grill" then return box(0,1.28,0,3.6,2.56,2.62)
         elseif k=="Purifier" then return box(0,1.69,0,3.88,3.38,2.44)
+        elseif k=="Bed" then return box(0,.66,0,3.03,1.32,6.03)
         elseif k=="Chest" then return box(0,1.45,0,4.4,2.9,3.2)
         elseif k=="Frame" then
             return box(-3.25,3.44,0,1.5,6.88,.56) or box(3.25,3.44,0,1.5,6.88,.56)
@@ -367,4 +370,36 @@ function B.occupied(origin,q,open,players,rootOf)
             return false
         end)
     end
+-- Select the nearest clear edge in deck space, or a bed on the same floor.
+-- Both the HUD and the server recompute it, including after construction.
+function B.rest(s,pos)
+    local x,z,h=B.cell(pos.X),B.cell(pos.Z),math.floor(pos.Y/8)
+    local best,keyId,frame,clip=4.6
+    for i=x-1,x+1 do for j=z-1,z+1 do
+        local index=key(i,j,h)
+        local tile=s.tile[index]
+        local item=s.inside[index]
+        if item and item.k=="Bed" then
+            local pose=B.pose(item)
+            local distance=(pos-(pose.Position+Vector3.new(0,3,0))).Magnitude
+            if distance<best then
+                best,keyId,clip=distance,"bed"..item.id,"lie"
+                frame=pose*CFrame.new(0,1.96,0)
+            end
+        elseif tile and not item and h==0 and tile.k~="Net" then
+            for r=0,3 do
+                local a,b=B.dir(r)
+                if not s.tile[key(i+a,j+b,0)] and not s.edge[B.edge(i,j,0,r)] then
+                    local at=Vector3.new(i*8+4+a*3.87,1.13,j*8+4+b*3.87)
+                    local dist=(pos-at).Magnitude
+                    if dist<best then
+                        best,keyId,clip=dist,index.."@"..r,"perch"
+                        frame=CFrame.lookAt(at,at+Vector3.new(a,0,b))
+                    end
+                end
+            end
+        end
+    end end
+    return keyId,frame,clip
+end
 return B

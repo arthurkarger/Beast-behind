@@ -37,7 +37,7 @@ end
 local function player(pos,health)
     local root={Position=pos,CFrame=frame(pos),Anchored=false,Size=v(2,2,1)}
     local hum={Health=health or 100,HipHeight=0,RigType=1,RootPart=root}
-    local ch={FindFirstChildOfClass=function() return hum end}
+    local ch={GetAttribute=function() return nil end,FindFirstChildOfClass=function() return hum end}
     root.Parent=ch
     return {Character=ch,root=root}
 end

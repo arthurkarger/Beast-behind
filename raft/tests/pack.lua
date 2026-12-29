@@ -151,7 +151,7 @@ for _,touch in ipairs({false,true}) do
             seen=seen+1
         end
     end
-    assert(seen==29)
+    assert(seen==30)
     bag[5]={k="Leaf",n=9}
     workshop:modeTo("craft")
     local craft=child(modal,"Workshop")
@@ -258,7 +258,7 @@ for _,touch in ipairs({false,true}) do
     local zoom=52
     local function project(_,p) return pt(422+p.X*zoom,195-p.Y*zoom),p.Z>0 end
     workspace={CurrentCamera={ViewportSize=pt(844,390),WorldToScreenPoint=project,WorldToViewportPoint=project}}
-    local user={Character={FindFirstChildOfClass=function() return {Health=92,MaxHealth=100} end}}
+    local user={Character={GetAttribute=function() return nil end,FindFirstChildOfClass=function() return {Health=92,MaxHealth=100} end}}
     local construction={targets=function(pos,t,offer) offer("use",7,pt(4,0,1),0,"Assar",2) end}
     local view={rigs={},floats={}}
     local changed=signal()
@@ -308,5 +308,5 @@ for _,touch in ipairs({false,true}) do
     H.update(part,15,"idle")
     assert(not cue.Visible and not marker.Visible and not child(screen,"Vitals").Visible)
     Vector3.new,Vector2.new=oldV,oldV2
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 29 menu choices, multi-craft and chest transfers")
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 30 menu choices, multi-craft and chest transfers")
 end

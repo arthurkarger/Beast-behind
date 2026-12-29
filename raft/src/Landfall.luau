@@ -122,6 +122,7 @@ return function(server,rep,env,rng,config)
         end
         land:PivotTo(origin)
         local function block(label,x0,z0,w,d,bottom,top,yaw,tint)
+            if label=="Beachrock" then bottom=-114 end
             local part=Instance.new("Part")
             part.Name=label
             part.Anchored,part.CanTouch,part.CastShadow=true,false,top>0
@@ -158,6 +159,7 @@ return function(server,rep,env,rng,config)
             m:PivotTo(origin*cf(row[1],height-.035,row[2])*turn(0,math.rad(yaw),0))
             for _,p in ipairs(m:GetChildren()) do
                 p.CastShadow=true
+                if p.Name=="Frond" or p.Name=="Tuft" or p.Name=="Leaflet" then p:AddTag("TradeWind") end
                 if solid[p.Name] then
                     p.CanCollide,p.CanQuery=true,true
                 end

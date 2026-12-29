@@ -23,7 +23,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
     end
     local function tick(p,s,dt,weather)
         local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-        if not hum or hum.Health<=0 or not hum.RootPart or hum.RootPart.Anchored then return end
+        if not hum or hum.Health<=0 or not hum.RootPart or (hum.RootPart.Anchored and not p.Character:GetAttribute("Bunk")) then return end
         local root=hum.RootPart
         local swimming=root.Position.Y<1
         if s.finHum and (s.finHum~=hum or not swimming or B.total(s.bag,"Fins")==0) then
@@ -43,6 +43,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
             if air~=s.airLast or capacity~=s.airMax then
                 s.airLast,s.airMax=air,capacity
                 api.send(p,"air",air,capacity)
+                if p.Character.SetAttribute then p.Character:SetAttribute("ShortBreath",air<=capacity*.24 and submerged or nil) end
             end
         end
         local storm=weather=="storm" and swimming

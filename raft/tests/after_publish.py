@@ -25,7 +25,7 @@ def probe(version):
         if task["state"]=="COMPLETE":
             results=task["output"]["results"]
             assert results==["DONTSINK_POSE_OK",14,6], "unexpected test result"
-            print("Roblox isolated session OK: 14 clips, 4 creature rigs, 6 R6 Motor6D transforms")
+            print("Roblox isolated session OK: 14 action clips, 3 rest/breath clips, 7 ocean models, 4 predator rigs, 6 R6 joints")
             return
         if task["state"] in ("FAILED","CANCELLED"):
             print("::warning::Cloud pose test",task["state"],task.get("error",{}).get("code"))

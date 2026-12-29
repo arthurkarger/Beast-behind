@@ -20,52 +20,6 @@ local function stroke(parent,name,color)
     return {p=p,mesh=mesh}
 end
 
--- Reuse a small grid in world space. Only the strip crossing the far edge
--- needs to be reseeded when the camera moves to the next cell.
-local function seabed(folder)
-    local side=touch and 5 or 7
-    local half=math.floor(side/2)
-    local cells={}
-    local lastX,lastZ
-    for i=1,side*side do
-        local m={}
-        for j,col in ipairs({"A3AD82","E9CB96","618F83","507A75","268576","54AD68"}) do
-            m[j]=piece(folder,"Lagoon",col)
-        end
-        cells[i]=m
-    end
-    return function(eye)
-        local x,z=math.floor(eye.X/19),math.floor(eye.Z/19)
-        if lastX==x and lastZ==z then return end
-        lastX,lastZ=x,z
-        for i=x-half,x+half do
-            for j=z-half,z+half do
-                local m=cells[(i%side)*side+(j%side)+1]
-                if m.x~=i or m.z~=j then
-                    m.x,m.z=i,j
-                    local rng=Random.new(317+827*i+13117*j)
-                    local pivot=cf(19*i+rng:NextNumber(4,15),-16,19*j+rng:NextNumber(4,15))*rot(0,rng:NextNumber(-.61,.61),0)
-                    local length=rng:NextNumber(4,12)
-                    local tall=rng:NextNumber(.46,1.8)
-                    for k,p in ipairs(m) do
-                        if k<3 then
-                            p.Size=v(length/k,.36,.78+k*.35)
-                            p.CFrame=pivot*cf(1.26*k,-.09,k*1.89)*rot(0,.08*k,0)
-                        elseif k<5 then
-                            p.Size=v(2.42-(k-3),tall*(5-k)*.53,1.32)
-                            p.CFrame=pivot*cf(1.35*(k-3),.06,.11*k)*rot(.94*k,.13,-.17)
-                        else
-                            p.Size=v(.32,tall+.36,.49)
-                            p.CFrame=pivot*cf(-1.4+(k-5.5)*.62,.35*tall,.7)*rot(.4,5.5-k,0)
-                        end
-                        p.Transparency=0
-                    end
-                end
-            end
-        end
-    end
-end
-
 -- A few soft rays share the same origin and disappear in deep shadow.
 local function shafts(folder)
     local holder=piece(folder,"Shafts","FFFFFF")
@@ -99,8 +53,8 @@ local function shafts(folder)
             if q>0 then
                 local x=sin(j*13.1)*25+1.38*sin(t*.29+j)
                 local z=cos(j*7.3)*24+2*sin(j*6.3)
-                row[1].Position=center+v(x,-.68,z)
-                row[2].Position=center+v(x+4.2+sin(t*.34+j),-15.82,z+2.8)
+                row[1].Position=v(center.X+x,-.68,center.Z+z)
+                row[2].Position=v(center.X+x+6+sin(t*.34+j),math.min(-17,center.Y-16),center.Z+z+5)
             end
         end
     end
@@ -116,7 +70,7 @@ return function(motion,parent)
     end
     for j=1,11 do drops[j]=stroke(parent,"Dive",j%3==0 and "7CE9FF" or "E0FDFF") end
     local nextFrame,travel,elapsed=0,0,0
-    local prior,above,splash,paint,rays,impact
+    local prior,above,splash,rays,impact
     return function(t,eye,center)
         if t<nextFrame then return end
         local dt=clamp(t-elapsed,0,.1)
@@ -126,10 +80,10 @@ return function(motion,parent)
         local h=motion.surface(t,eye.X,eye.Z)
         local wet=clamp((h-eye.Y+.06)*.84,0,1)
         motion.dive=(motion.dive or 0)+(wet-(motion.dive or 0))*(1-math.exp(-14*dt))
+        motion.pressure=clamp((-eye.Y-5)/78,0,1)
         if eye.Y<4 then
-            if not paint then paint,rays=seabed(deep),shafts(deep) end
-            paint(eye)
-            rays(t,center,wet*(motion.sunlight or 1))
+            if not rays then rays=shafts(deep) end
+            rays(t,eye,wet*(motion.sunlight or 1)*(1-motion.pressure)^2)
             if not deep.Parent then deep.Parent=workspace end
         elseif deep.Parent and eye.Y>6 then deep.Parent=nil end
 

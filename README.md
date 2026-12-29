@@ -1,4 +1,10 @@
-# DON'T SINK! · 1.1.0 · Marés
+# DON'T SINK! · 1.2.0 · Living Ocean
+
+![Recife gerado pelo campo de relevo, prévia no Blender](raft/art/Shelf.jpg)
+
+Nade além dos primeiros bancos para alcançar florestas de algas, corais e grutas. Procure os reflexos das conchas e equipe a picareta para extrair ferro e cobre. O cilindro e as nadadeiras continuam na mochila durante o mergulho. [Modelos, comandos e funcionamento do oceano](raft/README.md).
+
+## Marés · 1.1.0
 
 ![Megalodon, Coral e Ferro em manequins R6 no Blender](raft/art/TideArmor.jpg)
 
@@ -25,7 +31,7 @@ Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja).
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.1.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.2.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
 Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os quatro novos eventos, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 

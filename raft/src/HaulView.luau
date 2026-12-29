@@ -270,9 +270,9 @@ local function drawGear(p,r,t,wave,dt,cargo)
     local meal=meals[p]
     if meal then
         local age=t-meal.start
-        if arm and meal.ch==ch and root and age<(meal.drink and .63 or .56) then
+        if arm and meal.ch==ch and root and age<(meal.drink and .73 or .63) then
             dropGear(p)
-            local tilt=meal.drink and .95*math.sin(clamp(age/.61)*pi) or 0
+            local tilt=meal.drink and .95*math.sin(clamp(age/.73)*pi) or 0
             meal.model:PivotTo(cf(arm.CFrame*v(0,-.82,-.1))*root.CFrame.Rotation*rot(tilt,0,0))
             return
         end

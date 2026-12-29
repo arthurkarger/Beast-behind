@@ -1,6 +1,31 @@
-# DON'T SINK! · 1.1.0
+# DON'T SINK! · 1.2.0 · Living Ocean
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Living Ocean
+
+![Fauna e vegetação no Blender](art/Pelagic.jpg)
+
+Use **Sentar** em uma borda livre da jangada. Em **Construir → Armazenamento**, monte uma cama com quatro madeiras e três fibras. Use **Deitar** e depois **Levantar** ou o botão de salto. O tempo, a fome e a sede continuam correndo. A transição de dia encerra o descanso.
+
+O fundo desce até 105 studs. O servidor mantém uma margem de água de superfície de pelo menos 512 studs e outra de relevo de pelo menos 128 ao redor da jangada e de cada jogador. A margem acompanha o nadador. A recuperação de emergência acontece abaixo de −138. A faixa rasa sob o percurso de atracação preserva o naufrágio e os três bancos da tripulação.
+
+[Bathymetry](src/Bathymetry.luau) mistura quatro regiões. Cada amostra compete com as células vizinhas e tem pelo menos 6,6 studs de separação. O raycast exige terreno e uma normal com componente vertical de pelo menos 0,72. O servidor recalcula essas condições para a coleta e compartilha a reposição após 95 segundos. A flora e os animais são locais. A capacidade dos objetos reutilizáveis é 28. A densidade visual diminui quando o tempo por quadro aumenta.
+
+A [cena](art/Pelagic.blend) guarda os esqueletos e UVs. Os modelos próximos usam a textura e malhas compartilhadas quando Mesh & Image APIs estão autorizadas. Em outros clientes os materiais nativos e as marcações coloridas das peças permanecem. A [prévia do fundo](art/Shelf.jpg) usa o campo Luau com animais posicionados para a composição. A câmera, luz e névoa são do Blender.
+
+Para regenerar os arquivos, execute na raiz nesta ordem.
+
+```sh
+blender -b --python-exit-code 1 -P raft/art/pelagic.py
+blender -b raft/art/Angler.blend --python-exit-code 1 -P raft/art/deckhand.py
+luau raft/art/shelf.luau > /tmp/shelf.tsv
+blender -b raft/art/Pelagic.blend --python-exit-code 1 -P raft/art/shelf.py -- /tmp/shelf.tsv
+```
+
+O cliente alterna efeitos espaciais da Creator Store, sons internos e [Soundings](art/Soundings.ogg), uma gravação instrumental original. A primeira publicação tenta registrar o áudio na conta da experiência. Se o master estiver indisponível, o cliente toca uma versão curta com os intervalos e ataques da gravação sobre o timbre interno do jogo. Depois da aprovação do asset, mantenha o número em cueId em [Ambience](src/Ambience.client.luau).
+
+O teste ocean simula a janela do servidor com dois nadadores afastados. Habitat verifica distribuição, coleta e ossos. Pelagic executa o cliente contra uma cena simulada com limite de modelos, incluindo troca de qualidade e ocupação da cama. Os testes medem contagens de objetos e chamadas. FPS, memória nativa, colisão em Terrain e latência de replicação exigem Roblox.
 
 ## Armaduras e Diário
 
@@ -49,10 +74,11 @@ A luz de mergulho se acende sob a água e a carretilha aumenta em 30% a velocida
 
 O multiplicador de dano contra jogadores cresce 2,5 pontos percentuais a cada dia depois do terceiro até atingir 1,75. A curva está em M.damageCurve, em Scavenge. A proteção é aplicada após arredondar o dano base. A configuração preserva fome, sede, tempestade e a vida dos inimigos.
 
-Para regenerar os modelos e a animação de fabricação, execute na raiz do repositório os dois comandos abaixo.
+Para regenerar os modelos e a animação de fabricação, execute na raiz do repositório os comandos abaixo.
 
 ```sh
 blender -b --python-exit-code 1 -P raft/art/structures.py
+blender -b --python-exit-code 1 -P raft/art/pelagic.py
 blender -b raft/art/Angler.blend --python-exit-code 1 -P raft/art/deckhand.py
 ```
 

@@ -178,10 +178,12 @@ require(server:WaitForChild("BuildPhysics"))(B,deck,Players,rootOf,api)
 local outfitter=require(server:WaitForChild("Outfitter"))(M,B,api)
 local workshop=require(server:WaitForChild("Workshop"))(B,M,api)
 M.rules,M.layout=B,workshop.layout
+local berths=require(server:WaitForChild("Berths"))(B,workshop.layout,api,deck)
 local life=require(server:WaitForChild("Survival"))(M,B,api,Random.new(),rootOf,deck,idle,publish)
 Players.CharacterAutoLoads=false
 local crew=require(server:WaitForChild("Expedition"))(Players,api,M,B,deck,life,abort,idle,now)
 local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new(),require(server:WaitForChild("SharkRoute")))
+local diving=require(server:WaitForChild("Diving"))(require(Rep:WaitForChild("Bathymetry")),M,api)
 local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf)
 api.sea=require(Rep:WaitForChild("Seamanship"))
 local sea=require(server:WaitForChild("HighSeas"))(api,deck,workshop,rootOf,M,B,rng)
@@ -232,6 +234,7 @@ Players.PlayerAdded:Connect(attachPlayer)
 Players.PlayerRemoving:Connect(function(p)
     local idx=table.find(artists,p)
     if idx then table.remove(artists,idx) refreshFinish() end
+    berths.leave(p)
     if users[p] then workshop.leave(p,users[p]) abort(p,users[p],now()) end
     if users[p] then crew.leave(p,users[p]) end
 end)
@@ -260,12 +263,14 @@ local function request(p,op,a,b,c,d,e)
         workshop.sync(p)
         outfitter.sync(p,s)
         reef.sync(p)
+        diving.sync(p)
         terror.sync(p)
         depths.sync(p)
         for _,f in pairs(resources) do send(p,"add",f) end
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
         return
     end
+    if op=="stand" then berths.leave(p) return end
     if crew.over then
         if op=="restart" and voyage then
             shark.clear()
@@ -292,6 +297,7 @@ local function request(p,op,a,b,c,d,e)
         return
     end
     if r.phase=="idle" then
+        if op=="rest" then return berths.enter(p,root,a) end
         if op=="wear" or op=="trade" then
             local before=s.bag[s.selected]
             if op=="wear" then outfitter.wear(p,s,a,b)
@@ -342,6 +348,7 @@ local function request(p,op,a,b,c,d,e)
                 idle(p,s,t)
                 all("impact",p,key)
             end
+        elseif op=="seabed" then diving.take(p,s,t,pos,a,b)
         elseif op=="dig" then reef.harvest(p,s,t,a,b)
         elseif op=="shore" then
             local day=world.events.current
@@ -542,6 +549,7 @@ local last,netTick=t0,t0
 Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
+    berths.step(crew.over or crew.deadline or not voyage.active(t) or terror.protected())
     if crew.over then terror.finish() depths.finish() shark.clear() last=t return end
     if crew.deadline then last=t return end
     voyage.step(t)
@@ -556,6 +564,7 @@ Run.Heartbeat:Connect(function()
     life.weather(t,profile)
     workshop.rain(t,api.rain)
     reef.step(day,t)
+    diving.tick(t)
     if day and day.def.id=="apex" then shark.clear() else shark.step(day,t) end
     sea.step(day,t,math.min(.25,t-last))
     for p,s in pairs(users) do

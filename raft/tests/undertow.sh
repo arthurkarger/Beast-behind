@@ -9,10 +9,15 @@ owner=$(jq -ce '.data[] | select(.id==10795128460) | .creator |
     echo "Universe owner unavailable. No audio uploaded."
     exit 1
 }
-body=$(jq -cn --argjson creator "$owner" '{assetType:"Audio", displayName:"Undertow - Terror of the Deep", description:"Original instrumental loop for DON\u0027T SINK!", creationContext:{creator:$creator}}')
+case "${2:-Undertow}" in
+    Undertow) title="Undertow - Terror of the Deep"; audio=raft/art/Undertow.ogg ;;
+    Soundings) title="Soundings - Living Ocean"; audio=raft/art/Soundings.ogg ;;
+    *) exit 1 ;;
+esac
+body=$(jq -cn --arg title "$title" --argjson creator "$owner" '{assetType:"Audio", displayName:$title, description:"Original instrumental cue for DON\u0027T SINK!", creationContext:{creator:$creator}}')
 api=https://apis.roblox.com/assets/v1
 job=$(curl -fsS --max-time 45 -H "x-api-key: $ROBLOX_API_KEY" --form-string "request=$body" \
-    -F "fileContent=@raft/art/Undertow.ogg;type=audio/ogg" "$api/assets" | jq -er '.path')
+    -F "fileContent=@$audio;type=audio/ogg" "$api/assets" | jq -er '.path')
 [[ "$job" =~ ^operations/[a-zA-Z0-9_-]+$ ]]
 for i in {1..10}; do
     sleep 3

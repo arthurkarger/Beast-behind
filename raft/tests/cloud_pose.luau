@@ -63,5 +63,24 @@ for _,kind in ipairs({"Meg","Hammerhead","Moray","Volt"}) do
     end
 end
 D.forget(actor)
+local art=require(rep.Pelagic)
+local map=require(rep.Bathymetry)
+for _,name in ipairs({"Dolphin","Whale","Gull","Turtle","Kelp","Ray","Staghorn"}) do
+    local obj=art.get(name,2,model,1,.51)
+    art.pose(obj,CFrame.new(500,-30,500),.62)
+    art.flush()
+    for _,a in ipairs(obj.links) do
+        assert(not a.part.CanCollide and (a.part.Position-Vector3.new(500,-30,500)).Magnitude<18)
+    end
+    art.free(obj)
+end
+assert(art.live==0)
+local h=map.field(-620,435)
+assert(h<=-20 and h>=-105)
+for _,key in ipairs({"perch","lie","gasp"}) do
+    local out={}
+    D.sample(out,key,.22,true)
+    assert(#out==7 and out[1].Position.Magnitude<4)
+end
 model:Destroy()
 return "DONTSINK_POSE_OK",total,count

@@ -189,6 +189,10 @@ return function(ui,remote,M,view,build,player)
     end
     local function scan(pos,t)
         table.clear(nearby)
+        if player.Character and player.Character:GetAttribute("Bunk") then
+            offer("stand",0,pos,1.9,"Levantar")
+            return
+        end
         table.clear(ignored)
         for _,r in pairs(view.rigs) do
             for _,id in ipairs(r.cargo or {}) do ignored[id]=true end
@@ -221,11 +225,12 @@ return function(ui,remote,M,view,build,player)
             offer("tool",0,deck.Position,1,"Casco • 1 madeira")
         end
         if view.reef then view.reef.targets(pos,offer) end
+        if view.bed then view.bed.targets(pos,offer,M,ui.tool) end
         build.targets(pos,t,offer)
     end
     function H.tool()
         if ui.tool=="Axe" or ui.tool=="Pick" or ui.tool=="Hammer" then
-            if chosen and (chosen.op=="tool" or chosen.op=="dig") then H.use() else ui:note("Mire mais perto do alvo") end
+            if chosen and (chosen.op=="tool" or chosen.op=="dig" or chosen.op=="seabed") then H.use() else ui:note("Mire mais perto do alvo") end
         elseif chosen and chosen.op=="revive" and ui.tool=="Bandage" then H.use()
         else remote:FireServer("tool") end
     end

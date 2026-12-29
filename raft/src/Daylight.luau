@@ -14,7 +14,7 @@ for i=0,7 do
     local fill=paint:WaitForChild("Clear sky")
     panels[i+1]={gradient=fill:WaitForChild("Sky tones"),mist=sky:WaitForChild("Mist "..i)}
     if i==4 then sun=paint:WaitForChild("Sun") end
-    for j=1,12 do
+    for j=1,24 do
         local s=Instance.new("Frame")
         s.Name="Star"
         s.BorderSizePixel=0
@@ -38,14 +38,14 @@ moon.Parent=sun.Parent
 -- Hour, zenith, middle sky, low sky, haze, sea, ambient, outdoor, sunlight,
 -- brightness, shadow softness, reflectance, night mix, painted disc height.
 local frames={
-    {6.22,"6179BB","ACBADF","FFB978","FFE3A8","157F9D","755974","AB9094","FFB375",1.81,.65,.13,0,.911},
+    {6.22,"6269BB","F2A4A0","FFCA80","FFE3A8","157F9D","755974","AB9094","FFB375",1.81,.65,.13,0,.911},
     {8.3,"387FD6","5FA5ED","87D6F5","C5EDF5","0589A8","50617A","869DBC","FFE3AD",2.25,.42,.085,0,.47},
     {12.6,"347BD3","4899E7","75C5F2","B2DEED","057FA9","465574","788FA9","FFF5D9",2.25,.36,.065,0,.075},
     {16.45,"416EC3","66A0E9","F3B693","FFD7AB","097D9C","675374","99869A","FFBD80",2.26,.42,.105,0,.58},
-    {17.88,"534D98","AC72A0","FF9866","FFD292","305D91","725475","987785","FF9554",1.85,.55,.175,.08,.887},
+    {17.88,"493E91","CC6E91","FFAB57","FFD292","305D91","725475","987785","FF9554",1.85,.55,.175,.08,.887},
     {18.36,"252E66","584977","C27784","F8A475","203F71","56516E","747397","FFAA78",1.47,.68,.13,.52,.941},
     {24,"101933","1A2F60","334878","576891","102E55","464A68","66769A","91AFF8",1.18,.78,.08,1,.971},
-    {30.22,"6179BB","ACBADF","FFB978","FFE3A8","157F9D","755974","AB9094","FFB375",1.81,.65,.13,0,.911},
+    {30.22,"6269BB","F2A4A0","FFCA80","FFE3A8","157F9D","755974","AB9094","FFB375",1.81,.65,.13,0,.911},
 }
 for _,f in ipairs(frames) do for i=2,9 do f[i]=color(f[i]) end end
 local lastMix,lastAlpha
@@ -80,7 +80,7 @@ return function(D,info,t)
     L.Ambient=shade(7)
     L.ColorShift_Top=shade(9):Lerp(Color3.new(),.81)
     local scale=Motion.travelRange and math.max(1,math.ceil(Motion.travelRange/140)) or 1
-    sea.WaterReflectance=mix(12)+.035*(1-haze)
+    sea.WaterReflectance=mix(12)+.047*(1-haze)+.029*dark
     sea.WaterTransparency=.41-.12*haze-.05*dark
     Motion.sunlight=(1-dark)*(1-haze)*(1-glow)
     if Motion.coast then scale=math.max(2,scale) end
@@ -92,14 +92,17 @@ return function(D,info,t)
     local veilStart=35-18*math.min(1,near)
     local veilEnd=162-math.min(1,near)*60-math.min(1,mist)*23
     local dive=Motion.dive or 0
-    L.FogColor=fog:Lerp(color("177F94"):Lerp(color("0B2D52"),dark),dive)
+    local depth=Motion.pressure or 0
+    local waterFog=color("177F94"):Lerp(color("0B2D52"),dark):Lerp(color("041330"),depth)
+    L.FogColor=fog:Lerp(waterFog,dive)
+    L.Ambient=L.Ambient:Lerp(color("14365B"),depth*dive*.62)
     L.FogStart=(clear+(veilStart-clear)*visibility)*(1-dive)+5*dive
-    L.FogEnd=(distant+(veilEnd-distant)*visibility)*(1-dive)+(72-19*dark-10*haze)*dive
-    L.Brightness=mix(10)*(1-.26*storm-.13*mist-.17*rain)+flash*.36
+    L.FogEnd=(distant+(veilEnd-distant)*visibility)*(1-dive)+(72-19*dark-10*haze)*(1-.52*depth)*dive
+    L.Brightness=mix(10)*(1-.26*storm-.13*mist-.17*rain)*(1-.52*dive*depth)+flash*.89
     L.ShadowSoftness=math.min(1,mix(11)+.44*haze)
     L.OutdoorAmbient=shade(8):Lerp(overcast,haze*.33)
     sea.WaterWaveSize=Motion.size*(1+.61*storm)
-    sea.WaterColor=shade(6):Lerp(color("064572"),glow):Lerp(color("285A74"),.53*rain):Lerp(color("153957"),.84*storm):Lerp(overcast,.28*mist)
+    sea.WaterColor=shade(6):Lerp(color("064572"),glow):Lerp(color("285A74"),.53*rain):Lerp(color("153957"),.84*storm):Lerp(overcast,.28*mist):Lerp(waterFog,depth*dive*.72)
     local gradient=ColorSequence.new({key(0,high),key(.14,high),key(.58,mid),key(.89,low),key(1,fog)})
     for _,p in ipairs(panels) do
         p.gradient.Color=gradient
