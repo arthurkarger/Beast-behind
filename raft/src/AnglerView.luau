@@ -4,7 +4,6 @@ local cf,rot,v=CFrame.new,CFrame.Angles,Vector3.new
 local sin,pi=math.sin,math.pi
 local neutral=cf()
 local function sat(x) return math.clamp(x,0,1) end
-local names={"RootJoint","Neck","Right Shoulder","Left Shoulder","Right Hip","Left Hip"}
 local clips={}
 for id,rows in pairs(data) do
     local clip={duration=rows[#rows][1]/60}
@@ -60,7 +59,7 @@ end
 return function(M,Motion,Kit,folder,splash,sound,player)
     local A,poses={},{}
     function A.forget(p) poses[p]=nil end
-    function A.pose(p,r,torso,hum,applied,t,dt)
+    function A.pose(p,r,hum,t,dt)
         local root=hum.RootPart
         if not root then return end
         local pose=poses[p] or {}
@@ -75,18 +74,7 @@ return function(M,Motion,Kit,folder,splash,sound,player)
             facing=rot(0,math.clamp(math.atan2(-d.X,-d.Z),-.91,.91)*sat((t-r.t)*5),0)
         end
         pose.turn=(pose.turn or neutral):Lerp(facing,1-math.exp(-13*dt))
-        for i,name in ipairs(names) do
-            local motor=(i==1 and root or torso):FindFirstChild(name)
-            if motor then
-                local base=motor.Transform
-                applied[motor]=applied[motor] or base
-                local axis=motor.C0.Rotation
-                local q=i==1 and pose.turn*pose[i] or pose[i]
-                if i>=5 then q=pose.turn:Inverse()*q end
-                local weight=i>=5 and (1-move) or 1
-                motor.Transform=base:Lerp(axis:Inverse()*q*axis,weight)
-            end
-        end
+        return pose,move
     end
     local function effect(parent,name,color,size)
         local part=Instance.new("Part")
@@ -127,7 +115,7 @@ return function(M,Motion,Kit,folder,splash,sound,player)
         if g.fish then g.fish:Destroy() end
     end
     local function pole(g,arm,root,pose)
-        local grip=arm.CFrame*v(0,-.84,0)
+        local grip=arm.CFrame*v(0,-arm.Size.Y*.42,0)
         local q=root.CFrame.Rotation*(pose and pose.turn*pose[7] or rot(-.7,0,0))
         local flex=pose and pose[8] or neutral
         local spin=pose and pose[9] or neutral

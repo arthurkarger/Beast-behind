@@ -44,7 +44,15 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         s.loading=true
         s.revive=revive
         task.spawn(function()
-            local success,reason=pcall(function() p:LoadCharacterAsync() end)
+            -- A published place may inherit a different rig setting from its universe.
+            -- Explicitly request R6 both on arrival and revival, without changing the lobby.
+            local old=p.Character
+            local success,reason=pcall(function()
+                p:LoadCharacterWithAvatarRulesAsync({AvatarBodyRules={AvatarType=Enum.GameAvatarType.R6}})
+            end)
+            if not success and users[p]==s and p.Parent and p.Character==old then
+                success,reason=pcall(function() p:LoadCharacterAsync() end)
+            end
             s.loading=false
             if not success and users[p]==s then
                 warn("Falha ao carregar personagem",reason)

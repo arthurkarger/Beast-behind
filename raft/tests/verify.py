@@ -45,9 +45,9 @@ for obj in items:
         for b in (0,3,6):
             assert abs(sum(mat[a+k]*mat[b+k] for k in range(3)) - (a==b))<1e-5
 embedded = {value(o,'Source') for o in items if o.get('class').endswith('Script')}
-assert len(embedded)==68
+assert len(embedded)==69
 assert embedded=={f.read_text(encoding='utf8') for f in src.glob('*.luau')}
-print('OK:',len(items),'instances, 68 scripts, 1 solid floor, R6, spawn, transforms and references')
+print('OK:',len(items),'instances, 69 scripts, 1 solid floor, R6, spawn, transforms and references')
 assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'
@@ -106,3 +106,9 @@ print('OK: spawn, hull and camera aligned. Pooled 3D spray and local current scr
 assert 'api.all("alert"' not in value(find("ReefShark"),"Source")
 assert 'R.alert' not in value(find("VoyageResult"),"Source")
 assert 'results.alert' not in value(find("Salvage"),"Source")
+
+assert find('DeckPlayback') in list(find('StarterPlayerScripts'))
+assert find('DeckPlayback').get('class')=='LocalScript'
+assert 'LoadCharacterWithAvatarRulesAsync' in value(find('Expedition'),'Source')
+assert 'PreSimulation' in value(find('DeckPlayback'),'Source')
+assert 'PreSimulation' not in value(find('HaulView'),'Source')

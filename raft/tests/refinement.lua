@@ -61,7 +61,7 @@ task={spawn=function(f,...) f(...) end}
 local function signal() return {Connect=function(o,f) o.fire=f end} end
 Instance={new=function() return {AddTag=noop,SetAttribute=noop,Destroy=noop} end}
 Color3={fromHex=noop}
-Enum={Material={Neon=1}}
+Enum={Material={Neon=1},GameAvatarType={R6=0}}
 function typeof(part) return type(part)=="table" and "Instance" or type(part) end
 local cf={}
 cf.__index=cf
@@ -85,6 +85,12 @@ for p,s in pairs(users) do
     p.Character=nil
     E.attach(p,s)
 end
+local r6=0
+function b:LoadCharacterWithAvatarRulesAsync(rules)
+    assert(rules.AvatarBodyRules.AvatarType==0)
+    r6=r6+1
+    self:LoadCharacterAsync()
+end
 E.complete()
 assert(records["14"]==1 and records["18"]==1)
 b.h.Died.fire()
@@ -98,7 +104,7 @@ assert(mark.Position.X==14 and b.h.RootPart.CFrame.Position.X==14)
 E.help(a,u,mark,{Position=v(0,1,0)},2) assert(users[b].down)
 E.help(a,u,mark,{Position=v(14,1,0)},3)
 E.help(a,u,mark,{Position=v(14,1,0)},5)
-assert(not users[b].down and not b.h.RootPart.Anchored and b.h.Health==42 and B.total(u.bag,"Bandage")==1)
+assert(r6==1 and not users[b].down and not b.h.RootPart.Anchored and b.h.Health==42 and B.total(u.bag,"Bandage")==1)
 a.h.Died.fire() b.h.Died.fire()
 assert(E.over)
 E.restart(7)

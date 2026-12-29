@@ -12,6 +12,12 @@ As três ilhas têm escala horizontal multiplicada por 1,55. Procure a passagem 
 
 ## Animação e verificação
 
+O servidor pede o avatar R6 na entrada e na reanimação. A reprodução local começa antes da sincronização da mochila. Se o servidor fornecer um avatar articulado, o cliente identifica as partes conectadas e aplica os mesmos movimentos nas juntas correspondentes.
+
+Para conferir a versão e o movimento em partida, toque ou clique duas vezes em **DIA** e caminhe. O painel desaparece em oito segundos. A leitura compara as seis poses pedidas às posições e rotações relativas das peças após a simulação. O contador sobe quando as seis coincidem e há movimento entre duas leituras. O diagnóstico é local e não envia dados.
+
+O teste `texlua tests/playback.lua` simula dois avatares, atraso da mochila e da última junta, mudança das dimensões do corpo, braço travado, uso de machado, pesca e reaparecimento.
+
 - [Prévia em Blender](art/Deckhand.mp4) e [rig editável](art/Deckhand.blend). A biblioteca reúne 30 ações R6 e quatro do caranguejo. A pesca usa o arquivo [Angler.blend](art/Angler.blend). Cada espectador amostra os movimentos pelo relógio do servidor. As decisões de dano, gasto de itens e coleta ficam no servidor.
 - Para exportar as poses editadas execute `blender -b raft/art/Deckhand.blend -P raft/art/bake_deck.py` na raiz. Para reconstruir o arquivo a partir dos controles em Python use `blender -b raft/art/Angler.blend -P raft/art/deckhand.py`. O segundo comando substitui edições manuais.
 - Em `raft`, execute `texlua tests/ocean090.lua` e `texlua tests/helm.lua`. O teste isolado [cloud_pose.luau](tests/cloud_pose.luau) precisa da permissão de execução do Open Cloud. Esse teste percorre seis motores de um manequim na versão publicada.

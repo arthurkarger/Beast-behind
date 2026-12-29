@@ -1,6 +1,7 @@
 -- Decode once per client. Absolute clip times are from the server, including for spectators.
 local frames=require(script.Parent:WaitForChild("DeckClips"))
-local D={}
+local D={rigs={}}
+D.attacks={Spear="spear",IronSpear="spear",Harpoon="harpoon",Pick="pick",Axe="axe",Hammer="hammer",Cup="gather",Bandage="bandage",Revive="revive"}
 local bank={}
 local names={"RootJoint","Neck","Right Shoulder","Left Shoulder","Right Hip","Left Hip"}
 local state=Enum.HumanoidStateType
@@ -45,7 +46,23 @@ local function actor(p)
     end
     return a
 end
-function D.forget(p) actors[p]=nil end
+function D.forget(p) actors[p],D.rigs[p]=nil,nil end
+function D.setRig(p,r)
+    if not p or not r then return end
+    local prev=D.rigs[p]
+    D.rigs[p]=r
+    if r.action=="equip" and not r.rod and (not prev or r.t~=prev.t) then
+        if r.tool or r.equipped then D.action(p,"equip",r.t)
+        elseif prev and (prev.tool or prev.equipped) then D.action(p,"stow",r.t) end
+    end
+end
+function D.receive(op,p,b,c,d,stamp)
+    if not p then return end
+    if op=="rig" then D.setRig(p,b)
+    elseif op=="impact" and stamp then D.action(p,D.attacks[b],stamp)
+    elseif op=="perform" then D.action(p,b,c)
+    elseif op=="pull" and D.rigs[p] then D.rigs[p].pull=b end
+end
 function D.action(p,key,t)
     if not p or not frames[key] then return end
     local a=actor(p)
@@ -85,7 +102,33 @@ local function base(a,hum,root,t,dt,deck)
     a.gait=a.gait+dt*math.clamp(speed/(fast and 16 or 8),.58,1.45)
     return fast and "run" or "walk",a.gait,true
 end
-function D.pose(p,r,torso,hum,applied,t,dt,deck,angler)
+-- Bind by connected parts, independent of where the engine parents each joint.
+-- When an experience supplies an articulated avatar, keep its secondary joints
+-- with the engine animator and route the six baked channels to their counterparts.
+local channels={Torso=1,LowerTorso=1,Head=2,["Right Arm"]=3,RightUpperArm=3,
+    ["Left Arm"]=4,LeftUpperArm=4,["Right Leg"]=5,RightUpperLeg=5,["Left Leg"]=6,LeftUpperLeg=6}
+local sources={HumanoidRootPart=1,Torso=2,UpperTorso=2,LowerTorso=2}
+function D.bind(ch)
+    local links={count=0}
+    for _,joint in ipairs(ch:GetDescendants()) do
+        local m=joint:IsA("Motor6D")
+        local a,b,from,to
+        if m then
+            a,b=joint.Part0,joint.Part1
+            from,to=joint.C0,joint.C1
+        elseif joint:IsA("AnimationConstraint") and joint.Attachment0 and joint.Attachment1 then
+            a,b=joint.Attachment0.Parent,joint.Attachment1.Parent
+            from,to=joint.Attachment0.CFrame,joint.Attachment1.CFrame
+        end
+        local i=b and channels[b.Name]
+        if i and a and a.Parent==ch and b.Parent==ch and sources[a.Name]==(i==1 and 1 or 2) and not links[i] then
+            links[i]={joint=joint,axis=from.Rotation,a=a,b=b,from=from,to=to,motor=m}
+            links.count=links.count+1
+        end
+    end
+    return links
+end
+function D.pose(p,r,torso,hum,applied,t,dt,deck,angler,links)
     local root=hum.RootPart or (p.Character and p.Character:FindFirstChild("HumanoidRootPart"))
     if not root or hum.Sit then return end
     local a=actor(p)
@@ -105,6 +148,8 @@ function D.pose(p,r,torso,hum,applied,t,dt,deck,angler)
         elseif r.phase=="float" then overlay,elapsed="throw",1
         elseif (r.tool or r.equipped) and key~="swim" then overlay,cycle="hold",true end
     end
+    local fishing,walk
+    if rod and angler then fishing,walk=angler.pose(p,r,hum,t,dt) end
     if overlay then D.sample(a.overlay,overlay,elapsed,cycle) end
     local moving=key=="walk" or key=="run" or key=="swim"
     local blend=1-math.exp(-dt*(action and 42 or 21))
@@ -123,14 +168,24 @@ function D.pose(p,r,torso,hum,applied,t,dt,deck,angler)
         end
         a.pose[j]=a.pose[j] and a.pose[j]:Lerp(value,blend) or value
         if j<=6 then
-            local motor=(j==1 and root or torso):FindFirstChild(names[j])
-            if motor and motor:IsA("Motor6D") then
+            local link=links and links[j]
+            local motor=link and link.joint
+            if not links then motor=(j==1 and root or torso):FindFirstChild(names[j]) end
+            if motor then
+                local axis=link and link.axis or motor.C0.Rotation
+                local target=a.pose[j]
+                if fishing then
+                    local q=j==1 and fishing.turn*fishing[j] or fishing[j]
+                    if j>=5 then q=fishing.turn:Inverse()*q end
+                    target=target:Lerp(q,j>=5 and 1-walk or 1)
+                end
+                local desired=axis:Inverse()*target*axis
                 applied[motor]=motor.Transform
-                local axis=motor.C0.Rotation
-                motor.Transform=axis:Inverse()*a.pose[j]*axis
+                motor.Transform=desired
+                if link then link.wanted=desired end
             end
         end
     end
-    if rod then angler.pose(p,r,torso,hum,applied,t,dt) end
+    return action or (rod and r.phase) or (overlay~="hold" and overlay) or key
 end
 return D

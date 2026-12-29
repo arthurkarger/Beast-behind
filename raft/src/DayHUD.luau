@@ -44,6 +44,38 @@ make(title,"UITextSizeConstraint","Limit",{MaxTextSize=26})
 box(hud,"Timer shadow",138,11,87,34,color("091B30"),17)
 box(hud,"Timer",138,8,87,34,ink,17)
 local clock=label(hud,"05:00",138,8,87,34,21,gold)
+-- Optional local check. Only a double tap on the day opens it.
+local inspect=make(hud,"TextButton","CheckPlayback",{Size=px(93,42),Position=px(42,4),
+    Text="",AutoButtonColor=false,BackgroundTransparency=1,ZIndex=10})
+local readout=label(screen,"",0,0,282,46,14,cream)
+readout.Name="MotionReadout"
+readout.AnchorPoint=Vector2.new(.5,0)
+readout.Position=at(.5,0,0,58)
+readout.BackgroundColor3=ink
+readout.BackgroundTransparency=.08
+readout.Visible=false
+make(readout,"UICorner","Round",{CornerRadius=UDim.new(0,10)})
+local tapped,untilTime=-1,0
+inspect.Activated:Connect(function()
+    local t=os.clock()
+    if t-tapped>.5 then tapped=t return end
+    tapped=-1
+    if readout.Visible then untilTime=0 return end
+    untilTime=t+8
+    readout.Visible=true
+    task.spawn(function()
+        while os.clock()<untilTime do
+            local ch=players.LocalPlayer.Character
+            local h=ch and ch:FindFirstChildOfClass("Humanoid")
+            local kind=h and h.RigType.Name or "..."
+            local status=ch and ch:GetAttribute("DeckCheck")
+            local clip=ch and ch:GetAttribute("DeckClip")
+            readout.Text=("Survival v%d  •  %s  •  %s\n%s"):format(game.PlaceVersion,kind,clip or "...",status or "Aguardando juntas")
+            task.wait(.15)
+        end
+        readout.Visible=false
+    end)
+end)
 local icons={}
 for i=1,5 do
     local holder=box(hud,"Period"..i,0,0,42,42)

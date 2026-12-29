@@ -1,6 +1,5 @@
 -- Client-only equipment, animation overlays and feedback. No hit decisions.
 local Rep=game:GetService("ReplicatedStorage")
-local Run=game:GetService("RunService")
 local player=game:GetService("Players").LocalPlayer
 local M=require(Rep:WaitForChild("Scavenge"))
 local Kit=require(Rep:WaitForChild("Kit"))
@@ -18,7 +17,7 @@ M.deck=deck
 local center=M.flat(deck.Position)
 local start=Motion.start(workspace.Terrain)
 local view={rigs={},floats={}}
-local gear,applied,openings={},{},{}
+local gear,openings={},{}
 local function sound(file,speed,gain,duration)
     local s=Instance.new("Sound")
     s.SoundId="rbxasset://sounds/"..file
@@ -67,14 +66,13 @@ function view.breaker(hull)
     splash(deck.Position+v(-6,1,-3),15,false)
     if hull<=35 then sound("action_jump_land.mp3",.46,.65) end
 end
-local attacks={Spear="spear",IronSpear="spear",Harpoon="harpoon",Pick="pick",Axe="axe",Hammer="hammer",Cup="gather",Bandage="bandage",Revive="revive"}
+local attacks=animator.attacks
 local meals={}
 local function clearMeal(p)
     if meals[p] then meals[p].model:Destroy() meals[p]=nil end
 end
 function view.action(p,key,stamp,prop)
     if not p then return end
-    animator.action(p,key,stamp)
     clearMeal(p)
     if key=="drink" or key=="eat" then
         local drink=key=="drink"
@@ -105,7 +103,6 @@ function view.impact(p,tool,left,where,stamp)
     local key=attacks[tool]
     if not key then return end
     local t=stamp or clock()
-    animator.action(p,key,t)
     task.delay(math.max(0,t+animator.hit(key)-clock()),function()
         if not p.Parent then return end
         local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -162,6 +159,7 @@ function view.gone(id)
     if entry then Kit.recycle(entry.m) view.floats[id]=nil end
 end
 local angler=require(Rep:WaitForChild("AnglerView"))(M,Motion,Kit,folder,splash,sound,player)
+animator.angler=angler
 local function dropGear(p)
     local g=gear[p]
     if not g then return end
@@ -199,10 +197,7 @@ function view.rig(p,r)
     if not p then return end
     local prev=view.rigs[p]
     view.rigs[p]=r
-    if r.action=="equip" and (not prev or r.t~=prev.t) then
-        if not r.rod and (r.tool or r.equipped) then animator.action(p,"equip",r.t)
-        elseif not r.rod and prev and (prev.tool or prev.equipped) then animator.action(p,"stow",r.t) end
-    end
+    animator.setRig(p,r)
     if r.rod and r.phase=="idle" and prev and prev.rod and prev.phase~="idle" then
         local g=gear[p]
         if g and g.hook and prev.phase~="land" then g.returnAt,g.returnFrom=clock(),g.hook:GetPivot().Position end
@@ -253,23 +248,6 @@ function view.earned(p,key,variant)
     if key=="TideChest" and p==player then sound("volume_slider.ogg",.92,.34) end
     if p==player then sound("volume_slider.ogg",key=="Barrel" and 1.18 or 1.6,.32) end
 end
--- Undo only the overlay before Animator evaluates the next frame. Apply
--- the sampled Blender channels after Animator, before the physics step.
-Run.PreAnimation:Connect(function()
-    for motor,base in pairs(applied) do
-        if motor.Parent then motor.Transform=base end
-        applied[motor]=nil
-    end
-end)
-Run.PreSimulation:Connect(function(dt)
-    local t=clock()
-    for p,r in pairs(view.rigs) do
-        local ch=p.Character
-        local torso=ch and ch:FindFirstChild("Torso")
-        local hum=ch and ch:FindFirstChildOfClass("Humanoid")
-        if torso and hum then animator.pose(p,r,torso,hum,applied,t,dt,deck,angler) end
-    end
-end)
 local function water(t,pos)
     return v(pos.X,Motion.surface(t,pos.X,pos.Z)+.1,pos.Z)
 end
