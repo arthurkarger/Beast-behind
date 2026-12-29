@@ -83,3 +83,20 @@ with tempfile.TemporaryDirectory() as d:
     if '--compile' in sys.argv or shutil.which('luau'):
         subprocess.run(['luau','harbor/rooms_test.luau'],check=True)
         subprocess.run(['luau',str(file)],check=True)
+
+# Diagnostic only. Studio builds remain offline. MarketplaceService checks live offers in game.
+if __import__('os').getenv('GITHUB_ACTIONS')=='true':
+    import json, urllib.request
+    expected={2134673218,2134876804,2134533327,2134545270}
+    endpoint='https://apis.roblox.com/game-passes/v1/universes/10795128460/game-passes?passView=Full&pageSize=50'
+    try:
+        with urllib.request.urlopen(endpoint,timeout=10) as resp:
+            passes=json.load(resp)['gamePasses']
+        for row in passes:
+            pid=int(row['id'])
+            if pid in expected:
+                print("Roblox pass",pid,ascii(row.get("name")),row.get("price"),row.get("isForSale"))
+                expected.remove(pid)
+        if expected: print('Missing from public catalog',sorted(expected))
+    except Exception as exc:
+        print("Public catalog unavailable",type(exc).__name__,getattr(exc,'code',''))
