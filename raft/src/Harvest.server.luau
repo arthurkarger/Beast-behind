@@ -80,6 +80,8 @@ local function spawnResource(t,z,cluster,special)
     elseif profile=="fog" and roll>90 and t-lastBarrel>=26 then
         k="Crate"
         lastBarrel=t
+    elseif roll==94 and t-lastBarrel>=12 then
+        k,lastBarrel="Bottle",t
     elseif roll>95 and t-lastBarrel>=M.barrelGap then
         k="Barrel"
         lastBarrel=t
@@ -180,6 +182,9 @@ local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,root
 local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf)
 api.sea=require(Rep:WaitForChild("Seamanship"))
 local sea=require(server:WaitForChild("HighSeas"))(api,deck,workshop,rootOf,M,B,rng)
+local A=require(Rep:WaitForChild("Abyss"))
+local terror=require(server:WaitForChild("Leviathan"))(A,api,deck,M,B,sea,workshop,rootOf,rng)
+local depths=require(server:WaitForChild("Depths"))(A,api,deck,M,B,workshop,rootOf,rng,terror,Rep)
 local function attachPlayer(p)
     if users[p] then return end
     local t=now()
@@ -221,6 +226,8 @@ local function request(p,op,a,b,c,d,e)
         crew.score(p,s)
         workshop.sync(p)
         reef.sync(p)
+        terror.sync(p)
+        depths.sync(p)
         for _,f in pairs(resources) do send(p,"add",f) end
         for other,u in pairs(users) do send(p,"rig",other,u.rig) end
         return
@@ -235,7 +242,7 @@ local function request(p,op,a,b,c,d,e)
         end
         return
     end
-    if s.down or not voyage or not voyage.active(t) then return end
+    if s.down or terror.protected() or not voyage or not voyage.active(t) then return end
     local root=rootOf(p)
     if not root then return end
     local pos=root.Position
@@ -257,6 +264,7 @@ local function request(p,op,a,b,c,d,e)
             local key=slot and slot.k
             if not M.tools[key] then return end
             local day=world.events.current
+            if key=="Spade" then depths.dig(p,s,day,root,t) return end
             if key=="Axe" or key=="Pick" then
                 local node=day and day.nodes and typeof(a)=="Instance" and day.nodes[a]
                 if node then node(p) end
@@ -312,6 +320,8 @@ local function request(p,op,a,b,c,d,e)
             if not f or claims[a] or (pos-M.drift(f,t)).Magnitude>M.reach then return end
             s.manual=t+0.3
             if award(p,s,a) then api.perform(p,"gather") end
+        elseif op=="use" and type(a)=="number" and workshop.layout.byId[a] and workshop.layout.byId[a].k=="Launcher" then
+            terror.fire(p,s,workshop.layout.byId[a],root,t)
         elseif op=="place" or op=="salvage" or op=="craft" or op=="transfer" or op=="use" or op=="closeChest" then
             local before=s.bag[s.selected]
             local k=before and before.k
@@ -432,7 +442,8 @@ local function settle()
 end
 world={
     deck=deck,rules=B,layout=workshop.layout,balance=M.balance,tier=M.tier,
-    complete=function() crew.complete() shark.clear() end,
+    terror=terror,depths=depths,
+    complete=function() terror.finish() depths.finish() crew.complete() shark.clear() end,
     work=function(p,point,tool,hits,loot)
         local s=users[p]
         local root=rootOf(p)
@@ -472,16 +483,19 @@ local last,netTick=t0,t0
 Run.Heartbeat:Connect(function()
     local t=now()
     if t-last<1/30-0.001 then return end
-    if crew.over then shark.clear() last=t return end
+    if crew.over then terror.finish() depths.finish() shark.clear() last=t return end
     voyage.step(t)
     crew.follow()
     center=M.flat(deck.Position)
     if not drift or not voyage.active(t) then last=t return end
     local day=world.events and world.events.current
+    terror.step(t)
+    if terror.protected() then last=t return end
+    depths.step(day,t)
     life.weather(t,profile)
     workshop.rain(t,api.rain)
     reef.step(day,t)
-    shark.step(day,t)
+    if day and day.def.id=="apex" then shark.clear() else shark.step(day,t) end
     sea.step(day,t,math.min(.25,t-last))
     for p,s in pairs(users) do
         if not s.down then

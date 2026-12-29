@@ -23,6 +23,7 @@ return function(server,rep,env,rng,config)
         local chest=k=="TideChest"
         local loot=config.reward(rng,k)
         if chest then
+            if env.depths and rng:NextInteger(1,3)==1 then loot.Chart=1 end
             loot.TomatoSeed,loot.CarrotSeed,loot.MelonSeed=2,2,1
             local roll=rng:NextInteger(1,100)
             local rank=math.max(guaranteed or 1,roll>94 and 3 or roll>70 and 2 or 1)
@@ -84,6 +85,7 @@ return function(server,rep,env,rng,config)
         if c.def and c.def.id=="wreck" then
             local anchors=require(rep:WaitForChild("Reef")).anchors(env.rules,env.layout)
             local south=anchors[3]
+            if env.depths then env.depths.wreck(c,env,south) end
             local chest=Kit.prop("TideChest",nil)
             local at=cf(deck.Position.X+south.X+5,-15.95,deck.Position.Z+south.Z+14)
             chest:PivotTo(at)
@@ -215,6 +217,7 @@ return function(server,rep,env,rng,config)
             collect(c,place("TideChest",row,nil,row[3]),"TideChest")
         end
         local sites=shuffle(map.sites)
+        if env.depths then env.depths.island(c,name,origin,sites[#sites],map,coast,shapes[name]) end
         for i=1,rng:NextInteger(#sites-6,#sites-2) do
             local k=({"Coconut","Mango","Kindling","Flax","Coconut","Mango"})[i]
                 or rng:NextNumber()<.5 and "Kindling" or "Flax"

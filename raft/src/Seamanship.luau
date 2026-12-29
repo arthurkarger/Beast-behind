@@ -20,6 +20,6 @@ function S.loot(rng,rank)
     if rng:NextInteger(1,4)==1 then prize.Water=1 end
     return prize
 end
-S.weapons={Spear={range=12,damage=1,cooldown=.45},IronSpear={range=14,damage=2,cooldown=.58},
+S.weapons={Fang={range=16,damage=5,cooldown=.66},DepthGun={range=58,damage=3,cooldown=1.1},CoralBlade={range=14,damage=4,cooldown=.55},Spear={range=12,damage=1,cooldown=.45},IronSpear={range=14,damage=2,cooldown=.58},
     Harpoon={range=43,damage=2,cooldown=1.25}}
 return S

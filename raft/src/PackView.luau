@@ -248,7 +248,7 @@ local function build(remote)
             eatLabel.Text=(slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
-        elseif item and (slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup") then hint.Text=item.desc
+        elseif item and (slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
         elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else

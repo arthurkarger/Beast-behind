@@ -20,12 +20,15 @@ local boards = effect("Timbers", "9120835880", 0.048, false, 0.93)
 local rep=game:GetService("ReplicatedStorage")
 local wind=effect("Trade wind","9126010630",0,true,1.17)
 local tween=game:GetService("TweenService")
+local localPlayer=game:GetService("Players").LocalPlayer
 local function mix()
+    local quiet=localPlayer:GetAttribute("BossCamera")
     local dark=rep:GetAttribute("OceanNight") or 0
     local fade=TweenInfo.new(.45)
-    tween:Create(sea,fade,{Volume=.18-.093*dark,PlaybackSpeed=.88-.12*dark}):Play()
-    tween:Create(wind,fade,{Volume=.042-.021*dark,PlaybackSpeed=1.19-.17*dark}):Play()
+    tween:Create(sea,fade,{Volume=quiet and .009 or .18-.093*dark,PlaybackSpeed=.88-.12*dark}):Play()
+    tween:Create(wind,fade,{Volume=quiet and 0 or .042-.021*dark,PlaybackSpeed=1.19-.17*dark}):Play()
 end
+localPlayer:GetAttributeChangedSignal("BossCamera"):Connect(mix)
 rep:GetAttributeChangedSignal("OceanNight"):Connect(mix)
 mix()
 local random = Random.new()

@@ -31,7 +31,7 @@ return function(random,environment)
         if not ok then warn(err) end
         return ok
     end
-    function E.reset() E.finish() history={} end
+    function E.reset() E.finish() history={} if environment.terror then environment.terror.reset() end end
     function E.finish()
         if not E.current then return end
         local c=E.current
@@ -47,6 +47,7 @@ return function(random,environment)
             disposables={},startDrift=environment.startDrift,stopDrift=environment.stopDrift,
             clearDrift=environment.clearDrift}
         local d=(recover or (day==1 and not (ctx.studio and force))) and pool.open or E.draw(ctx,force)
+        if not recover and not force and environment.terror and environment.terror.choose(day) then d=pool.apex end
         ctx.def,ctx.intensity=d,d.intensity
         ctx.variant=d.variations[random:NextInteger(1,#d.variations)]
         ctx.folder=environment.folder(day)

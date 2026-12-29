@@ -51,12 +51,13 @@ function M.tier(day)
         if day>=d.day then return d end
     end
 end
-M.recipes={Rod=M.rodCost,Axe={Wood=3,Rope=1},Pick={Wood=3,Rope=1},Spear={Wood=4,Rope=1},
+M.recipes={Spade={Wood=2,Scrap=2},Ammo={Wood=2,Iron=1},Fins={Plastic=4,Rope=1},Mask={Glass=1,Plastic=2},
+    Compass={Scrap=3,Copper=1},DepthGun={Iron=3,Copper=2,Rope=2},Fang={Tooth=1,Hide=1,Wood=2},Rod=M.rodCost,Axe={Wood=3,Rope=1},Pick={Wood=3,Rope=1},Spear={Wood=4,Rope=1},
     Hammer={Wood=2,Scrap=1},Bandage={Leaf=3},Cup={Plastic=2},
     Tank={Glass=2,Copper=1,Plastic=3},Vest={Iron=2,Rope=2},IronSpear={Iron=1,Wood=3,Rope=1},
     Harpoon={Iron=2,Copper=1,Rope=2}}
-M.recipeList={"Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon"}
-M.tools={Harpoon="Disparar",IronSpear="Golpear",Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
+M.recipeList={"Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon","Spade","Ammo","Fins","Mask","Compass","DepthGun","Fang"}
+M.tools={Spade="Cavar",Fang="Golpear",CoralBlade="Golpear",DepthGun="Disparar",Harpoon="Disparar",IronSpear="Golpear",Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
 local function item(k,name,category,desc,max)
     M.items[k]={name=name,type=category,desc=desc,max=max or 1}
 end
@@ -73,6 +74,20 @@ item("Tank","Cilindro de ar","Mergulho","Na mochila, aumenta o fôlego de 26 par
 item("Vest","Colete de ferro","Proteção","Na mochila, reduz danos de mordidas e pinças.")
 item("IronSpear","Lança reforçada","Defesa","Dois pontos de dano. Alcance de 14 studs.")
 item("Harpoon","Arpão","Defesa","Mire na criatura e dispare. Alcance de 43 studs.")
+item("Spade","Pá","Ferramenta","Com um mapa, cave três vezes no X da ilha.")
+item("Chart","Mapa do tesouro","Exploração","Na próxima ilha, abra o mapa e use uma pá no X.",8)
+item("Bottle","Garrafa à deriva","Exploração","Contém um mapa.",8)
+item("Ammo","Dardo","Munição","A oficina produz 4 por vez. Use no lançador.",50)
+item("Fins","Nadadeiras","Mergulho","Na mochila, aumentam a velocidade de nado.")
+item("Mask","Máscara","Mergulho","Na mochila, melhora a visão submersa.")
+item("Compass","Bússola","Exploração","Na mochila, mostra o rumo e aponta para o tesouro.")
+item("DepthGun","Arpão submarino","Defesa","Alcance de 58 studs, acima e abaixo da água.")
+item("CoralBlade","Lâmina de coral","Defesa","Relíquia de um tesouro lendário.")
+item("Fang","Lança serrilhada","Defesa","Fabricada com um dente de Megalodon.")
+item("Tooth","Dente de Megalodon","Material","Fabrique uma lança ou um troféu.",20)
+item("Hide","Couro de Megalodon","Material","Empunhadura para a lança serrilhada.",20)
+item("Meat","Carne de Megalodon","Refeição","+55 fome",12)
+M.items.Meat.food,M.items.Meat.water=55,0
 item("Stone","Pedra","Material","Reforce as fundações.",50)
 item("Clay","Argila","Material","Construa um forno ou faça tijolos.",50)
 item("Sand","Areia","Material","Aqueça no forno para fazer vidro.",50)

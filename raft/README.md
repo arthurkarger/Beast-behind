@@ -1,6 +1,21 @@
-# DON'T SINK! · 0.9.0
+# DON'T SINK! · 0.10.0
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Terror of the Deep
+
+O primeiro Megalodon pode aparecer a partir do dia 18. A chance diária é de 36% e o primeiro encontro é garantido até o dia 21. A próxima visita leva de 6 a 11 dias. A apresentação inicial dura 12 segundos e as seguintes duram 5. A tripulação fica protegida durante as cenas de entrada e derrota.
+
+- A vida inicial vai de 560 a 1.640 conforme a tripulação ativa. Abaixo de 65%, o predador salta e caça nadadores. Aos 30%, encurta as voltas. Atire com o arpão ou use a lança perto da borda. O martelo repara o casco no centro da jangada.
+- Construa o lançador na categoria Caça com 5 madeiras e 3 ferros. Cada receita rende quatro dardos. Use a interação próxima ao lançador para disparar. O intervalo de recarga é compartilhado. A vitória rende três dentes, dois couros e três carnes por tripulante. Use os dentes na lança serrilhada ou no troféu.
+- Procure mapas em garrafas, baús ou na pesca. Na ilha, abra **Mapa** e compare o desenho com o marco e a gruta. Fabrique a pá com 2 madeiras e 2 sucatas. Cave três vezes perto do X. Quem terminar gasta um mapa e recebe o conteúdo. Se faltar espaço, libere uma pilha e tente novamente. A equipe divide o progresso.
+- Busque a escuna ou o brigue em dias de naufrágio. As três pérolas e o baú trancado dão pistas da sequência. A máscara, as nadadeiras e a bússola funcionam na mochila. A moreia avança de surpresa, a enguia carrega uma descarga e o tubarão-martelo persegue nadadores.
+
+### Verificação
+
+Execute `python3 raft/tests/luau_checks.py` com o executável Luau no PATH. Os testes deep e deepview usam relógios e objetos simulados. Em um teste do Studio com dois clientes, execute no servidor `local d=game.ServerScriptService.DayDebug; d:Invoke("event","apex"); d:Invoke("next")`. Verifique o controle da câmera, o movimento, a sincronização dos ataques e a volta ao HUD. Repita com `wreck` e `island`. O comando fica restrito ao Studio.
+
+Os arquivos Blender estão em [art](art). Os geradores `deep.py`, `salvage10.py`, `deckhand.py` e `icons.py` exportam os dados usados pelos scripts. A trilha original [Undertow](art/Undertow.ogg) só toca após a autorização de um ID de áudio da experiência. A publicação da Survival tenta o registro uma vez. Confira a moderação antes de reutilizar o ID no campo musicId.
 
 ## Viagem sem limite de dias
 

@@ -55,7 +55,7 @@ local rep={WaitForChild=function(_,k) return k end}
 game={GetService=function() return rep end}
 script={Parent=rep}
 workspace={CurrentCamera={CFrame=cf(0,5,0)}}
-for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","TideKit","ReefKit","Reef","Kit"}) do
+for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","TideKit","ReefKit","Reef","SalvageKit","Kit"}) do
     package.loaded[k]=dofile("src/"..k..".luau")
 end
 local R,M=package.loaded.Reef,package.loaded.Scavenge

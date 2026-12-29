@@ -8,9 +8,12 @@ B.groups={
     {"Armazenamento","Chest"},
     {"Utilidades","Net","Grill","Purifier","Planter","Collector"},
     {"Oficina","Kiln","Armored","Lamp","Window","Stove"},
+    {"Caça","Launcher","Trophy"},
 }
 -- Display name, plank count, socket, placement hint.
 B.types={
+    Launcher={"Lançador de arpões",5,"inside","Dispare dardos contra o Megalodon."},
+    Trophy={"Troféu do Megalodon",2,"inside","Decore sua jangada com a mandíbula."},
     Kiln={"Forno de fundição",4,"inside","Use argila, areia ou minério e 1 madeira."},
     Armored={"Fundação blindada",4,"tile","Proteção de ferro com 370 de resistência."},
     Lamp={"Lampião de cais",2,"edge","Ilumina a borda à noite."},
@@ -36,6 +39,8 @@ B.types={
     Net={"Rede coletora",4,"tile","Na borda, captura até 5 objetos do mar."},
 }
 for k,d in pairs(B.types) do d.cost={Wood=d[2],Rope=k=="Net" and 3 or nil} end
+B.types.Launcher.cost.Iron=3
+B.types.Trophy.cost.Tooth=2
 B.types.Collector.cost.Plastic=3
 B.types.Grill.cost.Scrap=2
 B.types.Purifier.cost.Plastic=3
@@ -101,7 +106,7 @@ function B.set(s,p,add)
     local value=add and p or nil
     s[t][i],s.byId[p.id]=value,value
     if p.k=="Net" then s.nets[i]=value end
-    if B.stations[p.k] or p.k=="Chest" or p.k=="Net" or p.k=="Door" then s.interact[p.id]=value end
+    if B.stations[p.k] or p.k=="Chest" or p.k=="Net" or p.k=="Door" or p.k=="Launcher" then s.interact[p.id]=value end
     s.count=s.count+(add and 1 or -1)
 end
 function B.walk(s,x,z,h)
@@ -301,6 +306,8 @@ function B.shapes(origin,q,open,fn)
             return fn(frame*cf(x,y,z)*rot(slope or 0,0,0),v(w,h,d))
         end
         if k=="Planter" then return box(0,.75,0,5,1.5,3.1)
+        elseif k=="Launcher" then return box(0,1.45,0,3,2.9,3)
+        elseif k=="Trophy" then return box(0,1.8,0,4.2,3.6,1)
         elseif k=="Kiln" then return box(0,2.05,0,3.8,4.1,3.5)
         elseif k=="Stove" then return box(0,1.36,0,4.1,2.72,2.9)
         elseif k=="Lamp" then return box(0,1.45,0,8,2.9,.45) or box(0,4.5,0,1.34,3.3,1.34)

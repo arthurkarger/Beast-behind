@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / 'DontSink_0.9.0.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / 'DontSink_0.10.0.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -45,9 +45,9 @@ for obj in items:
         for b in (0,3,6):
             assert abs(sum(mat[a+k]*mat[b+k] for k in range(3)) - (a==b))<1e-5
 embedded = {value(o,'Source') for o in items if o.get('class').endswith('Script')}
-assert len(embedded)==69
+assert len(embedded)==75
 assert embedded=={f.read_text(encoding='utf8') for f in src.glob('*.luau')}
-print('OK:',len(items),'instances, 69 scripts, 1 solid floor, R6, spawn, transforms and references')
+print('OK:',len(items),'instances, 75 scripts, 1 solid floor, R6, spawn, transforms and references')
 assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'

@@ -83,6 +83,7 @@ a.UserId,b.UserId=100,101
 local modules={Survival=dofile("src/Survival.luau"),WatersConfig=dofile("src/WatersConfig.luau"),BuildRules=B,Scavenge=M,Workshop=dofile("src/Workshop.luau")}
 modules.Expedition=function() return {attach=function() end,leave=function() end,score=function() end,follow=function() end,complete=function() end} end
 modules.Seamanship=dofile("src/Seamanship.luau")
+for _,name in ipairs({"Abyss","Leviathan","Depths"}) do modules[name]=dofile("src/"..name..".luau") end
 modules.HighSeas=dofile("src/HighSeas.luau")
 modules.Reef=dofile("src/Reef.luau")
 modules.ReefServer=dofile("src/ReefServer.luau")

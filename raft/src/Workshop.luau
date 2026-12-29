@@ -110,10 +110,10 @@ return function(B,M,api)
         if op=="craft" and type(a)=="string" and M.recipes[a] then
             local rest=B.spend(user.bag,M.recipes[a])
             if not rest then return report(p,"Faltam materiais") end
-            local bag=M.deposit(rest,{[a]=1})
+            local bag=M.deposit(rest,{[a]=a=="Ammo" and 4 or 1})
             if not bag then return report(p,"Mochila cheia") end
             store(p,user,bag)
-            api.send(p,"gain",{[a]=1})
+            api.send(p,"gain",{[a]=a=="Ammo" and 4 or 1})
             return
         end
         if op=="craft" then

@@ -28,6 +28,13 @@ return function(server,rep,players,env)
     local open=import("OpenOcean")
     open.manual=true
     events.register(open)
+    if env.terror then
+        events.register({id="apex",weight=1,manual=true,variations={1},intensity=1,
+            start=function(c)
+                c.startDrift(c)
+                env.terror.begin(c.day,c.started,env.crew)
+            end,finish=function(c) c.stopDrift() c.clearDrift() end})
+    end
     import("Uncharted")(server,rep,env,events,rng)
     if env.studio then
         local test=import("TestWaters")

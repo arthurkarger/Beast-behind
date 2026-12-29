@@ -151,7 +151,7 @@ for _,touch in ipairs({false,true}) do
             seen=seen+1
         end
     end
-    assert(seen==23)
+    assert(seen==25)
     bag[5]={k="Leaf",n=9}
     workshop:modeTo("craft")
     local craft=child(modal,"CraftRope")
@@ -238,5 +238,5 @@ for _,touch in ipairs({false,true}) do
     H.update(part,15,"idle")
     assert(not cue.Visible and not marker.Visible and not child(screen,"Vitals").Visible)
     Vector3.new,Vector2.new=oldV,oldV2
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 23 menu choices, multi-craft and chest transfers")
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 25 menu choices, multi-craft and chest transfers")
 end

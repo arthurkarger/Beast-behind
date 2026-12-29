@@ -49,6 +49,7 @@ local function splash(pos,count,gold)
         d.p.Transparency=0
     end
 end
+view.sound,view.splash=sound,splash
 function view.buildEffect(pos,removing)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>65 then return end
     splash(pos+v(0,.7,0),9,true)
@@ -76,7 +77,7 @@ function view.action(p,key,stamp,prop)
     clearMeal(p)
     if key=="drink" or key=="eat" then
         local drink=key=="drink"
-        local item=drink and "FreshCup" or prop=="Coconut" and "Coconut" or "Mango"
+        local item=drink and "FreshCup" or prop=="Meat" and "Meat" or prop=="Coconut" and "Coconut" or "Mango"
         local fish=prop and string.match(prop,"^Grilled(.+)$")
         if fish and M.species[fish] then item=fish end
         local model=Kit.prop(item,folder)
@@ -275,7 +276,7 @@ local function drawGear(p,r,t,wave,dt,cargo)
             gear[p]=g
         end
         local orient,action=animator.tool(p)
-        local spear=r.tool=="Spear" or r.tool=="IronSpear" or r.tool=="Harpoon"
+        local spear=attacks[r.tool]=="spear" or attacks[r.tool]=="harpoon"
         local hand=arm.CFrame*cf(0,-arm.Size.Y*.41,-.16)
         local frame=cf(hand.Position)*root.CFrame.Rotation
         if r.phase=="fill" then g.grip:PivotTo(frame*cf(0,.31,0)) return end

@@ -1,7 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 base=Path(__file__).resolve().parent
-root=ET.parse(base.parent/'DontSink_0.9.0.rbxlx').getroot()
+root=ET.parse(base.parent/'DontSink_0.10.0.rbxlx').getroot()
 items={i.findtext('Properties/string[@name="Name"]'):i for i in root.iter('Item')}
 def add(parent,kind,name,src=None):
     obj=ET.SubElement(parent,'Item',{'class':kind,'referent':'RBX'+format(900000+len(items),'032X')})

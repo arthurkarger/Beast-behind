@@ -132,7 +132,7 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
         local at=M.flat(root.Position-deck.Position)
         local d=pos-at
         if d.Magnitude^2+(root.Position.Y-depth)^2>(spec and spec.range or cfg.spear)^2 then return end
-        if key=="Harpoon" then
+        if (key=="Harpoon" or key=="DepthGun") then
             local delta=d+v(0,depth-root.Position.Y,0)
             if delta.Magnitude>5 and delta.Unit:Dot(aim)<.83 then return end
             local params=RaycastParams.new()

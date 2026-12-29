@@ -389,6 +389,12 @@ return function(ui,remote,M,view,root,phase,cancel)
             s=B.new()
             berth()
             M.layout=s
+        elseif op=="bolt" and s.byId[a] then
+            local q=s.byId[a]
+            local origin=(visual()*at(q)).Position
+            local target=Vector3.new(c.X,origin.Y,c.Z)
+            if (target-origin).Magnitude>.1 then q.model:PivotTo(CFrame.lookAt(origin,target)) end
+            q.loadedAt=now()+3.25
         elseif op=="durability" and s.byId[a] then
             integrity(s.byId[a],b)
         elseif op=="bag" then panel:refresh()
@@ -457,6 +463,9 @@ return function(ui,remote,M,view,root,phase,cancel)
             if (xyz-pos).Magnitude<=B.useRange then
                 local label
                 if q.k=="Door" then label=q.open and "Fechar" or "Abrir"
+                elseif q.k=="Launcher" then
+                    local waitTime=math.ceil((q.loadedAt or 0)-t)
+                    label=waitTime>0 and "Recarregando  "..waitTime or "Disparar  •  "..B.total(ui.bag,"Ammo").." dardos"
                 elseif q.k=="Net" then label="Rede  "..#q.catch.."/5"
                 elseif q.k=="Collector" then label="Água  "..(q.stored or 0).."/8"
                 elseif q.k=="Chest" then label="Abrir baú"

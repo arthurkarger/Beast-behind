@@ -7,6 +7,7 @@ local C={
     names={wreck="Sunken Cargo",bloom="Jellyfish Bloom",island="Tropical Island",supply="Supply Waters",storm="Ocean Storm",fog="Lost in the Fog"},
     approach=36,
     loot={
+        Bottle={1,1,"Chart"},
         Barrel={3,6,"Wood","Leaf","Plastic","Scrap","Coconut"},
         Crate={3,5,"Wood","Wood","Leaf","Rope","Plastic","Scrap","Water","Mango"},
         TideChest={6,10,"Wood","Wood","Scrap","Leaf","Rope","Plastic","Coconut","Mango"},

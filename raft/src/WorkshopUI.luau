@@ -172,7 +172,7 @@ return function(ui,remote,B,M,Kit,actions)
         pictureOf(key)
         itemTitle.Text=M.items[key].name
         local costs={}
-        for _,k in ipairs({"Wood","Plastic","Scrap","Leaf","Rope","Iron","Copper","Glass"}) do
+        for _,k in ipairs({"Wood","Plastic","Scrap","Leaf","Rope","Iron","Copper","Glass","Tooth","Hide"}) do
             local n=M.recipes[key][k]
             if n then costs[#costs+1]=n.." "..M.items[k].name end
         end

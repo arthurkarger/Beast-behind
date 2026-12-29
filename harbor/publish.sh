@@ -4,6 +4,30 @@ case "$1" in
   Lobby) place=8505391483 ;;
   *) exit 1 ;;
 esac
+# Register the original cue once. A missing Assets permission should leave gameplay intact.
+if [[ "$1" == Survival ]]; then
+  music="${UNDERTOW_AUDIO_ID:-}"
+  if [[ -z "$music" && "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] && git diff --name-only --diff-filter=A HEAD^ HEAD | grep -Fxq raft/art/Undertow.ogg; then
+    audio_result=$(mktemp)
+    if bash raft/tests/undertow.sh "$audio_result"; then
+      music=$(cat "$audio_result")
+    else
+      echo "::warning::Undertow registration unconfirmed. Retaining ocean and impact effects."
+    fi
+    rm -f "$audio_result"
+  fi
+  if [[ "$music" =~ ^[1-9][0-9]*$ ]]; then
+    python3 - "$music" <<'AUDIO'
+from pathlib import Path
+import sys
+p=Path('Survival.rbxlx')
+s=p.read_text()
+marker='local musicId=0 -- Undertow'
+assert s.count(marker)==1
+p.write_text(s.replace(marker,'local musicId='+sys.argv[1]+' -- Undertow'))
+AUDIO
+  fi
+fi
 python3 - "$1" "$place" <<'PYTHON'
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -30,7 +54,7 @@ fi
 version=$(jq -er '.versionNumber | select(type=="number" and .>0)' response.json)
 echo "Published $1 $place version $version" | tee -a "$GITHUB_STEP_SUMMARY"
 
-# Run once for this release. No lobby version, access or routing changes.
-if [[ "$1" == Survival ]] && git diff --diff-filter=A --name-only HEAD^ HEAD | grep -Fxq raft/tests/after_publish.py; then
+# Scope the isolated engine probe to the Survival revision containing the new rig.
+if [[ "$1" == Survival ]] && git diff --diff-filter=A --name-only HEAD^ HEAD | grep -Fxq raft/src/ApexRig.luau; then
     python3 raft/tests/after_publish.py "$version"
 fi

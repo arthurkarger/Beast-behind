@@ -31,7 +31,7 @@ local actor={Character=model}
 local rig={t=0,phase="idle"}
 local applied={}
 local total=0
-for _,k in ipairs({"axe","hammer","pick","spear","harpoon","drink","eat","plant","chest","revive","bandage","hurt","death"}) do
+for _,k in ipairs({"dig","axe","hammer","pick","spear","harpoon","drink","eat","plant","chest","revive","bandage","hurt","death"}) do
     total=total+1
     local t=total*3
     D.action(actor,k,t)
@@ -46,6 +46,22 @@ for joint in pairs(applied) do
     assert(joint:IsA("Motor6D") and joint.Transform.Position.Magnitude<5)
 end
 assert(count==6)
+local rigs=require(rep.ApexRig)
+local A=require(rep.Abyss)
+local boss={mode="intro",t=0,duration=12,radius=32}
+local body=Instance.new("Part")
+body.Anchored=true
+body.Parent=model
+for _,kind in ipairs({"Meg","Hammerhead","Moray","Volt"}) do
+    local data=rigs[kind]
+    local previous
+    for i,pose in ipairs(data.clips.swim) do
+        local pos,look=A.track(boss,i*.2)
+        body.CFrame=CFrame.lookAt(pos,pos+look)*CFrame.new(0,0,0,pose[1]/10000,pose[2]/10000,pose[3]/10000,pose[4]/10000)
+        assert(body.CFrame~=previous and body.Position.Magnitude<50)
+        previous=body.CFrame
+    end
+end
 D.forget(actor)
 model:Destroy()
 return "DONTSINK_POSE_OK",total,count

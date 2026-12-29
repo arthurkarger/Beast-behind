@@ -26,6 +26,14 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         if not hum or hum.Health<=0 or not hum.RootPart or hum.RootPart.Anchored then return end
         local root=hum.RootPart
         local swimming=root.Position.Y<1
+        if s.finHum and (s.finHum~=hum or not swimming or B.total(s.bag,"Fins")==0) then
+            if s.finHum.WalkSpeed==s.finSpeed+6 then s.finHum.WalkSpeed=s.finSpeed end
+            s.finHum=nil
+        end
+        if swimming and not s.finHum and B.total(s.bag,"Fins")>0 then
+            s.finHum,s.finSpeed=hum,hum.WalkSpeed
+            hum.WalkSpeed=hum.WalkSpeed+6
+        end
         if api.sea then
             local submerged=root.Position.Y< -1.72
             local capacity,damage
@@ -191,6 +199,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
             local bag=M.deposit(s.bag,{[r.key]=1})
             if not bag then return stop(p,s,t,"Mochila cheia","escape") end
             s.bag=bag
+            if api.chart then api.chart(p,s) end
             r.phase,r.landed="land",t
             api.pack(p,s)
             publish(p,s)

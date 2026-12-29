@@ -47,9 +47,10 @@ end
 local build=require(Rep:WaitForChild("Construction"))(ui,remote,M,view,root,phase,cancel)
 local life=require(Rep:WaitForChild("SurvivalHUD"))(ui,remote,M,view,build,player)
 local results=require(Rep:WaitForChild("VoyageResult"))(ui,remote,player,view)
+local depths=require(Rep:WaitForChild("TerrorView"))(M,deck,view,ui)
 local frozen=false
 local function freeze()
-    local value=player:GetAttribute("TravelCamera")==true
+    local value=player:GetAttribute("TravelCamera")==true or player:GetAttribute("BossCamera")==true
     if value and not frozen then
         holding=nil
         build.close()
@@ -60,6 +61,7 @@ local function freeze()
     ui.screen.Enabled=not value and not results.blocked
 end
 player:GetAttributeChangedSignal("TravelCamera"):Connect(freeze)
+player:GetAttributeChangedSignal("BossCamera"):Connect(freeze)
 freeze()
 local function press(input)
     if ui.block or ui.open or holding then return end
@@ -69,7 +71,7 @@ local function press(input)
         remote:FireServer("rainCup")
         return
     end
-    if ui.tool=="Harpoon" or ui.tool=="IronSpear" or ui.tool=="Spear" then
+    if ui.tool=="DepthGun" or ui.tool=="Fang" or ui.tool=="CoralBlade" or ui.tool=="Harpoon" or ui.tool=="IronSpear" or ui.tool=="Spear" then
         local cam=workspace.CurrentCamera
         local xy=ui.mobile and (ui.dot.AbsolutePosition+ui.dot.AbsoluteSize*.5) or UIS:GetMouseLocation()
         local ray=ui.mobile and cam:ScreenPointToRay(xy.X,xy.Y) or cam:ViewportPointToRay(xy.X,xy.Y)
@@ -133,6 +135,7 @@ ui.cancel.Activated:Connect(cancel)
 player.CharacterRemoving:Connect(function() holding=nil end)
 Players.PlayerRemoving:Connect(view.leave)
 remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
+    depths.receive(op,a,b,c,d,extra)
     if op=="score" then results.show(a,b,c,d,extra)
     elseif op=="reef" then view.reef.show(a,b)
     elseif op=="deposit" then view.reef.deposit(a,b)

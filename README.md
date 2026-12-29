@@ -1,6 +1,6 @@
-# DON'T SINK! · 0.9.0
+# DON'T SINK! · 0.10.0
 
-Veja a [sobrevivência](raft/README.md) e o [porto](harbor/README.md). A versão 0.9.0 altera apenas o mapa Survival. O material abaixo documenta o protótipo anterior.
+Veja a [sobrevivência](raft/README.md) e o [porto](harbor/README.md). A versão 0.10.0 altera apenas o mapa Survival. O material abaixo documenta o protótipo anterior.
 
 ---
 

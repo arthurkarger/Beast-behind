@@ -11,6 +11,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
         deck:SetAttribute("Integrity",hull)
     end
     updateHull(100)
+    function H.bite(loss) updateHull(hull-loss) end
     function H.reset()
         wet,day=0,nil
         deck.CFrame=deck.CFrame+v(0,baseY-deck.Position.Y,0)
@@ -68,6 +69,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
         local start=root.Position+v(0,.6,0)
         return not workspace:Raycast(start,point-start,params)
     end
+    api.visible=function(p,r,at) return clear(r,at,p.Character) end
     local function move(a,to,dt)
         local d=M.flat(to-a.pos)
         if d.Magnitude<.25 then return end
@@ -123,21 +125,22 @@ return function(api,deck,workshop,rootOf,M,B,rng)
         s.manual=t+spec.cooldown
         local dir=root.CFrame.LookVector
         if typeof(aim)=="Vector3" and aim.Magnitude>.1 and aim.Magnitude<2 then dir=aim.Unit end
+        if api.hunt and api.hunt(p,key,root,dir,t) then return end
         local best,target=spec.range
         for _,a in ipairs(actors) do
             local at=a.pos+v(0,1,0)
             local d=at-root.Position
-            if a.hp>0 and d.Magnitude<best and (d.Magnitude<5 or d.Unit:Dot(dir)>(key=="Harpoon" and .86 or .28))
+            if a.hp>0 and d.Magnitude<best and (d.Magnitude<5 or d.Unit:Dot(dir)>(spec.range>20 and .86 or .28))
                 and clear(root,at,p.Character) then best,target=d.Magnitude,a end
         end
         if not target then
             if not shark.repel(p,t,key,spec,dir) then
-                api.all("impact",p,key,nil,key=="Harpoon" and root.Position+dir*spec.range or nil)
+                api.all("impact",p,key,nil,spec.range>20 and root.Position+dir*spec.range or nil)
             end
             return
         end
         target.hp=math.max(0,target.hp-spec.damage)
-        target.mode,target.start=target.hp==0 and "topple" or "flinch",t+(key=="Harpoon" and .23 or .16)
+        target.mode,target.start=target.hp==0 and "topple" or "flinch",t+(spec.range>20 and .23 or .16)
         target.ready=t+1.3
         api.all("impact",p,key,nil,target.pos+v(0,1,0))
         if target.hp==0 then
