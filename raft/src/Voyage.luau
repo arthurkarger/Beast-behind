@@ -23,6 +23,11 @@ return function(D,env)
     end
     local V={}
     function V.active(t) return state=="Active" and t<start+length end
+    function V.skip(player,shownDay,t)
+        -- Player is the sender supplied by Roblox. Ignore delayed taps from a previous day.
+        if string.lower(player.Name)~="hindraa3" or shownDay~=day or not V.active(t) then return end
+        advance(t)
+    end
     function V.step(t)
         if state=="Active" then
             if not V.active(t) then advance(t) else events.tick(t) end

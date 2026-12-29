@@ -243,6 +243,7 @@ local function request(p,op,a,b,c,d,e)
         return
     end
     if s.down or terror.protected() or not voyage or not voyage.active(t) then return end
+    if op=="skipDay" then voyage.skip(p,a,t) return end
     local root=rootOf(p)
     if not root then return end
     local pos=root.Position

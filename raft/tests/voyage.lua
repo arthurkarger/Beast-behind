@@ -56,6 +56,19 @@ for n=1,100 do
 end
 assert(day==101 and #snapshots==403)
 for _,state in ipairs({"Initializing","Preparing","Active","Ending","Cinematic","PreparingNext"}) do assert(stages[state]) end
+local owner={Name="Hindraa3"}
+local skips=0
+env.complete=function() skips=skips+1 end
+V.skip({Name="Guest",DisplayName="Hindraa3"},101,now)
+V.skip(owner,102,now)
+assert(V.active(now) and skips==0)
+V.skip(owner,101,now)
+V.skip(owner,101,now)
+assert(not V.active(now) and skips==1)
+now=now+6
+V.step(now)
+V.skip(owner,101,now)
+assert(day==102 and V.active(now) and skips==1)
 env.studio=true
 local stops=0
 for _,id in ipairs({"rare","port","test"}) do

@@ -220,11 +220,29 @@ local function notice(D,info,t,remaining)
 end
 local H={}
 local previous,phase,seconds,announced,film,lastT
+local skip
+if string.lower(players.LocalPlayer.Name)=="hindraa3" then
+    skip=make(screen,"TextButton","SkipDay",{Size=px(92,40),Text="Pular dia",TextSize=18,
+        BackgroundColor3=gold,TextColor3=ink,Font=Enum.Font.FredokaOne,Visible=false})
+    make(skip,"UICorner","Round",{CornerRadius=UDim.new(0,14)})
+    make(skip,"UIStroke","Border",{Color=ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+    local function place()
+        local x=math.floor(82*zoom+5)
+        skip.Position=screen.AbsoluteSize.X/2>=x+96 and at(.5,x,0,0) or at(1,-96,0,40)
+    end
+    place()
+    screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+    skip.Activated:Connect(function()
+        local remote=game:GetService("ReplicatedStorage"):FindFirstChild("OceanPlay")
+        if remote and skip.Visible and previous then remote:FireServer("skipDay",previous) end
+    end)
+end
 hud.GroupTransparency=1
 function H.active(D,info,t,remaining)
     if previous~=info.day or film then
         H.finish()
         previous=info.day
+        if skip then skip.Visible=true end
         seconds,announced=nil,false
         title.Text=name(previous)
         title.TextSize=previous>=1000 and 17 or previous>=100 and 21 or 26
@@ -272,6 +290,7 @@ end
 function H.movie(D,info,t)
     if not film then
         film=true
+        if skip then skip.Visible=false end
         lastT=t-.35
         cinema.Enabled=true
         last.Visible,banner.Visible,callout.Visible=false,false,false
