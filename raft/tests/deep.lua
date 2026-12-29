@@ -40,6 +40,31 @@ for _,kind in ipairs({"Meg","Moray","Volt","Hammerhead"}) do
         end
     end
 end
+-- Both halves of each native wedge tooth must follow their own jaw.
+local meg=bank.Meg
+local fangs={[2]=0,[3]=0}
+assert(#meg.joints==9 and meg.joints[9][1]==2 and #meg.shapes<=256)
+for _,r in ipairs(meg.shapes) do
+    assert(math.min(r[7],r[8],r[9])>=.05)
+    local norm=0
+    for k=10,13 do norm=norm+r[k]^2 end
+    assert(math.abs(norm-1)<.0001)
+    if r[14]=="Fang" then
+        assert(r[2]=="wedge" and fangs[r[1]])
+        fangs[r[1]]=fangs[r[1]]+1
+    elseif r[14]=="Throat" or r[14]=="Hinge" or r[14]=="Lining" then
+        assert(r[1]==9)
+    end
+end
+assert(fangs[2]==34 and fangs[3]==32)
+local function gape(row,bone)
+    return 2*math.deg(math.asin(math.abs(row[4*bone-3]/10000)))
+end
+for _,clip in pairs(meg.clips) do
+    for _,row in ipairs(clip) do assert(math.abs(gape(row,3)-2*gape(row,9))<.5) end
+end
+assert(gape(meg.clips.snap[9],3)>50 and gape(meg.clips.snap[11],3)<6)
+print("OK: Megalodon bite, hinge, 33 triangular teeth and",#meg.shapes,"parts")
 for i=1,17 do assert(not A.encounter(i,nil,0)) end
 assert(A.encounter(18,nil,.15) and not A.encounter(20,nil,.99) and A.encounter(21,nil,.999))
 assert(not A.encounter(23,18,0) and A.encounter(24,18,.17) and A.encounter(29,18,.99))

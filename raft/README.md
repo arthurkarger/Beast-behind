@@ -11,6 +11,14 @@ O primeiro Megalodon pode aparecer a partir do dia 18. A chance diária é de 36
 - Procure mapas em garrafas, baús ou na pesca. Na ilha, abra **Mapa** e compare o desenho com o marco e a gruta. Fabrique a pá com 2 madeiras e 2 sucatas. Cave três vezes perto do X. Quem terminar gasta um mapa e recebe o conteúdo. Se faltar espaço, libere uma pilha e tente novamente. A equipe divide o progresso.
 - Busque a escuna ou o brigue em dias de naufrágio. As três pérolas e o baú trancado dão pistas da sequência. A máscara, as nadadeiras e a bússola funcionam na mochila. A moreia avança de surpresa, a enguia carrega uma descarga e o tubarão-martelo persegue nadadores.
 
+### Modelo do Megalodon
+
+A [prévia](art/Apex.png) mostra o [modelo articulado](art/Apex.blend) durante o salto. As proporções partiram de uma [reconstrução em perfil](https://commons.wikimedia.org/wiki/File:O._megalodon_reconstruction_2025.png). As [fotos de tubarão-branco](https://petapixel.com/2021/12/03/photographer-captures-stunning-up-close-photos-of-massive-sharks/) ajudaram a definir a abertura da boca. O contraste entre dorso, ventre e nadadeiras foi trabalhado para ser legível de longe, como em [Fisch](https://www.gameleap.com/articles/fisch-how-to-catch-megalodon).
+
+O arquivo [megalodon.py](art/megalodon.py) define a anatomia. O osso Gape acompanha metade da abertura da mandíbula. Os dentes e as nadadeiras usam prismas triangulares nativos para aparecerem também em clientes sem EditableMesh. Não há IDs de malha ou animação para autorizar.
+
+Na raiz, execute `blender -b --python-exit-code 1 -P raft/art/deep.py` para reconstruir as quatro criaturas, sobrescrever a cena e exportar o módulo ApexRig. Execute `blender -b raft/art/Apex.blend --python-exit-code 1 -P raft/tests/check_megalodon.py` para detectar peças soltas nas poses exportadas.
+
 ### Verificação
 
 Execute `python3 raft/tests/luau_checks.py` com o executável Luau no PATH. Os testes deep e deepview usam relógios e objetos simulados. Em um teste do Studio com dois clientes, execute no servidor `local d=game.ServerScriptService.DayDebug; d:Invoke("event","apex"); d:Invoke("next")`. Verifique o controle da câmera, o movimento, a sincronização dos ataques e a volta ao HUD. Repita com `wreck` e `island`. O comando fica restrito ao Studio.

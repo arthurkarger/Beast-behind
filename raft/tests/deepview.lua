@@ -73,7 +73,9 @@ assert(moved>60 and count==before)
 show.receive("shoal",{})
 local b={mode="intro",t=3,radius=32,duration=12,hp=560,max=560,phase=1}
 show.receive("apex",b)
+local spawned=count
 render(3,360)
+assert(count==spawned)
 assert(cam.CameraType=="Scriptable" and player.BossCamera and moved>=420)
 b.mode,b.t,b.angle,b.arc,b.duration="circle",15,math.pi,3.2,9
 show.receive("apex",b)
