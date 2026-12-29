@@ -66,7 +66,7 @@ local ui={tool="Pick"}
 local view=dofile("src/ReefView.luau")(M,deck,ui)
 local c=R.anchors(B,M.layout)
 local states={}
-for j=1,9 do states[j]={2,j} end
+for j=1,R.count do states[j]={2,j} end
 view.show(c,states)
 -- Warm each detail layer, then repeatedly change viewpoint and deck origin.
 local now=1800000000
@@ -110,6 +110,17 @@ view.targets(point+M.flat(deck.Position),function(op,id,pos,lift,label,seq)
     offered[id]=true
 end)
 assert(offered[3])
+for id=10,15 do
+    local found=false
+    local target=R.node(c,id)
+    view.targets(target+M.flat(deck.Position),function(op,k,pos,lift,label)
+        if k==id then
+            found=true
+            assert(label==(id>12 and "Abrir baú" or "Nácar"))
+        end
+    end)
+    assert(found)
+end
 view.deposit(3,{0,11})
 view.targets(point+M.flat(deck.Position),function(_,id) assert(id~=3) end)
 view.deposit(3,{2,12})

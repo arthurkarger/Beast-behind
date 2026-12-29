@@ -1,4 +1,4 @@
-# DON'T SINK! • The Harbor 0.6.1
+# DON'T SINK! • Porto 1.0.0
 
 ![Vista da ilha renderizada pelo Blender, sem a interface gerada durante o jogo](Quay.jpg)
 
@@ -6,11 +6,25 @@ O lobby usa a Place 8505391483. A sobrevivência usa a Place 114663547468277. Am
 
 ## Embarque
 
-Pise no quadrado de um dos cinco píeres ou use **Choose a pier** na praça. Cada botão leva ao píer da mesma cor e número. Em **Create a Party**, selecione de 1 a 5 vagas, **Public** ou **Friends Only**, e **Manual** ou **Auto 20s**. Confirme em **Create**. O líder pode usar **Start** mesmo com vagas abertas. Para jogar sozinho, selecione 1, Create e Start.
+Pise no quadrado de um dos cinco píeres ou use **Escolher píer** na praça. Cada botão leva ao píer da mesma cor e número. Em **Criar sala**, selecione de 1 a 5 vagas, **Pública** ou **Só amigos**, e **Manual** ou **Auto 20s**. Confirme em **Criar**. O líder pode usar **Iniciar** mesmo com vagas abertas. Para jogar sozinho, selecione 1, Criar e Iniciar.
 
 A configuração expira em 45 s. O próximo integrante assume quando o líder sai. A sala fecha para novas entradas durante a viagem. Uma falha permite até três tentativas na mesma reserva. O servidor libera as vagas ao receber a saída ou ao atingir o limite de 50 segundos. A sobrevivência valida a origem, o servidor reservado e a lista temporária de embarque. Os dados de teleporte não autorizam jogadores.
 
-A viagem começa no Dia 1. Após cair, aguarde resgate com bandagem ou use **Return to Lobby**. Quando todos caem, a viagem termina. O servidor registra partidas, dias totais e recorde. O placar da praça usa os dez melhores resultados positivos, com atualização a cada dois minutos.
+A viagem começa no Dia 1. Após cair, aguarde resgate com bandagem ou use **Voltar ao porto**. Quando todos caem, a viagem termina. O servidor registra partidas, dias totais e recorde. O placar da praça usa os dez melhores resultados positivos, com atualização a cada dois minutos.
+
+## Diário e loja
+
+O servidor importa o recorde antigo e o histórico do porto e grava os contadores em DontSinkCrew_v1. Os marcos de 5, 10, 20, 30, 50 e 100 dias e a primeira vitória contra o Megalodon liberam títulos. As conquistas ficam no jogo. O placar global continua usando HarborTop1. Em Studio, o diário fica na memória e as compras são desativadas.
+
+| Item | Origem | Efeito |
+| --- | --- | --- |
+| VIP | Gamepass 2134673218 | Identificação dourada no porto |
+| Bigger Backpack | Gamepass 2134876804 | Seis espaços extras, inclusive para transferir itens no baú |
+| Custom Raft | Gamepass 2134533327 | Acabamento turquesa, coral ou anil visível para o comprador |
+| Donation | Developer Product | Apoio voluntário, registrado uma vez por recibo |
+| Revive | Developer Product | Crédito individual persistente para usar quando caído com a equipe ativa |
+
+O servidor consulta todas as páginas do catálogo do universo. O nome do produto precisa corresponder a Donation ou Revive, sem duplicatas. O cliente consulta os ícones e preços do Roblox. Os passes antigos 2134545270 e 2134483461 são excluídos. Um recibo pendente ou desconhecido não é confirmado. O crédito só é usado ao tocar em Usar resgate. Se a viagem já terminou, o crédito fica guardado. Uma viagem solo termina quando o único jogador cai.
 
 ## Arquivos e publicação
 
@@ -26,7 +40,7 @@ python3 harbor/check.py --compile
 ```
 
 - Lobby.rbxlx é gerado de forma independente. O Blender regenera os barcos com `blender -b -P harbor/skiff.py` e a vista da geometria com `blender -b -P harbor/preview.py`.
-- Survival.rbxlx parte da versão [Ocean Survival 0.9.0](../raft/README.md) gerada dos scripts da jangada. A transformação não grava por cima do arquivo de origem.
+- Survival.rbxlx parte da versão [Ocean Survival 1.0.0](../raft/README.md) gerada dos scripts da jangada. A transformação não grava por cima do arquivo de origem.
 - Em Actions, Rain and Fishing permite escolher lobby, survival, both ou test. Para publicação, o destino é conferido novamente pelo conteúdo no script publish.sh. Os dois mapas ficam no artefato Harbor-Places.
 - A gravação original Departure.ogg tem um ciclo de 20 s. Se a chave puder registrar áudio para o criador da experiência, a primeira inclusão tenta um único upload. Para reutilizar um ID aprovado, configure HARBOR_MUSIC nas variáveis do repositório e execute o destino lobby. Se o registro estiver pendente, verifique o Creator Hub antes de repetir qualquer envio.
 

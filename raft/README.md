@@ -1,6 +1,28 @@
-# DON'T SINK! · 0.10.0
+# DON'T SINK! · 1.0.0
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Oficinas e recifes
+
+O menu Fabricar tem quatro categorias. Na primeira, corda, copo, bandagem e vara de pesca ficam disponíveis sem bancada. A fabricação avançada exige estar a até 11 studs da estação correta. A estação pode pertencer a qualquer tripulante.
+
+| Estrutura | Materiais | Utilidade |
+| --- | --- | --- |
+| Bancada básica | 4 madeiras e 1 sucata | Picareta, pá, martelo, bússola, nadadeiras e máscara |
+| Prensa de nácar | 3 madeiras e 2 pedras | Uma lente a cada 2 nácares e 2 areias |
+| Bancada avançada | 6 madeiras e 2 ferros | Equipamentos de combate e de mergulho, munição e carretilha |
+| Farol de bordo | 3 madeiras e 1 lente | Luz noturna na jangada |
+
+A luz de mergulho se acende sob a água e a carretilha aumenta em 30% a velocidade de recolhimento do gancho. Elas funcionam na mochila. Cada gruta tem uma concha que se renova e um baú compartilhado que só reaparece na virada do dia. A mochila cheia impede o consumo do depósito.
+
+O multiplicador de dano contra jogadores cresce 2,5 pontos percentuais a cada dia depois do terceiro até atingir 1,75. A curva está em M.damageCurve, em Scavenge. Os valores são arredondados após considerar proteção. A configuração preserva fome, sede, tempestade e a vida dos inimigos.
+
+Para regenerar os modelos e a animação de fabricação, execute na raiz do repositório os dois comandos abaixo.
+
+```sh
+blender -b --python-exit-code 1 -P raft/art/structures.py
+blender -b raft/art/Angler.blend --python-exit-code 1 -P raft/art/deckhand.py
+```
 
 ## Terror of the Deep
 

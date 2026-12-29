@@ -1,7 +1,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 base=Path(__file__).resolve().parent
-root=ET.parse(base.parent/'DontSink_0.10.0.rbxlx').getroot()
+root=ET.parse(base.parent/'DontSink_1.0.0.rbxlx').getroot()
 items={i.findtext('Properties/string[@name="Name"]'):i for i in root.iter('Item')}
 def add(parent,kind,name,src=None):
     obj=ET.SubElement(parent,'Item',{'class':kind,'referent':'RBX'+format(900000+len(items),'032X')})
@@ -14,6 +14,8 @@ def edit(name,a,b):
     node=items[name].find('Properties/ProtectedString[@name="Source"]')
     assert node.text.count(a)==1,(name,a)
     node.text=node.text.replace(a,b)
+add(items['ServerScriptService'],'ModuleScript','Accounts','Accounts.luau')
+add(items['ReplicatedStorage'],'ModuleScript','Logbook','Logbook.luau')
 add(items['ServerScriptService'],'ModuleScript','Passage','Passage.luau')
 add(add(root,'ReplicatedFirst','ReplicatedFirst'),'LocalScript','Arrival','Arrival.client.luau')
 add(items['ReplicatedStorage'],'ModuleScript','Crossing','Crossing.luau')
@@ -48,7 +50,7 @@ task.spawn(function()
         task.wait(2.2)
     until player:GetAttribute("HudReady")
 end)''')
-edit('VoyageResult','"Nova partida"','"Return to Lobby"')
+edit('VoyageResult','"Nova partida"','"Voltar ao porto"')
 edit('VoyageResult','remote:FireServer("restart")','remote:FireServer("return")')
 edit('VoyageResult','12,151,316,63,17','12,211,316,21,13')
 edit('VoyageResult','function R.show(n,high,over,down,saved)','function R.show(n,high,over,down,saved,newBest)')

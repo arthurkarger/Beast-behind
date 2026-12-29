@@ -19,13 +19,15 @@ def parse(file):
     names=[name(o) for o in allitems]
     scripts={name(i):value(i,'Source').text for i in allitems if i.get('class').endswith('Script')}
     return names,scripts,allitems
-_,base,_=parse('DontSink_0.10.0.rbxlx')
+_,base,_=parse('DontSink_1.0.0.rbxlx')
 n,l,items=parse('Lobby.rbxlx')
 m,s,_=parse('Survival.rbxlx')
 assert 'Raft' not in n and 'Raft' in m and n.count('Pad')==n.count('Sign')==5 and 'Board' in n
-assert set(l)=={'Port','Rooms','Records','Boarding','Crossing','HarborView'} and '114663547468277' in l['Port']
-assert set(s)-set(base)=={'Passage','Arrival','Crossing'} and '8505391483' in s['Passage']
+assert set(l)=={'Port','Rooms','Records','Boarding','Crossing','HarborView','Journal','Logbook','Accounts'} and '114663547468277' in l['Port']
+assert set(s)-set(base)=={'Passage','Arrival','Crossing','Logbook','Accounts'} and '8505391483' in s['Passage']
 assert {k for k,v in base.items() if s[k]!=v}=={'Harvest','Expedition','Salvage','VoyageResult'}
+assert l['Accounts']==s['Accounts'] and l['Logbook']==s['Logbook']
+assert n.count("Enamel")>40 and "Breakwater" in n and "Rigger" in n
 assert s['ReefShark']==Path('raft/src/ReefShark.luau').read_text()
 assert sum(o.get('class')=='SpawnLocation' for o in items)==1
 assert {name(o) for o in items if o.get('class')=='RemoteEvent'}=={'Port','Top'}

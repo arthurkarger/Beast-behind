@@ -1,7 +1,7 @@
 -- Shared constants, kinematics and inventory operations. World coordinates.
 local M = {
     range=40, chargeTime=1.05, reelSpeed=24, reach=7.5, maxCargo=3,
-    radius=2.35, slots=30, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
+    radius=2.35, slots=30, maxSlots=36, hotbar=6, interval=2.85, limit=11, floor=8, barrelGap=34,
     window=1.32,rodCost={Wood=3,Rope=1},
     items={
         Rod={name="Vara de pesca",type="Ferramenta",desc="Segure e solte para lançar. Fisgue no sinal!",max=1},
@@ -51,16 +51,35 @@ function M.tier(day)
         if day>=d.day then return d end
     end
 end
-M.recipes={Spade={Wood=2,Scrap=2},Ammo={Wood=2,Iron=1},Fins={Plastic=4,Rope=1},Mask={Glass=1,Plastic=2},
+M.damageCurve={grace=3,rate=.025,cap=1.75}
+function M.hit(base,day)
+    local c=M.damageCurve
+    local days=math.max(0,(day or M.currentDay or 1)-c.grace)
+    return math.floor(base*math.min(c.cap,1+c.rate*days)+.5)
+end
+M.recipes={Lens={Pearl=2,Sand=2},Beacon={Lens=1,Copper=1,Glass=1},Reel={Iron=1,Lens=1,Rope=1},Spade={Wood=2,Scrap=2},Ammo={Wood=2,Iron=1},Fins={Plastic=4,Rope=1},Mask={Glass=1,Plastic=2},
     Compass={Scrap=3,Copper=1},DepthGun={Iron=3,Copper=2,Rope=2},Fang={Tooth=1,Hide=1,Wood=2},Rod=M.rodCost,Axe={Wood=3,Rope=1},Pick={Wood=3,Rope=1},Spear={Wood=4,Rope=1},
     Hammer={Wood=2,Scrap=1},Bandage={Leaf=3},Cup={Plastic=2},
     Tank={Glass=2,Copper=1,Plastic=3},Vest={Iron=2,Rope=2},IronSpear={Iron=1,Wood=3,Rope=1},
     Harpoon={Iron=2,Copper=1,Rope=2}}
-M.recipeList={"Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon","Spade","Ammo","Fins","Mask","Compass","DepthGun","Fang"}
+M.categories={
+    {"Básicos","Rope","Cup","Bandage","Rod","Lens"},
+    {"Ferramentas","Axe","Pick","Hammer","Spade","Compass","Reel"},
+    {"Mergulho","Fins","Mask","Tank","Beacon"},
+    {"Combate","Spear","Vest","IronSpear","Harpoon","Ammo","DepthGun","Fang"},
+}
+M.requires={Lens="Press",Pick="Bench",Spade="Bench",Hammer="Bench",Mask="Bench",Fins="Bench",Compass="Bench",
+    Beacon="Forge",Reel="Forge",Tank="Forge",Vest="Forge",IronSpear="Forge",Harpoon="Forge",Ammo="Forge",DepthGun="Forge",Fang="Forge"}
+M.recipeList={"Lens","Beacon","Reel","Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon","Spade","Ammo","Fins","Mask","Compass","DepthGun","Fang"}
 M.tools={Spade="Cavar",Fang="Golpear",CoralBlade="Golpear",DepthGun="Disparar",Harpoon="Disparar",IronSpear="Golpear",Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
 local function item(k,name,category,desc,max)
     M.items[k]={name=name,type=category,desc=desc,max=max or 1}
 end
+item("Pearl","Nácar","Material","Abra baús e colete conchas no leito marinho.",30)
+item("Lens","Lente polida","Componente","Use na bancada avançada ou no farol da jangada.",12)
+item("Beacon","Luz de mergulho","Equipamento","Na mochila, ilumina os recifes sob a água.")
+item("Reel","Carretilha","Ferramenta","Na mochila, recolhe o gancho 30% mais rápido.")
+item("Sunken","Baú submerso","Exploração","Recupere nácar e metal no fundo do mar.")
 item("Cup","Copo","Recipiente","Chuva: olhe para cima e segure. Mar: use na borda.")
 item("SaltCup","Água do mar","Recipiente","Use no purificador com madeira.")
 item("FreshCup","Água potável","Bebida","+42 água • devolve o copo")
@@ -231,7 +250,7 @@ function M.bag()
 end
 -- Transactional, including mixed barrels. Never consume a partial reward.
 function M.deposit(bag,loot,size)
-    size=size or M.slots
+    size=size or math.max(#bag,M.slots)
     local out={}
     for i=1,size do
         local slot=bag[i]

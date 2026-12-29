@@ -78,7 +78,7 @@ return function(folder,Motion,M,splash,sound)
         if distance>65 then return end
         local gain=.5*clamp(1-distance/65)
         sound("impact_water.mp3",isWood and .91 or .68,gain)
-        splash(location,isWood and 11 or 15,false)
+        splash(location,isWood and 11 or 15,false,true)
         if not isWood then return end
         sound("action_jump_land.mp3",.66,gain*.9)
         for i,d in ipairs(wood) do

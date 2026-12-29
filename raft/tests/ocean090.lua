@@ -21,7 +21,7 @@ for k,rows in pairs(C) do
     assert(marker,k)
     total=total+1
 end
-assert(total==35 and #rig.pivots==7 and #rig.shapes>=40)
+assert(total==36 and #rig.pivots==7 and #rig.shapes>=40)
 for _,name in ipairs({"idle","walk","run","swim","hold","pull","scuttle"}) do
     local clip=C[name]
     for j=2,32 do assert(math.abs(math.abs(clip[1][j])-math.abs(clip[#clip][j]))<2,name) end
@@ -53,4 +53,4 @@ assert(early>late and big>loss and reduced<big)
 assert(M.tier(22).chase>M.tier(21).chase and M.tier(80).gap>M.tier(800).gap)
 local rng={NextInteger=function() return 2 end}
 assert(rules.loot(rng,3).Glass==2 and rules.loot(rng,2).Bandage and not rules.loot(rng,1).Iron)
-print("OK: 35 clips, loop continuity, 7 crab bones, UVs, recipes, air, storms, high days and chests")
+print("OK: 36 clips, loop continuity, 7 crab bones, UVs, recipes, air, storms, high days and chests")

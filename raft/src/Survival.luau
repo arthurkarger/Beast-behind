@@ -66,7 +66,7 @@ return function(M,B,api,rng,rootOf,deck,idle,publish)
         meters(p,s)
     end
     function S.consume(p,s,t,i,key)
-        if t<s.meal or type(i)~="number" or i%1~=0 or i<1 or i>M.slots then return end
+        if t<s.meal or type(i)~="number" or i%1~=0 or i<1 or i>#s.bag then return end
         local item=s.bag[i]
         local recipe=item and M.items[item.k]
         if not recipe or item.k~=key or not recipe.food then return end

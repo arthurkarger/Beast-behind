@@ -44,7 +44,7 @@ return function(ui,remote,B,M,Kit,actions)
         return {frame=root,zoom=scale(root),width=width,height=height,leave=leave,title=titleLabel}
     end
     local pages={menu=window("BuildMenu","Construir",646,406),
-        craft=window("CraftRope","Fabricar",382,496),chest=window("SharedChest","Baú compartilhado",690,424)}
+        craft=window("Workshop","Oficina",604,400),chest=window("SharedChest","Baú compartilhado",690,424)}
     local menu=pages.menu.frame
     local remove=button(menu,"Remove","Remover"..(ui.mobile and "" or "   X"),429,10,142,39,red,actions.remove)
     local tabs,rows={},{}
@@ -133,54 +133,101 @@ return function(ui,remote,B,M,Kit,actions)
         row.wood,row.rope=wood,rope
     end
     local craft=pages.craft.frame
-    local card=box(craft,"Recipe",px(16,70),px(350,154),ink,16)
-    picture(card,9,18,105,"Rope")
-    text(card,"Item","Corda",115,13,208,40,27)
-    local fiberCount=text(card,"FiberCount","",119,60,209,34,21,aqua)
-    picture(card,125,59,34,"Leaf")
-    text(card,"Cost","2 fibras por corda",116,102,211,33,17)
-    local count=text(craft,"Quantity","1",90,244,80,55,26)
+    local card=box(craft,"Recipe",px(256,114),px(332,270),ink,16)
+    local preview=picture(card,9,6,68,"Rope")
+    local function line(p,n,x,y,width,h,sz,color)
+        local l=text(p,n,"",x,y,width,h,sz,color)
+        l.TextXAlignment=Enum.TextXAlignment.Left
+        l.TextWrapped=true
+        return l
+    end
+    local label=line(card,"Item",86,6,239,34,21,gold)
+    local station=line(card,"Station",86,40,237,27,16,aqua)
+    local desc=line(card,"Description",14,71,305,47,16,cream)
+    local materials={}
+    for i=1,3 do materials[i]=line(card,"Ingredient"..i,14,118+(i-1)*25,300,25,17,aqua) end
+    local category,key=1,"Rope"
+    local categories,recipes={},{}
+    local draw
+    local function choose(i,k)
+        category,key,panel.n=i,k,1
+        draw()
+    end
+    for i,g in ipairs(M.categories) do
+        local b,l,f=button(craft,"Group"..i,g[1],16+(i-1)*144,60,138,40,sea,function()
+            choose(i,g[2])
+        end,17)
+        categories[i]={node=b,title=l,fill=f}
+    end
+    -- Seven fixed slots keep mobile allocation and icon count bounded.
+    for i=1,7 do
+        local row={}
+        local b,_,f,face=button(craft,"Recipe"..i,"",16,112+(i-1)*39,228,34,ink,function()
+            if row.k then choose(category,row.k) end
+        end)
+        row.b,row.fill,row.set=b,f,picture(face,5,0,34)
+        row.title=line(face,"Name",46,0,178,34,16,cream)
+        recipes[i]=row
+    end
+    local qty=text(card,"Quantity","1",53,146,46,42,20,cream)
     local function quantity(n)
-        local available=B.total(ui.bag,"Leaf")
-        panel.n=math.clamp(n,1,math.max(1,math.floor(available/2)))
-        local ok=available>=2*panel.n
-        count.Text=tostring(panel.n)
-        fiberCount.Text=available.." / "..(2*panel.n)
-        fiberCount.TextColor3=ok and aqua or gold
-        panel.craftFill.BackgroundColor3=ok and aqua or blue
-        panel.craftTitle.TextColor3=ok and ink or cream
-        panel.craftTitle.Text=ok and ("Fabricar "..panel.n..(panel.n==1 and " corda" or " cordas")) or "Faltam fibras"
+        panel.n=math.clamp(n,1,math.max(1,math.floor(B.total(ui.bag,"Leaf")/2)))
+        draw()
     end
-    button(craft,"Minus","−",18,244,64,55,blue,function() quantity(panel.n-1) end,26)
-    button(craft,"Plus","+",178,244,64,55,blue,function() quantity(panel.n+1) end,26)
-    button(craft,"Max","Máx.",255,244,108,55,blue,function() quantity(750) end,19)
-    local _,craftTitle,craftFill=button(craft,"Make","Fabricar",18,318,345,68,aqua,function()
-        if B.total(ui.bag,"Leaf")>=panel.n*2 then remote:FireServer("craft",panel.n) else ui:note("Colete folhas para obter fibras") end
-    end,23)
-    panel.craftTitle,panel.craftFill=craftTitle,craftFill
-    local index=1
-    local _,_,_,rodFace=button(craft,"Rod","",65,400,252,76,sea,function()
-        remote:FireServer("craft",M.recipeList[index])
-    end)
-    local pictureOf=picture(rodFace,3,13,48,"Rod")
-    local itemTitle=text(rodFace,"Title","",49,4,196,32,17,gold)
-    local price=text(rodFace,"Cost","",47,34,198,34,15,cream)
-    price.TextWrapped=true
-    local function recipe(step)
-        index=(index+step-1)%#M.recipeList+1
-        local key=M.recipeList[index]
-        pictureOf(key)
-        itemTitle.Text=M.items[key].name
-        local costs={}
-        for _,k in ipairs({"Wood","Plastic","Scrap","Leaf","Rope","Iron","Copper","Glass","Tooth","Hide"}) do
-            local n=M.recipes[key][k]
-            if n then costs[#costs+1]=n.." "..M.items[k].name end
+    local minus=button(card,"Minus","−",8,149,42,37,blue,function() quantity(panel.n-1) end,24)
+    local plus=button(card,"Plus","+",103,149,42,37,blue,function() quantity(panel.n+1) end,24)
+    local max=button(card,"Max","Máx.",155,149,92,37,blue,function() quantity(750) end,17)
+    local _,title,fill=button(card,"Make","Fabricar",12,205,308,52,aqua,function()
+        remote:FireServer("craft",key=="Rope" and panel.n or key)
+    end,20)
+    draw=function()
+        for i,c in ipairs(categories) do
+            c.fill.BackgroundColor3=i==category and gold or sea
+            c.title.TextColor3=i==category and ink or cream
         end
-        price.Text=table.concat(costs," + ")
+        for i,r in ipairs(recipes) do
+            local k=M.categories[category][i+1]
+            r.b.Visible=k~=nil
+            r.k=k
+            if k then
+                r.set(k)
+                r.title.Text=M.items[k].name
+                r.fill.BackgroundColor3=key==k and blue or ink
+            end
+        end
+        local info=M.items[key]
+        preview(key)
+        label.Text=info.name..(key=="Ammo" and " ×4" or "")
+        desc.Text=info.desc
+        local needed=M.requires[key]
+        station.Text=needed and B.types[needed][1] or "À mão"
+        local rope=key=="Rope"
+        qty.Visible,plus.Visible,minus.Visible,max.Visible=rope,rope,rope,rope
+        if rope then panel.n=math.min(panel.n,math.max(1,math.floor(B.total(ui.bag,"Leaf")/2))) end
+        qty.Text=tostring(panel.n)
+        local cost=rope and {Leaf=panel.n*2} or M.recipes[key]
+        local keys={}
+        for k in pairs(cost) do table.insert(keys,k) end
+        table.sort(keys)
+        for i,l in ipairs(materials) do
+            local k=keys[i]
+            l.Visible=k~=nil
+            if k then
+                local n=B.total(ui.bag,k)
+                l.Text=M.items[k].name.."     "..n.." / "..cost[k]
+                l.TextColor3=n>=cost[k] and aqua or gold
+            end
+        end
+        local ok=B.canPay(ui.bag,cost)
+        title.Text=ok and "Fabricar" or "Faltam materiais"
+        title.TextColor3=ok and ink or cream
+        fill.BackgroundColor3=ok and aqua or sea
     end
-    button(craft,"Previous","‹",13,400,45,76,blue,function() recipe(-1) end,30)
-    button(craft,"Next","›",324,400,45,76,blue,function() recipe(1) end,30)
-    recipe(0)
+    function panel:selectStation(k)
+        for i,g in ipairs(M.categories) do
+            for j=2,#g do if M.requires[g[j]]==k then choose(i,g[j]) return end end
+        end
+    end
     local chest=pages.chest.frame
     local deposit= text(chest,"Deposit","Mochila   •   Depositar",14,52,382,31,20,aqua)
     local withdraw=text(chest,"Withdraw","Baú   •   Retirar",408,52,264,31,20,gold)
@@ -188,7 +235,7 @@ return function(ui,remote,B,M,Kit,actions)
     tip.TextWrapped=true
     local grids={}
     for _,inBag in ipairs({true,false}) do
-        local n=inBag and M.slots or B.storage
+        local n=inBag and M.maxSlots or B.storage
         local cols=inBag and 6 or 4
         local grid={}
         grids[inBag and 1 or 2]=grid
@@ -233,18 +280,33 @@ return function(ui,remote,B,M,Kit,actions)
     local function resize()
         local width,height=screen.AbsoluteSize.X,screen.AbsoluteSize.Y
         local portrait=height>width and width<525
-        pages.menu.width,pages.menu.height=portrait and 444 or 646,portrait and 573 or 406
-        pages.chest.width,pages.chest.height=portrait and 420 or 690,portrait and 666 or 424
+        pages.menu.width,pages.menu.height=portrait and 444 or 646,portrait and 605 or 406
+        pages.chest.width,pages.chest.height=portrait and 420 or 690,portrait and 730 or 488
+        pages.craft.width,pages.craft.height=portrait and 356 or 604,portrait and 594 or 400
+        for i,tab in ipairs(categories) do
+            tab.node.Position=portrait and px(22+(i-1)%2*165,58+math.floor((i-1)/2)*47) or px(16+(i-1)*144,60)
+        end
+        for i,r in ipairs(recipes) do
+            local width=portrait and 158 or 228
+            r.b.Position=portrait and px(14+(i-1)%2*169,154+math.floor((i-1)/2)*39) or px(16,112+(i-1)*39)
+            r.b.Size=px(width,34)
+            local face=r.fill.Parent
+            face.Size=px(width,34)
+            r.fill.Size=px(width,34)
+            r.title.Size=px(width-46,34)
+            r.title.TextSize=portrait and 13 or 16
+        end
+        card.Position=portrait and px(12,312) or px(256,114)
         remove.Position=px(pages.menu.width-217,10)
         for i,tab in ipairs(tabs) do
-            tab.node.Position=portrait and px(16+(i-1)%2*210,64+math.floor((i-1)/2)*55) or px(16,64+(i-1)*55)
+            tab.node.Position=portrait and px(16+(i-1)%2*210,64+math.floor((i-1)/2)*41) or px(16,64+(i-1)*pitch)
         end
-        for i,row in ipairs(rows) do row.b.Position=px(portrait and 23 or 232,(portrait and 232 or 64)+66*(i-1)) end
-        withdraw.Position=portrait and px(78,419) or px(408,52)
-        tip.Position=portrait and px(286,466) or px(422,292)
+        for i,row in ipairs(rows) do row.b.Position=px(portrait and 23 or 232,(portrait and 270 or 64)+66*(i-1)) end
+        withdraw.Position=portrait and px(78,483) or px(408,52)
+        tip.Position=portrait and px(286,530) or px(422,292)
         tip.Size=portrait and px(119,150) or px(236,83)
         for i,c in ipairs(grids[2]) do
-            c.node.Position=px((portrait and 19 or 420)+(i-1)%4*64,(portrait and 455 or 91)+math.floor((i-1)/4)*64)
+            c.node.Position=px((portrait and 19 or 420)+(i-1)%4*64,(portrait and 519 or 91)+math.floor((i-1)/4)*64)
         end
         for _,page in pairs(pages) do
             page.frame.Size=px(page.width,page.height)
@@ -264,11 +326,12 @@ return function(ui,remote,B,M,Kit,actions)
     resize()
     function panel:refresh()
         if self.mode=="menu" then showGroup(self.group)
-        elseif self.mode=="craft" then quantity(self.n)
+        elseif self.mode=="craft" then draw()
         elseif self.mode=="chest" then
             for j,grid in ipairs(grids) do
                 local inventory=j==1 and ui.bag or self.slots
                 for i,c in ipairs(grid) do
+                    c.node.Visible=i<=#inventory
                     local slot=inventory[i]
                     c.set(slot and slot.k or nil)
                     c.label.Text=slot and slot.k~="Hook" and tostring(slot.n) or ""

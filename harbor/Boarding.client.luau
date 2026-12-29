@@ -49,7 +49,7 @@ local function fit()
 end
 screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 local redraw
-local open=cell(screen,0,0,168,44,"Choose a pier",gold,ink,19,function()
+local open=cell(screen,0,0,168,44,"Escolher píer",gold,ink,19,function()
     if current then return end
     chooser=true
     redraw()
@@ -91,9 +91,9 @@ local function card(h,title,right,color)
     else cell(panel,236,0,140,56,right,nil,aqua,19).TextXAlignment=Enum.TextXAlignment.Right end
 end
 local function choose()
-    card(350,"Choose a pier","")
-    cell(panel,288,12,88,32,"Close",gold,ink,16,function() chooser=false redraw() end)
-    if not rooms then cell(panel,20,152,356,48,"Connecting...") return end
+    card(350,"Escolher píer","")
+    cell(panel,288,12,88,32,"Fechar",gold,ink,16,function() chooser=false redraw() end)
+    if not rooms then cell(panel,20,152,356,48,"Conectando...") return end
     for i,r in ipairs(rooms) do
         local y=68+(i-1)*55
         local available=r.state=="Available"
@@ -103,14 +103,14 @@ local function choose()
         local row=cell(panel,20,y,356,47,"",off,white,15,cb)
         cell(row,6,5,42,37,"0"..i,colors[i],ink,18)
         buttons[i]=cell(row,52,0,210,47,"",nil,white,15)
-        cell(row,264,5,86,37,available and "Create" or joinable and "Join" or "Busy",
+        cell(row,264,5,86,37,available and "Criar" or joinable and "Entrar" or "Ocupado",
             cb and aqua or ink,cb and ink or soft,16)
     end
 end
 local function leave() remote:FireServer("leave") end
 local function config(i)
-    card(308,"Create a Party","PIER 0"..i,colors[i])
-    cell(panel,20,62,200,24,"PARTY SIZE",nil,soft,13).TextXAlignment=Enum.TextXAlignment.Left
+    card(308,"Criar sala","PÍER 0"..i,colors[i])
+    cell(panel,20,62,200,24,"TAMANHO DO GRUPO",nil,soft,13).TextXAlignment=Enum.TextXAlignment.Left
     local options={}
     local function refresh()
         for j,f in ipairs(options) do
@@ -122,20 +122,20 @@ local function config(i)
     for j=1,5 do
         options[j]=cell(panel,20+(j-1)*73,90,64,44,tostring(j),off,white,23,function() count=j refresh() end)
     end
-    for j,str in ipairs({"Public","Friends Only","Auto 20s","Manual"}) do
+    for j,str in ipairs({"Pública","Só amigos","Auto 20s","Manual"}) do
         options[j+5]=cell(panel,j%2==1 and 20 or 203,j<=2 and 144 or 192,173,39,str,off,white,17,function()
             if j<=2 then private=j==2 else auto=j==3 end
             refresh()
         end)
     end
     refresh()
-    cell(panel,20,244,120,46,"Cancel",red,ink,18,leave)
-    cell(panel,150,244,226,46,"Create",gold,ink,21,function() remote:FireServer("create",count,private,auto) end)
+    cell(panel,20,244,120,46,"Cancelar",red,ink,18,leave)
+    cell(panel,150,244,226,46,"Criar",gold,ink,21,function() remote:FireServer("create",count,private,auto) end)
 end
 local function waitForCrew(i,r)
     local lead=r.ids[1]==me.UserId
-    card(278,"Pier 0"..i,#r.ids.."/"..r.cap.." Players")
-    cell(panel,20,64,356,28,"Leader    •    "..r.names[1],nil,gold,17)
+    card(278,"Pier 0"..i,#r.ids.."/"..r.cap.." jogadores")
+    cell(panel,20,64,356,28,"Líder    •    "..r.names[1],nil,gold,17)
     for j=1,r.cap do
         local x=20+(5-r.cap)*36.5+(j-1)*73
         local slot=cell(panel,x,100,64,54,r.ids[j] and "" or "+",j==1 and gold or off,soft,25)
@@ -153,8 +153,8 @@ local function waitForCrew(i,r)
         local track=cell(panel,20,197,356,5,"",ink)
         bar=cell(track,0,0,356,5,"",aqua)
     end
-    cell(panel,20,216,lead and 120 or 356,46,"Leave",red,ink,18,leave)
-    if lead then cell(panel,150,216,226,46,"Start",gold,ink,21,function() remote:FireServer("start") end) end
+    cell(panel,20,216,lead and 120 or 356,46,"Sair",red,ink,18,leave)
+    if lead then cell(panel,150,216,226,46,"Iniciar",gold,ink,21,function() remote:FireServer("start") end) end
 end
 local function tickUI()
     local now=workspace:GetServerTimeNow()
@@ -162,15 +162,17 @@ local function tickUI()
         local left=r.ends and math.max(0,math.ceil(r.ends-now))
         local status=r.state
         if status=="Countdown" or status=="Waiting" then
-            status=#r.ids.."/"..r.cap..(r.private and " Friends" or " Players")..(left and "  •  "..left.."s" or "")
-        elseif status=="Configuration" then status="Setting up" end
+            status=#r.ids.."/"..r.cap..(r.private and " amigos" or " jogadores")..(left and "  •  "..left.."s" or "")
+        elseif status=="Configuration" then status="Configurando"
+        elseif status=="Available" then status="Disponível"
+        elseif status=="Teleporting" then status="Embarcando" end
         if buttons[i] then buttons[i].Text=status end
         if signs[i] and signs[i].Text~=status then
             signs[i].Text=status
             signs[i].TextColor3=hex(r.state=="Available" and aqua or gold)
         end
         if current==i and timer then
-            timer.Text=(r.private and "Friends Only" or "Public").."   •   "..(left and "Departing in "..left.."s" or "Waiting for leader")
+            timer.Text=(r.private and "Só amigos" or "Pública").."   •   "..(left and "Partida em "..left.."s" or "Aguardando o líder")
             if bar then bar.Size=uv(math.clamp((r.ends-now)/20,0,1),1) end
         end
     end
@@ -180,11 +182,12 @@ redraw=function()
     panel,scale,timer,bar,buttons=nil,nil,nil,nil,{}
     local r=current and rooms[current]
     open.Visible=not r and not chooser
+    me:SetAttribute("Boarding",not open.Visible)
     if loading then loading.Enabled=r~=nil and r.state=="Teleporting" end
     if r then
         if r.state=="Configuration" then config(current)
         elseif r.state=="Teleporting" then
-            if not loading then card(76,"Preparing...","PIER 0"..current,colors[current]) end
+            if not loading then card(76,"Preparando...","PÍER 0"..current,colors[current]) end
         else waitForCrew(current,r) end
     elseif chooser then choose() end
     tickUI()
@@ -226,7 +229,7 @@ for i=1,5 do
         face.CanvasSize=px(400,110)
         face.ResetOnSpawn=false
         face.Parent=playerGui
-        cell(face,0,0,400,110,"PIER  0"..i,ink,colors[i],65)
+        cell(face,0,0,400,110,"PÍER  0"..i,ink,colors[i],65)
         local b=Instance.new("BillboardGui")
         b.Adornee=sign
         b.Size=uv(12,2.5)

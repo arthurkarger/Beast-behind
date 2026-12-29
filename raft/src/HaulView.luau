@@ -38,13 +38,19 @@ local function ball(size,col)
 end
 local pool,index={},0
 for i=1,36 do pool[i]={p=ball(.2,rgb(255,255,255))} end
-local function splash(pos,count,gold)
+local function splash(pos,count,gold,ring,breach)
     for i=1,count do
         index=index%#pool+1
         local d=pool[index]
         local a=i*2.4+math.random()
         d.t,d.pos,d.speed=clock(),pos,v(sin(a)*3,4+math.random()*4,math.cos(a)*3)
-        d.life=gold and .46 or .37
+        d.ring,d.breach=ring,breach
+        if ring then
+            local theta=i*2*pi/count
+            local spread=breach and (8+i%6) or 5.6
+            d.speed=v(sin(theta)*spread,breach and 9+(i%7) or 2+1.9*(i%2),math.cos(theta)*spread)
+        end
+        d.life=breach and .83 or gold and .46 or .37
         d.p.Color=gold and rgb(255,198,70) or (i%2==0 and rgb(112,237,255) or rgb(255,255,255))
         d.p.Transparency=0
     end
@@ -52,7 +58,7 @@ end
 view.sound,view.splash=sound,splash
 function view.buildEffect(pos,removing)
     if (workspace.CurrentCamera.CFrame.Position-pos).Magnitude>65 then return end
-    splash(pos+v(0,.7,0),9,true)
+    splash(pos+v(0,1,0),12,true,true)
     sound("action_jump_land.mp3",removing and .82 or 1.32,.34)
 end
 function view.chime() sound("volume_slider.ogg",.76,.26) end
@@ -91,6 +97,10 @@ function view.action(p,key,stamp,prop)
             if arm and (workspace.CurrentCamera.CFrame.Position-arm.Position).Magnitude<38 then
                 if key=="drink" then sound("impact_water.mp3",1.8,.16)
                 elseif key=="eat" then sound("action_footsteps_plastic.mp3",1.78,.18,.22)
+                elseif key=="craft" or key=="chest" then
+                    sound("action_jump_land.mp3",key=="craft" and 1.58 or .85,.34)
+                    splash(arm.CFrame*v(0,-.76,0),10,true,true)
+                    if p==player then view.chime() end
                 elseif key=="plant" or key=="harvest" or key=="station" then
                     sound("action_jump_land.mp3",1.65,.21)
                     splash(arm.CFrame*v(0,-.84,0),4,true)
@@ -389,9 +399,9 @@ function view.update(t,dt)
             local age=math.max(0,t-d.t)
             if age>=d.life then d.p.Transparency=1 d.t=nil
             else
-                d.p.Position=d.pos+d.speed*age-v(0,17*age*age,0)
-                local size=.22*(1-(age/d.life)^2)
-                d.p.Size=v(size,size,size)
+                d.p.Position=d.pos+d.speed*age-v(0,(d.breach and 16 or d.ring and 8 or 17)*age*age,0)
+                local size=math.max(.05,(d.breach and .76 or d.ring and .32 or .22)*(1-(age/d.life)^2))
+                d.p.Size=v(size,d.breach and size*1.72 or size,size)
             end
         end
     end

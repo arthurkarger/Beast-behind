@@ -9,6 +9,17 @@ local view=require(Rep:WaitForChild("HaulView"))
 local ui=require(Rep:WaitForChild("PackView"))(remote)
 local deck=workspace:WaitForChild("Raft"):WaitForChild("Deck")
 view.reef=require(Rep:WaitForChild("ReefView"))(M,deck,ui)
+-- Per-player paint on the shared hull, without competing color changes by crew members.
+local function paint()
+    if not player:GetAttribute("PassRaft") then return end
+    local tint=({"2BCBB6","FF7359","7677F5"})[player:GetAttribute("Trim") or 1]
+    for _,piece in ipairs(deck.Parent.Hull.Beams:GetChildren()) do
+        if piece.Name=="Teak trim" then piece.Color=Color3.fromHex(tint) end
+    end
+end
+player:GetAttributeChangedSignal("PassRaft"):Connect(paint)
+player:GetAttributeChangedSignal("Trim"):Connect(paint)
+paint()
 local center=M.flat(deck.Position)
 local function clock() return workspace:GetServerTimeNow() end
 local function root()
@@ -134,6 +145,34 @@ end)
 ui.cancel.Activated:Connect(cancel)
 player.CharacterRemoving:Connect(function() holding=nil end)
 Players.PlayerRemoving:Connect(view.leave)
+local tutorial=ui.widgets.text(ui.screen,"FirstWatch","",0,0,325,34,15,Color3.fromHex("FFF9E9"),2)
+tutorial.Position=UDim2.new(.5,0,0,70)
+tutorial.AnchorPoint=Vector2.new(.5,0)
+tutorial.TextWrapped=true
+tutorial.Visible=false
+local function fitHint()
+    tutorial.Size=UDim2.fromOffset(math.max(90,math.min(325,ui.screen.AbsoluteSize.X-36)),38)
+end
+ui.screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHint)
+fitHint()
+local B=require(Rep:WaitForChild("BuildRules"))
+local goal,nextTip=1,0
+local function guide(t)
+    if t<nextTip then return end
+    nextTip=t+.4
+    local voyage=Rep:GetAttribute("Voyage") or ""
+    local bag=ui.bag
+    if goal>4 or not bag or not voyage:match("^1|Active|") or ui.open or ui.block or results.blocked then
+        tutorial.Visible=false
+        return
+    end
+    if goal==1 and B.total(bag,"Leaf")>=2 then goal=2 end
+    if goal==2 and B.total(bag,"Rope")>0 then goal=3 end
+    if goal==3 and (M.layout.count>0 or B.total(bag,"Wood")>=4) then goal=4 end
+    if goal==4 and M.layout.count>0 then goal=5 end
+    tutorial.Text=({"Lance o gancho e recolha 2 fibras","Mochila → Fabricar → Corda","Junte 4 madeiras para ampliar a jangada","Construir → Fundações → Madeira"})[goal] or ""
+    tutorial.Visible=goal<5
+end
 remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
     depths.receive(op,a,b,c,d,extra)
     if op=="score" then results.show(a,b,c,d,extra)
@@ -170,6 +209,7 @@ remote:FireServer("sync")
 Run.RenderStepped:Connect(function(dt)
     center=M.flat(deck.Position)
     local t=clock()
+    guide(t)
     view.reef.update(t,center)
     if frozen or results.blocked then view.update(t,dt) return end
     local part=root()

@@ -155,7 +155,8 @@ local function award(p,s,id)
 end
 local B=require(Rep:WaitForChild("BuildRules"))
 local server=game:GetService("ServerScriptService")
-local api={pack=pack,send=send,all=all,users=users}
+local accounts=server:FindFirstChild("Accounts") and require(server.Accounts)
+local api={accounts=accounts,pack=pack,send=send,all=all,users=users}
 function api.perform(p,key,prop) all("perform",p,key,now(),prop) end
 function api.setRain(value) Rep:SetAttribute("Shower",value) end
 function api.clearSky(origin)
@@ -193,6 +194,16 @@ local function attachPlayer(p)
     life.reset(s,false)
     idle(p,s,t,"equip")
     crew.attach(p,s)
+    if accounts then
+        accounts.start(p,s,function()
+            if users[p]~=s then return end
+            for i=#s.bag+1,M.maxSlots do s.bag[i]=false end
+            pack(p,s)
+        end,function()
+            return users[p]==s and s.down and not crew.over and not s.loading
+                and not p:GetAttribute("Returning") and not terror.protected()
+        end,function() crew.recover(p,s) end)
+    end
     p.CharacterRemoving:Connect(function()
         if users[p] then s.chest=nil abort(p,s,now()) end
     end)
@@ -312,7 +323,7 @@ local function request(p,op,a,b,c,d,e)
             s.selected=a
             idle(p,s,t,"equip")
             pack(p,s)
-        elseif op=="move" and integer(a,M.slots) and integer(b,M.slots) then
+        elseif op=="move" and integer(a,#s.bag) and integer(b,#s.bag) then
             M.move(s.bag,a,b)
             idle(p,s,t,"equip")
             pack(p,s)
@@ -375,7 +386,7 @@ local function stepPlayer(p,s,t,dt)
         local prev=r.point
         local delta=dest-prev
         local d=delta.Magnitude
-        local amount=math.min(d,math.min(dt,age)*M.reelSpeed)
+        local amount=math.min(d,math.min(dt,age)*M.reelSpeed*(B.total(s.bag,"Reel")>0 and 1.3 or 1))
         r.point=d>0 and prev+delta*(amount/d) or dest
         -- Sweep the full segment, even after a slow server frame.
         local hits={}
@@ -490,6 +501,7 @@ Run.Heartbeat:Connect(function()
     center=M.flat(deck.Position)
     if not drift or not voyage.active(t) then last=t return end
     local day=world.events and world.events.current
+    M.currentDay=day and day.day or M.currentDay
     terror.step(t)
     if terror.protected() then last=t return end
     depths.step(day,t)

@@ -151,14 +151,22 @@ for _,touch in ipairs({false,true}) do
             seen=seen+1
         end
     end
-    assert(seen==25)
+    assert(seen==29)
     bag[5]={k="Leaf",n=9}
     workshop:modeTo("craft")
-    local craft=child(modal,"CraftRope")
-    child(craft,"Rod").Activated:fire()
-    assert(sent[1]=="craft" and sent[2]=="Rod")
-    child(craft,"Max").Activated:fire()
-    child(craft,"Make").Activated:fire()
+    local craft=child(modal,"Workshop")
+    local detail=child(craft,"Recipe")
+    for i,group in ipairs(M.categories) do
+        child(craft,"Group"..i).Activated:fire()
+        for j=2,#group do
+            child(craft,"Recipe"..(j-1)).Activated:fire()
+            child(detail,"Make").Activated:fire()
+            assert(sent[1]=="craft" and sent[2]==(group[j]=="Rope" and 1 or group[j]))
+        end
+    end
+    child(craft,"Group1").Activated:fire()
+    child(detail,"Max").Activated:fire()
+    child(detail,"Make").Activated:fire()
     assert(sent[1]=="craft" and sent[2]==4)
     workshop.id,workshop.slots,workshop.version=5,{{k="Rope",n=2}},1
     workshop:modeTo("chest")
@@ -167,6 +175,12 @@ for _,touch in ipairs({false,true}) do
     assert(sent[1]=="transfer" and sent[2]==5 and sent[3]=="out" and sent[4]==1 and sent[5]==1 and sent[6]=="Rope")
     child(chest,"Pack5").Activated:fire()
     assert(sent[3]=="in" and sent[4]==5 and sent[6]=="Leaf")
+    assert(not child(pack,"Slot36").Visible and not child(chest,"Pack36").Visible)
+    for i=31,36 do bag[i]=false end
+    bag[36]={k="Pearl",n=1}
+    ui:setBag(bag,1)
+    workshop:refresh()
+    assert(child(pack,"Slot36").Visible and child(chest,"Pack36").Visible)
     workshop:modeTo("place","Foundation")
     assert(ui.block and not bar.Visible and child(screen,"BuildActions").Visible)
     workshop:modeTo("idle")
@@ -238,5 +252,5 @@ for _,touch in ipairs({false,true}) do
     H.update(part,15,"idle")
     assert(not cue.Visible and not marker.Visible and not child(screen,"Vitals").Visible)
     Vector3.new,Vector2.new=oldV,oldV2
-    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 25 menu choices, multi-craft and chest transfers")
+    print(touch and "Touch" or "Mouse","OK: seven layouts, stack move, charge, cancel, grouped loot, no idle allocations, compact prompt, fishing UI, 29 menu choices, multi-craft and chest transfers")
 end

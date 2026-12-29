@@ -3,12 +3,20 @@ from pathlib import Path
 import re, subprocess, tempfile
 base = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as d:
-    for name in ('angler', 'survival', 'building', 'shark', 'reef', 'ocean090', 'deep', 'deepview', 'helm', 'pose', 'playback'):
+    for name in ('angler', 'survival', 'building', 'shark', 'reef', 'ocean090', 'deep', 'deepview', 'helm', 'pose', 'playback', 'pack', 'release', 'voyage', 'rescue', 'reefview', 'accounts'):
         test = (base / 'tests' / (name+'.lua')).read_text()
         modules = sorted(set(re.findall(r'dofile\("([^"]+)"\)', test)))
+        if name=='reefview':
+            modules.extend('src/'+k+'.luau' for k in re.findall(r'"([A-Za-z]+)"',next(l for l in test.splitlines() if l.startswith('for _,k in ipairs({"Scavenge"'))))
+            modules.append('src/TideView.luau')
         code = ['local math = table.clone(math)', 'local units = {}',
                 'local script = {Parent = {WaitForChild = function(_,k) return k end}}',
                 ('local cache={Kit={}}' if name=='deepview' else 'local cache={}')+' local function require(key) if not cache[key] then cache[key]=units["src/"..key..".luau"]() end return cache[key] end']
+        code.append('local package={loaded=cache} local table=table.clone(table)')
+        if name=='reefview':
+            code.append('local function loadfile(path,mode,env) local f=units[path] setmetatable(env,{__index=getfenv(0)}) setfenv(f,env) return f end')
+        if name=='accounts':
+            code.append('local os={clock=function() return mockClock end}')
         for path in modules:
             code += ['units["'+path+'"] = function()', (base / path).read_text(), 'end']
         code += ['local function dofile(key) return units[key]() end', test]

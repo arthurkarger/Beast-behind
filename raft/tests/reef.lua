@@ -85,7 +85,7 @@ function api.all(op,x,y)
     elseif op=="deposit" then nodes[x]=y end
 end
 function api.send(p,op,x,y)
-    if op=="reef" then assert(p==b and x==centers and #y==9) synced=true end
+    if op=="reef" then assert(p==b and x==centers and #y==15) synced=true end
 end
 function api.reefBeds(c) raised=c end
 local W=dofile("src/Workshop.luau")(B,M,api)
@@ -94,7 +94,7 @@ local deck={Position=v(0,1.05,4.5)}
 local reef=dofile("src/ReefServer.luau")(R,M,B,api,deck,root)
 local function run(d,t) reef.step({day=d},t) end
 run(1,0)
-assert(raised==centers and #centers==3 and #nodes==9)
+assert(raised==centers and #centers==3 and #nodes==15)
 assert(not api.atReef(v(0,0,0)) and api.atReef(centers[1]))
 assert(api.reefDepth(centers[2])>centers[2].Y+1)
 for id=1,9 do
@@ -124,12 +124,18 @@ hit(a,7,3) assert(B.total(s.bag,"CopperOre")==2)
 for j=2,M.slots do u.bag[j]={k="Stone",n=50} end
 at(b,2) hit(b,8,2) assert(nodes[2][1]==1)
 u.bag[2]=false hit(b,9,2) assert(B.total(u.bag,"Sand")==2)
+-- The chest is single-use for the entire crew and never consumed on overflow.
+at(b,13) hit(b,10,13) assert(nodes[13][1]==1)
+at(a,13) local prior=nodes[13][2]
+hit(a,11,13) hit(b,12,13,prior)
+assert(nodes[13][1]==0 and B.total(s.bag,"Pearl")==1 and B.total(u.bag,"Pearl")==0)
+at(a,10) hit(a,13,10) assert(B.total(s.bag,"Pearl")==2)
 local function touch(d,t)
     root(a).Position=M.flat(deck.Position)+R.jelly(centers[2],2,t)
     run(d,t)
 end
 touch(1,76) assert(a.h.Health==100 and nodes[1][1]==0)
-run(1,78) assert(nodes[1][1]==1)
+run(1,78) assert(nodes[13][1]==0) assert(nodes[1][1]==1)
 a.h.mode="Walking" touch(2,80) assert(a.h.Health==100)
 a.h.mode="Swimming" touch(2,81) touch(2,82) touch(2,84.7)
 assert(a.h.Health==92)

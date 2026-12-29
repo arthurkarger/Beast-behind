@@ -1,6 +1,6 @@
 """Build only the port. All art is editable, anchored native geometry."""
 from pathlib import Path
-import json,math,os,random
+import json,math,os,random,re
 from math import sin,cos,radians as rad
 base=Path(__file__).resolve().parent
 exec((base.parent/'raft/build.py').read_text().split("ws = item(root,'Workspace')")[0])
@@ -213,10 +213,92 @@ for j in range(54):
     a=j*137
     d=rng.uniform(46,114)
     sea('Whitecap',d*cos(rad(a)),.16,d*sin(rad(a)),rng.uniform(1.6,6),.066,.3,'8CEBE5',a%24,shade=False)
+# Raised sign and rigging frame the center pier from the player spawn.
+p=group('Breakwater',0,-12)
+for side in (-1,1):
+    p('Pile',side*6.8,8.9,0,.72,12.6,.82,beam,solid=True)
+    for y in (3.2,4.2,9.7,10.1,14.6):p('Binding',side*6.8,y,0,.9,.26,.98,cream)
+    p('Brace',side*5.64,10.23,0,3.05,.41,.49,wood,0,side*45)
+    light(p,side*6.8,15.69,0)
+    flag(p,side*6.8,13,0,red if side==1 else teal,side)
+    ring(p,side*6.8,7,1,1.12)
+    rope(p,side*6.8,0,side*16,-4,11.8,sag=1.34)
+    for j in range(6):
+        u=(j+.5)/6
+        p('Signal',side*(6.8+u*9.2),11.25-1.34*(1-abs(u*2-1)),-4*u,.88,1.08,.11,[teal,gold,red,cream][j%4],side*23,side*5)
+p('Fascia',0,13.16,0,15.8,3.58,.84,ink)
+for y in (11.43,14.9):p('Cornice',0,y,0,16.34,.23,1.14,gold)
+glyphs={'D':['110','101','101','101','110'],'O':['111','101','101','101','111'],
+        'N':['1001','1101','1111','1011','1001'],"'":['1','1','0','0','0'],
+        'T':['111','010','010','010','010'],'S':['111','100','111','001','111'],
+        'I':['111','010','010','010','111'],'K':['1001','1010','1100','1010','1001'],
+        '!':['1','1','1','0','1'],' ':['00']*5}
+x=-7.14
+for ix,ch in enumerate("DON'T SINK!"):
+    for row,pattern in enumerate(glyphs[ch]):
+        for v in re.finditer('1+',pattern):
+            p('Enamel',x+(v.start()+v.end())*.17,14.18-.51*row,.53,len(v[0])*.34+.025,.53,.32,cream if ix<5 else '55F1DC')
+    x+=(len(pattern)+1)*.34
+# A rigger's stall and hanging cast nets between the west and north walks.
+p=group('Rigger',-18.8,-8.5,-114)
+for x in (-3.65,3.65):
+    p('Timber',x,5.67,0,.39,6.5,.44,beam)
+    light(p,x,9.46,0)
+for i in range(8):
+    p('Awning',i-3.5,8.3,0,1.03,.28,4.6,teal if i%2 else cream)
+    p('Valance',i-3.5,7.94,-2.14,1.02,.69,.26,teal if i%2 else cream)
+p('Counter',0,3.44,0,7.2,1.84,2.25,wood,solid=True)
+p('Slab',0,4.41,0,7.64,.22,2.58,beam)
+for i in range(3):
+    disk(p,'Spool',2.2*i-2.35,4.98,.03,.68,.99,[red,gold,cream][i])
+    for y in (4.59,5.49):disk(p,'Spool end',2.2*i-2.35,y,.03,.8,.12,ink)
+for i in range(-5,6):
+    for s in (-1,1):
+        p('Hemp',i*.51,6.31,1.35,.055,4.12,.055,cream,0,24*s)
+for i in range(6):p('Float',i*1.17-2.9,7.92,1.29,.36,.63,.39,red if i%2 else gold)
+# Distinct roofs and shopfronts. Unobstructed paths from the plaza to each pier.
+for x,z,a,w,c in [(-13.5,22,-14,14,teal),(20,19,25,16,red)]:
+    p=group('Chandlery' if x<0 else 'Sail loft',x,z,a)
+    for j in range(7):
+        p('Shingle',0,13.02,1.9*j-5.7,.32,.32,1.7,beam)
+        for side in (-1,1):
+            p('Batten',side*w*.28,13.56,1.9*j-5.7,w*.67,.14,.17,c if j%2 else beam,0,-side*29)
+    for side in (-1,1):
+        for j in range(5):
+            p('Shutter',side*(w*.3+1.91),5.85+j*.56,-5.8,.83,.46,.24,c)
+        p('Planter',side*w*.3,5.64,-6.22,3.36,.6,1,wood)
+        for j in range(5):
+            p('Sprig',side*w*.3+j*.63-1.2,6.16,-6.22,.77,.85,.75,['409945','95CE41','64AA38'][j%3],23*j,18*j)
+    if x>0:
+        p('Chimney',3.7,14.7,3,1.99,6,1.95,'B24832')
+        p('Hood',3.7,17.78,3,2.42,.52,2.35,beam)
+    else:
+        p('Lookout',0,16.67,1,3.7,2.58,4.3,cream)
+        p('Window',0,16.9,-1.18,3.04,1.4,.25,'24425E')
+        p('Hood',0,18.16,1,4.9,.63,5.46,teal)
+        flag(p,0,18.5,1,gold)
+# Curved headland and treeline give the harbor a sheltered silhouette.
+for i,(x,z,h) in enumerate([(-26,32,8),(-17,36,11),(-8,39,7),(3,36,5),(15,35,9),(26,30,7),(35,21,6)]):
+    p=group('Headland',x,z,i*31)
+    for j in range(3):
+        r=14-j*2.4
+        p('Basalt',0,h*.27+j*h*.28,0,r,h*.64,r,['4A5F6C','687F80','859589'][j],j*17)
+    p('Sod',0,h*1.15,0,9.4,.82,9.44,'74B644',34)
+    if i%2==0:palm(x,z,9+i*.66,i*37,h*1.15+.38)
+    for j in range(5):
+        p('Sprig',3*cos(j*1.26),h*1.15+.79,3*sin(j*1.26),2.5,2,2.12,['68A534','89C62B','438C48'][j%3],j*50,20)
+# Runtime material tokens on Roblox parts keep the map independent of asset uploads.
+surfaces={512:'Pile Walk Slat Timber Batten Brace Beam Staff Rail',528:'Plank Counter Slab Roof Shingle Wall Door Cask Crate Step Cornice',1312:'Binding Pennant Awning Scallop Valance Signal Hemp Hawser',800:'Basalt Ochre',1296:'Sand Beach WetSand',1280:'Sod Meadow Sprig',288:'Lamp'}
+materials={n:k for k,names in surfaces.items() for n in names.split()}
+for obj in ws.iter('Item'):
+    if obj.get('class')!='Part':continue
+    name=obj.findtext('Properties/string[@name="Name"]')
+    if name in materials:obj.find('Properties/token[@name="Material"]').text=str(materials[name])
+
 lightobj=item(root,'Lighting')
-floats(lightobj,Brightness=2.5,GeographicLatitude=15,ShadowSoftness=.35,FogStart=95,FogEnd=250)
+floats(lightobj,Brightness=2.7,GeographicLatitude=15,ShadowSoftness=.35,FogStart=95,FogEnd=250)
 flags(lightobj,GlobalShadows=True)
-prop(lightobj,'string','TimeOfDay','14:35:00')
+prop(lightobj,'string','TimeOfDay','16:05:00')
 for key,c in [('OutdoorAmbient','AEC6DA'),('Ambient','8C8683'),('FogColor','B2E9FD')]:prop(lightobj,'Color3',key,c)
 cam=item(ws,'Camera')
 prop(cam,'CoordinateFrame','CFrame',(0,40,53,1,0,0,0,.8660254,.5,0,-.5,.8660254))
@@ -228,8 +310,8 @@ prop(item(rep,'IntValue','HarborMusic'),'int64','Value',int(os.getenv('HARBOR_MU
 for n in ['Top','Port']:item(rep,'RemoteEvent',n)
 server=item(root,'ServerScriptService')
 starter=item(item(root,'StarterPlayer'),'StarterPlayerScripts')
-for par,cls,files in [(server,'Script',['Port.server','Records.server']),(server,'ModuleScript',['Rooms']),
-                      (starter,'LocalScript',['Boarding.client','HarborView.client']),(rep,'ModuleScript',['Crossing'])]:
+for par,cls,files in [(server,'Script',['Port.server','Records.server']),(server,'ModuleScript',['Rooms','Accounts']),
+                      (starter,'LocalScript',['Boarding.client','HarborView.client','Journal.client']),(rep,'ModuleScript',['Crossing','Logbook'])]:
     for f in files:
         obj=item(par,cls,f.split('.')[0])
         prop(obj,'ProtectedString','Source',(base/(f+'.luau')).read_text())

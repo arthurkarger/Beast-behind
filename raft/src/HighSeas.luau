@@ -92,7 +92,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 local root=s and not s.down and rootOf(p)
                 local h=root and p.Character:FindFirstChildOfClass("Humanoid")
                 if h and (root.Position-a.pos).Magnitude<5.7 and clear(root,a.pos+v(0,1,0),p.Character) then
-                    h:TakeDamage(B.total(s.bag,"Vest")>0 and 7 or 12)
+                    h:TakeDamage(M.hit(B.total(s.bag,"Vest")>0 and 7 or 12))
                 end
             end
             if age<.74 then return end
@@ -144,6 +144,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
         target.ready=t+1.3
         api.all("impact",p,key,nil,target.pos+v(0,1,0))
         if target.hp==0 then
+            if api.accounts then api.accounts.kill(p,false) end
             local loot={Scrap=2,Leaf=1}
             local bag=M.deposit(s.bag,loot)
             if bag then s.bag=bag api.pack(p,s) api.send(p,"gain",loot) end

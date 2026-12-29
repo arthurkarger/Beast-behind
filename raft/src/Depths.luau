@@ -21,6 +21,7 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
     function api.spoils()
         -- Every survivor gets their own share, even on a last-second kill.
         for p,s in pairs(api.users) do
+            if api.accounts and not s.down then api.accounts.kill(p,true) end
             local loot=s.prize or {}
             loot.Tooth,loot.Hide,loot.Meat=(loot.Tooth or 0)+3,(loot.Hide or 0)+2,(loot.Meat or 0)+3
             if reward(p,s,loot) then s.prize=nil else s.prize=loot s.retryPrize=0 end
@@ -158,7 +159,10 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
                 a.mode,a.since,a.ready=a.hp==0 and "sink" or "recoil",t,t+1.7
                 api.all("impact",p,key,nil,a.pos)
                 api.all("shoal",actors)
-                if a.hp==0 then reward(p,api.users[p],{Scrap=2,IronOre=1}) end
+                if a.hp==0 then
+                    if api.accounts then api.accounts.kill(p,false) end
+                    reward(p,api.users[p],{Scrap=2,IronOre=1})
+                end
                 return true
             end
         end
@@ -177,7 +181,7 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
                     local r=not s.down and rootOf(p)
                     if r and r.Position.Y<.75 and (r.Position-a.pos).Magnitude<(volt and 10 or ambush and 5 or 7) and api.visible(p,r,a.pos) then
                         local hum=p.Character:FindFirstChildOfClass("Humanoid")
-                        if hum then hum:TakeDamage((volt and 14 or ambush and 19 or 24)*(B.total(s.bag,"Vest")>0 and .6 or 1)) end
+                        if hum then hum:TakeDamage(M.hit((volt and 14 or ambush and 19 or 24)*(B.total(s.bag,"Vest")>0 and .6 or 1))) end
                     end
                 end
             end

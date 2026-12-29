@@ -6,6 +6,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
     local users=api.users
     local storage
     local ok,data=pcall(function()
+        if game:GetService("RunService"):IsStudio() then return nil end
         return game:GetService("DataStoreService"):GetDataStore("RaftDays_v1")
     end)
     if ok then storage=data else warn("Recordes locais",data) end
@@ -150,6 +151,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         for p,s in pairs(users) do
             if not s.down then
                 s.days=s.days+1
+                if api.accounts then api.accounts.day(p,s) end
                 persist(p,s)
             elseif s.marker then
                 s.localPoint=Vector3.new(0,2,0)
@@ -168,6 +170,14 @@ return function(players,api,M,B,deck,life,abort,idle,now)
             end
         end
     end
+    function E.recover(p,s)
+        s.down,s.localPoint=false,nil
+        marker(p,s)
+        life.reset(s,true)
+        life.sync(p,s)
+        score(p,s)
+        spawn(p,s,true)
+    end
     function E.help(p,s,part,root,t)
         if typeof(part)~="Instance" or t<s.manual then return end
         for other,u in pairs(users) do
@@ -179,12 +189,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
                 api.pack(p,s)
                 idle(p,s,t)
                 api.all("impact",p,"Revive")
-                u.down,u.localPoint=false,nil
-                marker(other,u)
-                life.reset(u,true)
-                life.sync(other,u)
-                score(other,u)
-                spawn(other,u,true)
+                E.recover(other,u)
                 return
             end
         end

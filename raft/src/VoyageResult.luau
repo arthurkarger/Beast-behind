@@ -31,7 +31,7 @@ return function(ui,remote,player,view)
     card.AnchorPoint=mid
     local scale=w.scaled(card)
     local function resize()
-        scale.Scale=math.clamp(math.min((screen.AbsoluteSize.X-18)/340,(screen.AbsoluteSize.Y-18)/234),.5,1.1)
+        scale.Scale=math.clamp(math.min((screen.AbsoluteSize.X-18)/340,(screen.AbsoluteSize.Y-18)/card.Size.Y.Offset),.5,1.1)
     end
     screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
     resize()
@@ -45,6 +45,30 @@ return function(ui,remote,player,view)
     restart.Activated:Connect(function() if restart.Visible then remote:FireServer("restart") end end)
     local waitLabel=w.text(card,"Help","Um aliado pode usar uma bandagem.",12,151,316,63,17,aqua)
     waitLabel.TextWrapped=true
+    local rep=game:GetService("ReplicatedStorage")
+    local revive,front=w.input(card,"Revive",px(24,157),292,45)
+    w.box(front,"Button",px(0,0),px(292,45),gold,13)
+    local caption=w.text(front,"Label","Usar resgate",0,0,292,45,17,ink)
+    local downOnly=false
+    local function offer()
+        local count=player:GetAttribute("Log_credits") or 0
+        revive.Visible=downOnly and (count>0 or rep:GetAttribute("ReviveId")~=nil)
+        caption.Text=count>0 and "Usar resgate  •  "..count or "Comprar resgate"
+        card.Size=px(340,revive.Visible and 288 or 234)
+        restart.Position=px(24,revive.Visible and 210 or 158)
+        waitLabel.Position=px(12,revive.Visible and 264 or 211)
+        resize()
+    end
+    player:GetAttributeChangedSignal("Log_credits"):Connect(offer)
+    rep:GetAttributeChangedSignal("ReviveId"):Connect(offer)
+    revive.Activated:Connect(function()
+        if not downOnly then return end
+        if (player:GetAttribute("Log_credits") or 0)>0 then
+            rep:WaitForChild("HarborAccount"):FireServer("revive")
+        elseif rep:GetAttribute("ReviveId") then
+            game:GetService("MarketplaceService"):PromptProductPurchase(player,rep:GetAttribute("ReviveId"))
+        end
+    end)
     local shown=false
     function R.show(n,high,over,down,saved)
         local blocked=over or down
@@ -61,6 +85,8 @@ return function(ui,remote,player,view)
         status.Text=saved and "" or "Recorde local • gravação não confirmada"
         restart.Visible=over
         waitLabel.Visible=not over
+        downOnly=down and not over
+        offer()
     end
     return R
 end
