@@ -100,7 +100,7 @@ if __import__('os').getenv('GITHUB_ACTIONS')=='true':
         if expected: print('Missing from public catalog',sorted(expected))
     except Exception as exc:
         print("Public catalog unavailable",type(exc).__name__,getattr(exc,'code',''))
-    endpoint='https://apis.roblox.com/developer-products/v1/universes/10795128460/developerproducts?pageNumber=1&pageSize=50'
+    endpoint='https://apis.roblox.com/developer-products/v1/developer-products/list?universeId=10795128460&page=1'
     try:
         with urllib.request.urlopen(endpoint,timeout=10) as resp:
             catalog=json.load(resp)
