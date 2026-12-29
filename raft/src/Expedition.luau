@@ -6,6 +6,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
     local users=api.users
     local storage
     local ok,data=pcall(function()
+        if game:GetService("RunService"):IsStudio() then return nil end
         return game:GetService("DataStoreService"):GetDataStore("RaftDays_v1")
     end)
     if ok then storage=data else warn("Recordes locais",data) end

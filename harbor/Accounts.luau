@@ -4,9 +4,13 @@ local Rep=game:GetService("ReplicatedStorage")
 local Market=game:GetService("MarketplaceService")
 local Stores=game:GetService("DataStoreService")
 local Book=require(Rep:WaitForChild("Logbook"))
-local db=Stores:GetDataStore("DontSinkCrew_v1")
-local legacy=Stores:GetDataStore("RaftDays_v1")
-local archive=Stores:GetDataStore("HarborStats1")
+-- Opening an unpublished place in Studio can throw even on GetDataStore.
+local okStores,db,legacy,archive=pcall(function()
+    return Stores:GetDataStore("DontSinkCrew_v1"),Stores:GetDataStore("RaftDays_v1"),Stores:GetDataStore("HarborStats1")
+end)
+local sandbox=game:GetService("RunService"):IsStudio()
+local localBooks={}
+local catalogDone=false
 local A,active,pending,products={},{},0,{}
 local request=Instance.new("RemoteEvent")
 request.Name="HarborAccount"
@@ -24,6 +28,12 @@ local function reflect(p,d)
     p:SetAttribute("HasLogbook",true)
 end
 local function update(p,fn)
+    if sandbox then
+        local d=fn(localBooks[p.UserId])
+        if d then localBooks[p.UserId]=d reflect(p,d) end
+        return d
+    end
+    if not okStores then return end
     pending+=1
     local good,d
     for i=1,3 do
@@ -69,6 +79,10 @@ local function attach(p)
     if active[p] then return end
     local r={next=0}
     active[p]=r
+    if sandbox then
+        update(p,Book.profile)
+        return
+    end
     for k in pairs(Book.passes) do task.spawn(pass,p,k) end
     task.spawn(function()
         local ok,best=pcall(function() return legacy:GetAsync(tostring(p.UserId)) end)
@@ -158,7 +172,9 @@ request.Parent=Rep
 Market.ProcessReceipt=function(receipt)
     local waitFor=Enum.ProductPurchaseDecision.NotProcessedYet
     local p=Players:GetPlayerByUserId(receipt.PlayerId)
-    if not p then return waitFor end
+    if not p or sandbox or not okStores then return waitFor end
+    local deadline=os.clock()+12
+    while not catalogDone and os.clock()<deadline do task.wait(.15) end
     local kind
     for k,v in pairs(products) do if v==receipt.ProductId then kind=k end end
     if not kind then return waitFor end
@@ -168,6 +184,7 @@ Market.ProcessReceipt=function(receipt)
     return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 task.spawn(function()
+    if sandbox or not okStores then catalogDone=true return end
     for attempt=1,5 do
         local ok,rows=pcall(function()
             local pages=Market:GetDeveloperProductsAsync()
@@ -179,12 +196,22 @@ task.spawn(function()
             end
         end)
         if ok then
-            products=Book.products(rows)
-            for k,id in pairs(products) do Rep:SetAttribute(k.."Id",id) end
-            return
+            local verified={}
+            local retry=false
+            for k,id in pairs(Book.products(rows)) do
+                local found,info=pcall(function() return Market:GetProductInfoAsync(id,Enum.InfoType.Product) end)
+                if not found or type(info)~="table" or type(info.Name)~="string" then retry=true
+                elseif string.lower(info.Name):match("^%s*(.-)%s*$")==string.lower(k) then
+                    verified[k]=id
+                    if info.IsForSale then Rep:SetAttribute(k.."Id",id) end
+                end
+            end
+            for k,id in pairs(verified) do products[k]=id end
+            if not retry then catalogDone=true return end
         end
         task.wait(5*attempt)
     end
+    catalogDone=true
     warn("Não foi possível validar os produtos deste universo.")
 end)
 Players.PlayerAdded:Connect(attach)

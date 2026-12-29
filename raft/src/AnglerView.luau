@@ -192,7 +192,7 @@ return function(M,Motion,Kit,folder,splash,sound,player)
                             g.tail[part]=g.fish:GetPivot():ToObjectSpace(part.CFrame)
                         end
                     end
-                    splash(water,17,false)
+                    splash(water,17,false,true)
                 end
                 if g.fish then
                     local point=water:Lerp(destination,arc)+v(0,15*arc*(1-arc),0)

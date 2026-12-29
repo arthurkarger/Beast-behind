@@ -81,6 +81,7 @@ for k,colors in pairs({Pearl={"F9A6A8","FFEBCE"},Lens={"5ACED6","BBFCFF"},Beacon
     if k=="Reel" then table.insert(art[k],{"13253B",32,34,14,14,7,0}) end
     if k=="Beacon" then table.insert(art[k],{"13253B",32,54,42,10,4,0}) end
 end
+art.Sunken=art.Crate
 local ink,dark,sea,blue=color("13253B"),color("103753"),color("17557B"),color("307CA1")
 local cream,aqua,gold,coral=color("FFF9E9"),color("39E4D4"),color("FFCA40"),color("FF604B")
 local bright,orange,peach=color("52BFDC"),color("FFB435"),color("FFD755")
@@ -256,7 +257,7 @@ local function build(remote)
             eatLabel.Text=(slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
-        elseif item and (slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
+        elseif item and (slot.k=="Pearl" or slot.k=="Lens" or slot.k=="Beacon" or slot.k=="Reel" or slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
         elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else
@@ -264,8 +265,9 @@ local function build(remote)
         end
     end
     function ui:setBag(data,index)
+        local changed=not slots or #slots~=#data
         slots=data
-        if resizePack then resizePack() end
+        if changed and resizePack then resizePack() end
         self.bag=data
         self.selected=index
         local selected=slots[index]

@@ -1,5 +1,6 @@
 local P=game:GetService("Players")
 task.spawn(require,script.Parent:WaitForChild("Accounts"))
+if game:GetService("RunService"):IsStudio() then return end
 local db=game:GetService("DataStoreService"):GetOrderedDataStore("HarborTop1")
 local remote=game.ReplicatedStorage.Top
 local rows={}

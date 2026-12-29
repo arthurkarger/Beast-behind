@@ -88,6 +88,12 @@ for name,reach,off,low,hit in [('gather',34,16,-28,10),('plant',21,8,-37,16),('h
     end=keys[-1][0]
     keys.extend([P(end+8,low*.41,-off*.57,88 if name in ('chest','harvest','revive') else 39,48,13,-.1,-13,-3),P(end+19)])
     clip(name,hit,*keys)
+# Brace with the left palm and drive the right hand down at the impact marker.
+clip('craft',17,P(0),P(7,-8,-7,(84,4,20),(60,7,-16),10,-.09,-12,3),
+     P(12,-6,-12,(126,8,22),(65,7,-19),11,-.08,-16,5),
+     P(17,-22,12,(59,3,25),(67,5,-15),18,-.19,-25,-6,.08),
+     P(21,-15,7,(74,5,18),(56,7,-18),14,-.12,-19,-3),
+     P(29,-11,0,(65,6,42),(70,6,-28),7,-.07,-11,1),P(41))
 def write(rig,names,clips):
     start=1
     ranges={}

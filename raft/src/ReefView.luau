@@ -63,6 +63,8 @@ return function(M,deck,ui)
         end
         return animate,parts[1]
     end
+    local pocketOffsets={}
+    for i=1,3 do pocketOffsets[i]=R.grotto(v(0,0,0),i) end
     local function load(i)
         local name=ledges[i]
         local garden=gardens[i]
@@ -71,7 +73,7 @@ return function(M,deck,ui)
         local bank=R.banks[i]
         Kit.habitat(bank,banks[bank],rock)
         local pocket=Kit.prop("Grotto"..i,rock)
-        pocket:PivotTo(cf(R.grotto(v(0,0,0),i)))
+        pocket:PivotTo(cf(pocketOffsets[i]))
         local group=Instance.new("Folder")
         group.Name="Fauna"..i
         group.Parent=scene
@@ -97,10 +99,18 @@ return function(M,deck,ui)
             bubbles[j]=b
         end
         life[i]={swim=rig(i==3 and "Manta" or "Turtle",group),pulse=rig("Jelly",group),
-            fish=fish,bubbles=bubbles,group=group,flora=flora,nextSway=0}
+            pocket=pocket,fish=fish,bubbles=bubbles,group=group,flora=flora,nextSway=0}
     end
     local function detail(i,a,base,distance)
         -- Hysteresis avoids repeatedly parenting a whole colony at the edge of view.
+        local pocket=a.pocket
+        local d=workspace.CurrentCamera and (workspace.CurrentCamera.CFrame.Position-base-pocketOffsets[i]).Magnitude or 0
+        if d>(ui.mobile and 55 or 79) then
+            if pocket.Parent then pocket.Parent=nil end
+        elseif not pocket.Parent and d<(ui.mobile and 48 or 72) then
+            pocket:PivotTo(cf(R.grotto(base,i)))
+            pocket.Parent=rocks[i]
+        end
         local range=ui.mobile and 18 or 23
         local close=distance<range+(a.close and 4 or 0)
         if close==a.close then return end

@@ -47,7 +47,7 @@ function L.products(rows)
     for _,row in ipairs(rows) do
         local name=string.lower(row.Name or ""):match("^%s*(.-)%s*$")
         local k=({revive="Revive",donation="Donation"})[name]
-        local id=tonumber(row.ProductId)
+        local id=tonumber(row.DeveloperProductId or row.ProductId)
         if k and id and id>0 and id~=2134545270 and id~=2134483461 then
             counts[k]=(counts[k] or 0)+1
             out[k]=id

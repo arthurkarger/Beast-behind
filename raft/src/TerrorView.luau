@@ -134,7 +134,7 @@ return function(M,deck,view,ui)
         end
     end
     local water=make(game:GetService("Lighting"),"ColorCorrectionEffect","ReefDepth",{Enabled=false})
-    local torch=make(nil,"PointLight","DiverLight",{Range=21,Brightness=2.1,Color=hex("AFFFEF"),Enabled=false})
+    local torch
     local mask=make(game:GetService("Lighting"),"ColorCorrectionEffect","DivingMask",{Enabled=false,Brightness=.08,
         Contrast=.14,Saturation=.13,TintColor=hex("FFF6EF")})
     local song=make(game:GetService("SoundService"),"Sound","Undertow",{Volume=.42,Looped=true})
@@ -179,6 +179,10 @@ return function(M,deck,view,ui)
             eye=atSea+v(4,9+u,0)
             aim=pos
         end
+        if not sink and u>.75 then
+            local impulse=math.max(0,1-(u-.75)*17)
+            eye=eye+v(0,math.sin((u-.75)*110)*.34*impulse*impulse,0)
+        end
         cam.CFrame=CFrame.lookAt(eye,aim)
         cam.FieldOfView=sink and 55 or u<.71 and 64 or 73-14*(u-.71)
         title.Visible=u>(sink and .18 or .773)
@@ -188,7 +192,7 @@ return function(M,deck,view,ui)
         if not sink and u>.75 and not leapt then
             leapt=true
             view.sound("impact_water.mp3",.63,.74,3)
-            view.splash(v(pos.X,0,pos.Z),26,false)
+            view.splash(v(pos.X,0,pos.Z),30,false,true,true)
         end
     end
     local function surge(pt,volt)
@@ -308,13 +312,12 @@ return function(M,deck,view,ui)
             water.Contrast=.08*depth
         end
         local head=player.Character and player.Character:FindFirstChild("Head")
-        if torch.Parent and not head then torch.Parent=nil end
-        if head and torch.Parent~=head then
-            if not pcall(function() torch.Parent=head end) then
-                torch=make(head,"PointLight","DiverLight",{Range=21,Brightness=2.1,Color=hex("AFFFEF")})
-            end
+        if torch and torch.Parent~=head then torch:Destroy() torch=nil end
+        local lit=head and head.Position.Y<.2 and B.total(bag,"Beacon")>0
+        if lit and not torch then
+            torch=make(head,"PointLight","DiverLight",{Range=21,Brightness=2.1,Color=hex("AFFFEF")})
         end
-        torch.Enabled=head~=nil and head.Position.Y<.2 and B.total(bag,"Beacon")>0
+        if torch then torch.Enabled=lit==true end
         mask.Enabled=cam.CFrame.Position.Y<0 and B.total(bag,"Mask")>0 and not film.Enabled
         button.Visible=free and mark and B.total(bag,"Chart")>0 or false
         if not button.Visible then chart.Visible=false end

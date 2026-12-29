@@ -121,7 +121,7 @@ return function(B,M,api)
             local bag=M.deposit(rest,{[a]=a=="Ammo" and 4 or 1})
             if not bag then return report(p,"Mochila cheia") end
             store(p,user,bag)
-            perform(p,"station")
+            perform(p,"craft")
             api.send(p,"gain",{[a]=a=="Ammo" and 4 or 1})
             return
         end
@@ -132,7 +132,7 @@ return function(B,M,api)
             local bag=M.deposit(rest,{Rope=a})
             if not bag then return report(p,"Mochila cheia") end
             store(p,user,bag)
-            perform(p,"station")
+            perform(p,"craft")
             api.send(p,"gain",{Rope=a})
             return
         end

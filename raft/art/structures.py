@@ -328,6 +328,9 @@ part('Crystal',0,.56,.22,.59,.58,.58,'FCFBDC',rz=44,ry=23,shape='tube')
 for bank in range(3):
     group('Grotto'+str(bank+1))
     rng=__import__('random').Random(32+bank)
+    # Continue each shelf down to the voxel sand instead of hanging over a gap.
+    bottom=-16.32-[-10.16,-11.42,-12.68][bank]
+    part('KeelStone',0,(bottom-2.46)/2,0,12.8,-2.46-bottom,10.45,'2C536C',ry=8)
     for j in range(4):
         part('Strata' if j<3 else 'Sand',0,-2.4+.61*j,0,12-j*1.5,.93,9.5-j*1.3,
              ['355872','47728B','739396','E7CB99'][j],ry=(-1)**j*(6+j*2))

@@ -61,7 +61,7 @@ for i,phase in ipairs({"charge","fly","float","reel","idle"}) do
     rig.t,rig.phase=i,phase
     tick(i+.2)
 end
-local actions={"equip","stow","axe","pick","hammer","build","spear","harpoon","hurt","eat","drink","bandage","gather","plant","harvest","chest","station","revive","death"}
+local actions={"equip","stow","axe","pick","hammer","build","spear","harpoon","hurt","eat","drink","bandage","gather","plant","harvest","chest","station","craft","revive","death"}
 for i,key in ipairs(actions) do
     local t=i*3+6
     motion.action(p,key,t)
@@ -81,4 +81,4 @@ tick(81)
 local _,fresh=motion.tool(p)
 assert(fresh==nil)
 motion.forget(p)
-print("OK: R6 controller, six joints, movement, hook, 19 actions and respawn")
+print("OK: R6 controller, six joints, movement, hook, 20 actions and respawn")

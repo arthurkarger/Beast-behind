@@ -72,7 +72,7 @@ for i,row in ipairs({{"VIP","VIP","Título e brilho dourado"},{"Backpack","Bigge
     local pass=Book.passes[k]
     local ready,id=false,nil
     local button=cell(f,319,10,106,42,"—",sea,cream,15,function()
-        if not ready or not id or (pass and p:GetAttribute("Pass"..k)) then return end
+        if game:GetService("RunService"):IsStudio() or not ready or not id or (pass and p:GetAttribute("Pass"..k)) then return end
         if pass then Market:PromptGamePassPurchase(p,id) else Market:PromptProductPurchase(p,id) end
     end)
     local function load()
@@ -83,7 +83,8 @@ for i,row in ipairs({{"VIP","VIP","Título e brilho dourado"},{"Backpack","Bigge
             icon.Image="rbxassetid://"..info.IconImageAssetId
         elseif pass then icon.Image="rbxthumb://type=GamePass&id="..id.."&w=150&h=150" end
         ready=ok and info.IsForSale==true and type(info.PriceInRobux)=="number"
-        if pass and p:GetAttribute("Pass"..k) then
+        if game:GetService("RunService"):IsStudio() then button.Text="Teste local"
+        elseif pass and p:GetAttribute("Pass"..k) then
             button.Text="Adquirido"
             button.TextColor3=hex(aqua)
         elseif ready then
@@ -167,6 +168,16 @@ local function tag(other)
         local label=new(head,"BillboardGui",{Name="CrewName",StudsOffset=Vector3.new(0,3.2,0),Size=px(235,28),MaxDistance=47})
         local t=cell(label,0,0,235,28,(vip and "VIP  •  " or "")..(title or "Tripulação"),nil,vip and gold or boss and "FF9882" or aqua,17)
         new(t,"UIStroke",{Thickness=2,Color=hex(ink)})
+        -- A gilded jawbone badge stays with the crew member even on a different title.
+        if boss then
+            local badge=new(label,"Frame",{Name="Presa",Position=px(2,2),Size=px(23,23),BackgroundColor3=hex(ink),BorderSizePixel=0})
+            new(badge,"UICorner",{CornerRadius=UDim.new(1,0)})
+            new(badge,"UIStroke",{Color=hex(gold),Thickness=1.5})
+            for j=0,4 do
+                new(badge,"Frame",{Position=px(5+j,5+j*2.7),Size=px(13-j*2.4,3),Rotation=9,
+                    BackgroundColor3=hex(j==0 and gold or cream),BorderSizePixel=0})
+            end
+        end
         if vip then new(t,"UIGradient",{Color=ColorSequence.new(hex("FFCF62"),hex("FFFBE1")),Rotation=90}) end
     end
     local function show(ch) if ch:WaitForChild("Head",10) then apply() end end

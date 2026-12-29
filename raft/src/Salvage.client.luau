@@ -150,6 +150,11 @@ tutorial.Position=UDim2.new(.5,0,0,70)
 tutorial.AnchorPoint=Vector2.new(.5,0)
 tutorial.TextWrapped=true
 tutorial.Visible=false
+local function fitHint()
+    tutorial.Size=UDim2.fromOffset(math.max(90,math.min(325,ui.screen.AbsoluteSize.X-36)),38)
+end
+ui.screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHint)
+fitHint()
 local B=require(Rep:WaitForChild("BuildRules"))
 local goal,nextTip=1,0
 local function guide(t)
@@ -157,13 +162,13 @@ local function guide(t)
     nextTip=t+.4
     local voyage=Rep:GetAttribute("Voyage") or ""
     local bag=ui.bag
-    if not bag or not voyage:match("^1|Active|") or ui.open or ui.block or results.blocked then
+    if goal>4 or not bag or not voyage:match("^1|Active|") or ui.open or ui.block or results.blocked then
         tutorial.Visible=false
         return
     end
     if goal==1 and B.total(bag,"Leaf")>=2 then goal=2 end
     if goal==2 and B.total(bag,"Rope")>0 then goal=3 end
-    if goal==3 and B.total(bag,"Wood")>=4 then goal=4 end
+    if goal==3 and (M.layout.count>0 or B.total(bag,"Wood")>=4) then goal=4 end
     if goal==4 and M.layout.count>0 then goal=5 end
     tutorial.Text=({"Lance o gancho e recolha 2 fibras","Mochila → Fabricar → Corda","Junte 4 madeiras para ampliar a jangada","Construir → Fundações → Madeira"})[goal] or ""
     tutorial.Visible=goal<5
