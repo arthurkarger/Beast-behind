@@ -30,7 +30,7 @@ A paleta de lava e os sinais de perigo tiveram como referência [The Devil’s R
 
 ## Ilhas e tesouros
 
-O peso de Ilha Tropical continua em 25 no sorteio de eventos. Dentro desse evento, as três ilhas originais dividem 70% das visitas. As Agulhas e a Ilha do Sol recebem 15% cada. O dia 1 continua tranquilo.
+O peso de Ilha Tropical é 28 no sorteio de eventos. Dentro desse evento, as três ilhas originais dividem 70% das visitas. As Agulhas e a Ilha do Sol recebem 15% cada. O dia 1 continua tranquilo.
 
 | Ilha | Ponto de referência | Encontro |
 | --- | --- | --- |
@@ -288,8 +288,8 @@ O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 s
 
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
-| Ilha tropical | 25% | As aves anunciam a chegada. A jangada ancora em 36 segundos. As cinco ilhas mantêm as proporções da 1.4.0. |
-| Suprimentos | 16% | O mercador oferece um desconto diário. Dois comboios trazem caixas e barris pela esquerda sem aumentar o limite de objetos na água. |
+| Ilha tropical | 28% | As aves anunciam a chegada. A jangada ancora em 36 segundos. As cinco ilhas mantêm as proporções da 1.4.0. |
+| Suprimentos | 13% | O mercador oferece um desconto diário. Dois comboios trazem caixas e barris pela esquerda sem aumentar o limite de objetos na água. |
 | Tempestade | 13% | Quando a onda aparecer, use o martelo no centro da jangada. Uma madeira reduz o dano da próxima onda para 30%, arredondado para cima. |
 | Nevoeiro | 8% | Aproveite as aberturas na névoa e acenda três boias. As duas primeiras dão uma corda cada. A última revela um mapa. |
 | Naufrágio | 7% | Siga as bolhas no recife sul. Leia a ordem indicada no baú e ative os três selos. Há seis sequências possíveis. |

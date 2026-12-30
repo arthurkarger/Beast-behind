@@ -1,6 +1,6 @@
 -- Server-only weights, drift rates and loot. Variations are sampled independently.
 local C={
-    weights={island=25,supply=16,storm=13,fog=8,wreck=7,bloom=5,luminous=9,ghost=6,whirlpool=6,volcano=5},
+    weights={island=28,supply=13,storm=13,fog=8,wreck=7,bloom=5,luminous=9,ghost=6,whirlpool=6,volcano=5},
     density={luminous=1,ghost=.8,whirlpool=.85,volcano=.75,wreck=.85,bloom=1.1,island=.72,supply=1.67,storm=.68,fog=.96},
     variations={luminous={1},ghost={1},whirlpool={1},volcano={1},wreck={1},bloom={1},island={"PalmCove","RockyHaven","EmeraldIsle","Needles","Sundial"},
         supply={.94,1,1.06},storm={.79,.91,1},fog={.84,.93,1}},
