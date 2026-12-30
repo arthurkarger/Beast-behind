@@ -6,6 +6,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
     local hull,baseY,wet=100,deck.Position.Y,0
     local nextWave,nextStep=0,0
     local actors,day={},nil
+    local braced=false
     local pending={}
     local function updateHull(value)
         hull=math.clamp(value,0,100)
@@ -14,19 +15,26 @@ return function(api,deck,workshop,rootOf,M,B,rng)
     updateHull(100)
     function H.bite(loss) updateHull(hull-loss) end
     function H.reset()
-        wet,day=0,nil
+        wet,day,braced=0,nil,false
+        deck:SetAttribute("BreakerAt",nil)
+        deck:SetAttribute("Braced",nil)
         table.clear(pending)
         deck.CFrame=deck.CFrame+v(0,baseY-deck.Position.Y,0)
         deck:SetAttribute("Submersion",0)
         updateHull(100)
     end
     function H.patch(p,s,root,t)
-        if hull>=100 or (deck.Position-root.Position).Magnitude>10 then return end
+        local brace=day and day.def.id=="storm" and not braced and t>=nextWave-6 and t<nextWave
+        if (hull>=100 and not brace) or (deck.Position-root.Position).Magnitude>10 then return end
         local bag=B.spend(s.bag,{Wood=1})
         if not bag then return api.send(p,"note","Precisa de 1 madeira") end
         s.bag=bag
         api.pack(p,s)
-        updateHull(hull+26)
+        if brace then
+            braced=true
+            deck:SetAttribute("Braced",true)
+            api.send(p,"note","Casco preparado para a próxima onda")
+        else updateHull(hull+26) end
         api.all("impact",p,"Hammer",hull,deck.Position)
     end
     local function wave(t)
@@ -38,7 +46,11 @@ return function(api,deck,workshop,rootOf,M,B,rng)
             end
         end
         local gap,loss=rules.storm(day.day,armor)
+        if braced then loss=math.ceil(loss*.3) end
+        braced=false
         nextWave=t+gap
+        deck:SetAttribute("Braced",nil)
+        deck:SetAttribute("BreakerAt",nextWave)
         if #targets>0 then
             local tile=targets[rng:NextInteger(1,#targets)]
             workshop.damage(tile,loss*2)
@@ -48,9 +60,12 @@ return function(api,deck,workshop,rootOf,M,B,rng)
     end
     local function init(c,t)
         day,actors,nextWave=c,{},t+27
+        braced=false
+        deck:SetAttribute("Braced",nil)
+        deck:SetAttribute("BreakerAt",c.def.id=="storm" and nextWave or nil)
         if c.def.id=="storm" then
             for p in pairs(api.users) do
-                api.send(p,"note","Tempestade • use o martelo no centro da jangada")
+                api.send(p,"note","Veja a onda • prepare o casco com o martelo")
             end
         end
         api.all("runners",c.day,{})

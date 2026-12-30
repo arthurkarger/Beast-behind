@@ -13,7 +13,7 @@ end
 function S.sink(hull)
     return 1.85*math.max(0,1-hull/80)^2
 end
-S.weapons={Fang={range=16,damage=5,cooldown=.66},DepthGun={range=58,damage=3,cooldown=1.1},CoralBlade={range=14,damage=4,cooldown=.55},Spear={range=12,damage=1,cooldown=.45},IronSpear={range=14,damage=2,cooldown=.58},
+S.weapons={Sunbrand={range=15,damage=5,cooldown=.64},Fang={range=16,damage=5,cooldown=.66},DepthGun={range=58,damage=3,cooldown=1.1},CoralBlade={range=14,damage=4,cooldown=.55},Spear={range=12,damage=1,cooldown=.45},IronSpear={range=14,damage=2,cooldown=.58},
     Harpoon={range=43,damage=2,cooldown=1.25}}
 -- Local anticipation and the server use identical timing. Only the server
 -- owns the actual chain, weapon, reach, damage and contact marker.
@@ -25,7 +25,7 @@ function S.swing(last,key,t,wet)
     local rate=ranged and 1 or index==3 and 1.18 or .92
     local nextTime=t+spec.cooldown*rate
     return {key=key,index=index,ready=nextTime,expires=nextTime+.57,ranged=ranged,
-        clip=(wet and "dive" or "deck")..key..index,wet=wet}
+        clip=(wet and "dive" or "deck")..(key=="Sunbrand" and "CoralBlade" or key)..index,wet=wet}
 end
 
 -- Project the victim's body onto the weapon line. The extra width belongs
@@ -36,7 +36,7 @@ function S.contact(origin,dir,at,radius,attack)
     local dist=delta.Magnitude
     local range=S.weapons[attack.key].range
     if along<=0 or dist>range+radius then return end
-    local arc=attack.key=="CoralBlade" and .55 or attack.index==2 and .42 or .30
+    local arc=(attack.key=="Sunbrand" or attack.key=="CoralBlade") and .55 or attack.index==2 and .42 or .30
     local width=attack.ranged and .52 or math.min(4.4,.85+along*arc)
     local lateral=math.sqrt(math.max(0,delta:Dot(delta)-along*along))
     if lateral>radius+width then return end

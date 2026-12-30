@@ -1,6 +1,32 @@
-# DON'T SINK! · 1.4.0 · Ilhas e tesouros
+# DON'T SINK! · 1.5.0 · Marés de Fogo
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Monte Brasa
+
+![A praia, o pórtico da fundição e as encostas](art/Brasa.jpg)
+
+O Monte Brasa ocupa cerca de 300 studs de largura. A praia oeste fica fora da área de impacto. O pórtico leva à encosta, onde quatro caranguejos blindados patrulham entre os cinco rios de lava.
+
+- **Obsidiana** vem dos nove veios roxos. Três golpes de picareta dão duas unidades.
+- **Núcleos de magma** aparecem quatro segundos depois do impacto. Deixe o círculo laranja e espere o cristal dourado. Cada cristal dá um núcleo à primeira pessoa que conseguir recolhê-lo.
+- **[Sabre da Caldeira](art/Sunbrand.jpg)** requer uma bancada avançada, quatro obsidianas, um núcleo de magma e um ferro. O alcance é de 15 studs. A lâmina usa os movimentos da lâmina de coral, com modelo, ícone e rastro próprios.
+
+Há três erupções e nove impactos ao longo dos 300 segundos. A primeira começa entre 43 e 51 segundos. As seguintes ocorrem a cada 88 segundos. A jangada e a área de desembarque ficam longe dos alvos. Os três locais de saque comuns continuam sujeitos a um único sorteio de baú. Os materiais do sabre são independentes desse sorteio.
+
+No Studio, use o console do servidor em uma partida com dois jogadores.
+
+```lua
+local d = game.ServerScriptService.DayDebug
+d:Invoke("event","volcano")
+d:Invoke("next")
+```
+
+Compare o alerta nos dois clientes, entre durante a erupção, recolha um núcleo com a mochila cheia e libere espaço para tentar de novo. Confira se o dano cessa depois do resfriamento e se a troca de dia remove a ilha, os efeitos e os atributos de impacto. Repita com `ghost`, `fog`, `supply`, `whirlpool`, `bloom`, `luminous`, `wreck`, `storm` e `island`.
+
+[SeaPulse](src/SeaPulse.luau) calcula o horário dos disparos e as posições dos impactos a partir da semente. [FireIsland](src/FireIsland.luau) aplica as regras no servidor. [EventView](src/EventView.client.luau) reaproveita as peças de cada cena. Para ajustar o terreno, execute `python3 raft/art/caldera.py` com NumPy. Para renderizar os modelos com os movimentos da simulação, instale o Luau no PATH e execute `blender -b --python-exit-code 1 -P raft/art/events_view.py`. As prévias usam iluminação do Blender. Partículas e materiais variam no cliente.
+
+A paleta de lava e os sinais de perigo tiveram como referência [The Devil’s Roar](https://www.seaofthieves.com/the-devils-roar-guide). A silhueta do navio e a luz verde remetem a [Haunted Shores](https://www.seaofthieves.com/pt-br/haunted-shores). As peças e as animações dos eventos foram criadas para este projeto.
 
 ## Ilhas e tesouros
 
@@ -254,7 +280,7 @@ O recorde individual conta os dias concluídos com vida durante a participação
 
 - [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21 e continua a progredir depois disso. O ataque às fundações usa um intervalo médio de 78, 60, 48 ou 38 segundos nos primeiros 21 dias, além da busca e da aproximação.
 - [BuildRules](src/BuildRules.luau) define encaixes, volumes de colisão, custos de construção, estações e resistência. O convés estável e o casco visual usam a mesma transformação local de cada peça. Os cantos compartilham um arremate que dá lugar ao pilar.
-- [DayConfig](src/DayConfig.luau) controla os 300 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Após dois eventos iguais seguidos, o próximo sorteio redistribui os pesos entre os demais.
+- [DayConfig](src/DayConfig.luau) controla os 300 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Cada sorteio exclui o último evento e redistribui os pesos entre os demais.
 
 ## Ilhas e eventos
 
@@ -262,16 +288,16 @@ O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 s
 
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
-| Tropical Island | 25% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e, com sorte, abrir um baú. |
-| Supply Waters | 16% | O mercador aparece e há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
-| Ocean Storm | 13% | O mar escurece, a neblina engrossa e há vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
-| Lost in the Fog | 8% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
-| Sunken Cargo | 7% | Procure o tesouro no naufrágio ao sul. |
-| Jellyfish Bloom | 5% | Mais águas-vivas rondam os recifes. |
-| Mar bioluminescente | 9% | Procure seis estrelas com coral e nácar. A chance de peixes raros aumenta. |
-| Navio fantasma | 6% | Suba pela escada lateral e recolha os materiais do convés. Pode haver um baú entre eles. |
-| Redemoinho | 6% | Nade contra a corrente para alcançar os três salvados e evite o centro. |
-| Ilha vulcânica | 5% | Contorne as poças de lava para encontrar metais e materiais de oficina. |
+| Ilha tropical | 25% | As aves anunciam a chegada. A jangada ancora em 36 segundos. As cinco ilhas mantêm as proporções da 1.4.0. |
+| Suprimentos | 16% | O mercador oferece um desconto diário. Dois comboios trazem caixas e barris pela esquerda sem aumentar o limite de objetos na água. |
+| Tempestade | 13% | Quando a onda aparecer, use o martelo no centro da jangada. Uma madeira reduz o dano da próxima onda para 30%, arredondado para cima. |
+| Nevoeiro | 8% | Aproveite as aberturas na névoa e acenda três boias. As duas primeiras dão uma corda cada. A última revela um mapa. |
+| Naufrágio | 7% | Siga as bolhas no recife sul. Leia a ordem indicada no baú e ative os três selos. Há seis sequências possíveis. |
+| Águas-vivas | 5% | Desvie dos tentáculos. As conchas das grutas dão o dobro de nácar. |
+| Mar bioluminescente | 9% | Procure seis estrelas com coral e nácar. A dourada vale três nácares. A chance de peixes raros aumenta. |
+| Navio fantasma | 6% | Apague as chamas da proa e do convés. O saque do capitão fica na cabine da popa. |
+| Redemoinho | 6% | A força da corrente oscila a cada 30 segundos. Busque os salvados quando a espuma baixar. A carga perto do olho pode render ferro e vidro. |
+| Monte Brasa | 5% | Minere obsidiana, desvie das erupções e recolha núcleos de magma. |
 
 O dia 1 fica livre de eventos. O encontro do Megalodon tem prioridade sobre o sorteio comum. As chuvas normais usam uma névoa mais leve que a tempestade. Ambas dispensam blocos de nuvens.
 

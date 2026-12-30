@@ -169,7 +169,7 @@ for i=1,200 do
     E.begin(i*300)
     E.tick(i*300+40)
     local k=E.current.def.id
-    assert((i==1 and k=="open") or (i>1 and C.weights[k] and (k~=a or k~=b)))
+    assert((i==1 and k=="open") or (i>1 and C.weights[k] and k~=b))
     assert(folders==1 and drift==1)
     a,b=b,k
 end

@@ -55,7 +55,9 @@ local function biomes(t: number,level: number)
             radius,angle=1.2+16*u,t*1.82+u*6.1+(i%3)*2.094
             p.Transparency=.13+.65*math.abs(2*u-1)^4
         else
-            radius,angle=10+(i*11.414)%35,i*2.4+.043*t
+            local wave=i%4
+            angle=i*2.4+.043*t
+            radius=11+wave*8+3.7*math.sin(angle*3+t*.84+wave*.72)
             p.Transparency=1-level*(.61+.32*math.sin(t*1.65+i))
         end
         local x,z=eye.X+radius*math.cos(angle),eye.Z+radius*math.sin(angle)
@@ -153,15 +155,28 @@ local function update(info,t,now)
     local camera=workspace.CurrentCamera
     if not camera then return end
     if id=="island" then approach(now,info.film,t) return end
-    if id=="whirlpool" then biomes(t,1) return end
+    if id=="whirlpool" then
+        biomes(t,1)
+        wind.PlaybackSpeed=.55+(Motion.surge or 0)*.27
+        volume(wind,.09+.14*(Motion.surge or 0))
+        return
+    end
     if id=="volcano" or id=="ghost" then Motion.coast=true Motion.throttle=0 end
     if id~="storm" and id~="fog" and id~="ghost" and id~="luminous" then return end
     local incoming=info.film and day>info.day
     local a=info.film and (incoming and .22*smooth((t-3)/2) or 1-smooth((t-1)/1.86))
         or .22+.78*smooth(t/24)
     local level=a*intensity
-    if id=="luminous" then Motion.glow=level biomes(t,level) return end
+    if id=="luminous" then
+        Motion.glow=level
+        biomes(t,level)
+        wind.PlaybackSpeed=.43
+        volume(wind,.039*level)
+        return
+    end
     if id=="ghost" then level*=.65 end
+    if id=="fog" then level*=.46+.54*smooth(.5+.65*math.cos((t+seed%17)*.089)) end
+    if id=="storm" then level*=.85+.15*math.sin(t*.16+seed%14) end
     if id=="storm" then
         Motion.storm=level
         squall(t,camera.CFrame.Position,level,info.film)

@@ -81,6 +81,12 @@ for k,colors in pairs({Pearl={"F9A6A8","FFEBCE"},Lens={"5ACED6","BBFCFF"},Beacon
     if k=="Reel" then table.insert(art[k],{"13253B",32,34,14,14,7,0}) end
     if k=="Beacon" then table.insert(art[k],{"13253B",32,54,42,10,4,0}) end
 end
+art.Obsidian={{"12182D",30,34,38,41,6,34},{"47386C",30,34,32,35,4,34},{"9273DE",30,22,26,9,2,34},
+    {"292342",21,40,15,21,2,34},{"C9B5FF",40,22,7,4,1,34},{"8F61EC",41,38,4,18,2,34}}
+art.MagmaCore={{"222039",32,33,43,43,7,45},{"A43629",32,33,37,37,5,45},{"FF7821",32,31,29,29,4,45},
+    {"FFDF4F",33,30,19,19,3,45},{"FFF7B3",30,26,9,9,3,45},{"FFBE50",14,12,4,9,2,-24}}
+art.Sunbrand={{"13253B",32,32,13,66,4,40},{"47283E",32,32,8,63,3,40},{"FF8628",35,31,5,47,2,40},
+    {"FFF1A0",44,18,3,21,1,40},{"182639",20,44,37,11,3,40},{"FFBC39",20,44,33,6,2,40},{"F34622",20,44,10,10,2,0}}
 art.Sunken=art.Crate
 art.Coral={{"13253B",33,35,15,50,5,8},{"FF7B69",33,35,9,45,4,8},{"FF8C83",21,34,22,9,3,35},
     {"FF8C83",14,25,9,19,4,0},{"FF8C83",44,26,22,9,4,-36},{"FFF0A1",51,16,8,13,3,0},{"FFF0A1",34,14,9,9,4,0}}
@@ -335,7 +341,7 @@ local function build(remote)
             eatLabel.Text=item.slot and (ui.gear and ui.gear[item.slot] and "Trocar" or "Equipar") or (slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
-        elseif item and (slot.k=="Coral" or slot.k=="Pearl" or slot.k=="Lens" or slot.k=="Beacon" or slot.k=="Reel" or slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
+        elseif item and (slot.k=="Obsidian" or slot.k=="MagmaCore" or slot.k=="Coral" or slot.k=="Pearl" or slot.k=="Lens" or slot.k=="Beacon" or slot.k=="Reel" or slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
         elseif moving then
             hint.Text=ui.mobile and "Toque no espaço\nde destino" or "Clique no espaço\nde destino"
         else

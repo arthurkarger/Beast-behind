@@ -86,3 +86,22 @@ for _,now in ipairs({403,404,406,407}) do
 end
 assert(B.total(s.bag,"Iron")==2 and B.total(s.bag,"Coral")==4 and B.total(s.bag,"Pearl")==2)
 print("OK: armored crab HP, damage, hit resolution and both elite rewards")
+
+-- A single plank braces a full hull. Another player can't charge the crew twice.
+H.reset()
+s.bag=M.deposit(M.bag(),{Wood=2})
+u.bag=M.deposit(M.bag(),{Wood=2})
+b.root.Position=a.root.Position
+H.step(storm,501,.1)
+assert(deck.BreakerAt==528 and not deck.Braced)
+H.patch(a,s,a.root,521.99)
+assert(not deck.Braced and B.total(s.bag,"Wood")==2)
+H.patch(a,s,a.root,522)
+H.patch(b,u,b.root,523)
+assert(deck.Braced and B.total(s.bag,"Wood")==1 and B.total(u.bag,"Wood")==2)
+H.step(storm,528,.1)
+local _,damage=rules.storm(storm.day,0)
+assert(deck.Integrity==100-math.ceil(damage*.3) and not deck.Braced)
+H.step(island,529,.1)
+assert(not deck.BreakerAt)
+print("OK: six-second warning, one brace, simultaneous attempts and damage mitigation")

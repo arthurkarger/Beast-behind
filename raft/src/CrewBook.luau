@@ -119,8 +119,8 @@ return function(ui,remote,M,B,player,actions)
             end
         elseif page.mode=="market" then
             for i,r in ipairs(deals) do
-                local cost=M.trades[i].cost
-                r.cost.Text=materials(cost)
+                local cost,sale=M.price(page.visitDay,i)
+                r.cost.Text=(sale and "Oferta  •  " or "")..materials(cost)
                 r.cost.TextColor3=B.canPay(ui.bag,cost) and aqua or muted
                 r.label.Text=page.bought[i] and "Esgotado" or "Trocar"
                 r.pad.BackgroundColor3=page.bought[i] and muted or aqua

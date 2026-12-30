@@ -1,6 +1,6 @@
 -- Event modules only own their daily folder and explicitly registered disposables.
 return function(random,environment)
-    local pool,history={},{}
+    local pool,previous={},nil
     local E={}
     function E.register(def)
         assert(def.id and not pool[def.id] and def.weight>0)
@@ -13,7 +13,9 @@ return function(random,environment)
                 if ctx.studio and force==id then return d end
                 if not d.manual and d.weight>0 then eligible=d end
                 local w=(d.manual and 0 or d.weight)*(d.scale and d.scale(ctx.difficulty) or 1)
-                if history[1]==id and history[2]==id then w=0 end
+                -- Give the crew a new route tomorrow. Single-choice test pools
+                -- still work through the eligible fallback below.
+                if previous==id then w=0 end
                 if w>0 then
                     total=total+w
                     choices[#choices+1]={limit=total,def=d}
@@ -31,7 +33,7 @@ return function(random,environment)
         if not ok then warn(err) end
         return ok
     end
-    function E.reset() E.finish() history={} if environment.terror then environment.terror.reset() end end
+    function E.reset() E.finish() previous=nil if environment.terror then environment.terror.reset() end end
     function E.finish()
         if not E.current then return end
         local c=E.current
@@ -68,7 +70,7 @@ return function(random,environment)
     function E.begin(t)
         local c=E.current
         c.started=t
-        history[2],history[1]=history[1],c.def.id
+        previous=c.def.id
         if not invoke(c.def.start,c) and c.def.id~="open" then
             E.prepare(c.day,nil,true)
             E.begin(t)

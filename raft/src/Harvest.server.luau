@@ -499,6 +499,33 @@ world={
         local root=s and rootOf(p)
         if root and c==world.events.current then return outfitter.visit(p,s,c,root) end
     end,
+    hint=function(p,at,line)
+        local root=rootOf(p)
+        if root and (root.Position-at).Magnitude<=8.5 then send(p,"note",line) end
+    end,
+    notice=function(line) for p in pairs(users) do send(p,"note",line) end end,
+    heat=function(streams,crater,t)
+        for p,s in pairs(users) do
+            local root=not s.down and rootOf(p)
+            if root and t>=(s.hazardAt or 0) then
+                local pos=root.Position
+                local close=(pos-crater).Magnitude<12.5
+                if not close and pos.Y>3 and (pos-crater).Magnitude<135 then
+                    for _,r in ipairs(streams) do
+                        local a,d=r[1],r[2]-r[1]
+                        local closest=a+d*math.clamp((pos-a):Dot(d)/d:Dot(d),0,1)
+                        local delta=pos-closest
+                        if math.abs(delta.Y)<4.1 and delta.X^2+delta.Z^2<(r[3]+.7)^2 then close=true break end
+                    end
+                end
+                if close then
+                    s.hazardAt=t+1.4
+                    local h=p.Character:FindFirstChildOfClass("Humanoid")
+                    if h then h:TakeDamage(M.injury(s,10)) end
+                end
+            end
+        end
+    end,
     hazard=function(at,radius,loss,t)
         for p,s in pairs(users) do
             local root=not s.down and rootOf(p)
@@ -582,9 +609,17 @@ Run.Heartbeat:Connect(function()
             if point.Z>62 or (sample and workshop.capture(f,rewards[id],point)) then remove(id) end
         end
     end
+    -- Cluster two short supply fronts without raising the global float budget.
+    if profile=="supply" and day and day.started and t-day.started>=60+(day.convoy or 0)*112 and (day.convoy or 0)<2 then
+        day.convoy=(day.convoy or 0)+1
+        day.cargo=3
+        world.notice("Comboio à esquerda • prepare o gancho")
+    end
     if total<minimum or (total<limit and t>=nextSpawn) then
         local sibling=group
-        local f=spawnResource(t,center.Z-random(56,68),sibling)
+        local cargo=day and day.cargo or 0
+        local f=spawnResource(t,center.Z-random(56,68),sibling,cargo>0 and (cargo==2 and "Barrel" or "Crate") or nil)
+        if f and cargo>0 then day.cargo=cargo-1 end
         group=nil
         -- An occasional short gap gives pairs without fixed rows or lanes.
         local gap=random(0,1)<.14 and random(.7,1.48) or random(M.interval-.9,M.interval+1.5)

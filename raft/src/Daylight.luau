@@ -76,8 +76,13 @@ return function(D,info,t)
     mid=mid:Lerp(overcast,haze*.86)
     low=low:Lerp(overcast,haze*.94)
     fog=fog:Lerp(overcast,haze)
+    local ash=Motion.ash or 0
+    high=high:Lerp(color("432342"),ash)
+    mid=mid:Lerp(color("A94A42"),ash)
+    low=low:Lerp(color("FF852C"),ash)
+    fog=fog:Lerp(color("E49874"),ash*.82)
     L.ClockTime=mix(1)%24
-    L.Ambient=shade(7)
+    L.Ambient=shade(7):Lerp(color("A8573D"),ash*.56)
     L.ColorShift_Top=shade(9):Lerp(Color3.new(),.81)
     local scale=Motion.travelRange and math.max(1,math.ceil(Motion.travelRange/140)) or 1
     sea.WaterReflectance=mix(12)+.047*(1-haze)+.029*dark

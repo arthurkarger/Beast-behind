@@ -1,5 +1,5 @@
 -- Baked by art/salvage10.py
-return {
+local salvage={
 Launcher={
 {"Beam","box","9A532F",-1.24,0.26,0,0.69,0.52,4,1.0,0.0,0.0,0.0,1.0,0.0,-0.0,0.0,1.0},
 {"Bolt","box","273849",-1.24,0.51,1.46,0.48,0.15,0.45,1.0,0.0,0.0,0.0,1.0,0.0,-0.0,0.0,1.0},
@@ -573,3 +573,27 @@ Harpoon={
 {"Reel","box","FFBA3B",0.493,0.794,0.182,0.108,0.421,0.421,0.819152,0.0,0.573576,0.0,1.0,0.0,-0.573576,0.0,0.819152},
 },
 }
+
+-- Forged blade, ridged grip and a double-sided incandescent fuller.
+salvage.Sunbrand={}
+local function blade(tag,hue,x,y,w,h,d,r)
+    local a,b=math.cos(r or 0),math.sin(r or 0)
+    table.insert(salvage.Sunbrand,{tag,"box",hue,x,y,0,w,h,d,a,-b,0,b,a,0,0,0,1})
+end
+blade("Grip","2A1832",0,-.19,.26,1.91,.23)
+for i=0,4 do blade("Gilt","BE6539",0,-.96+i*.29,.29,.07,.26,.21) end
+blade("Gilt","FDBC48",0,.57,1.38,.17,.35)
+for _,s in ipairs({-1,1}) do blade("Blade","5D4057",s*.68,.78,.29,.66,.32,-s*.44) end
+blade("Blade","3D304B",0,1.94,.69,2.62,.23)
+blade("Gilt","F3942C",0,.64,.56,.56,.44,.785)
+blade("Glow","FF4918",0,.64,.35,.35,.48,.785)
+for i=0,7 do
+    local f=math.max(0,i-5)
+    local x,y=i*.017+f*.075,.98+i*.42
+    if i>4 then blade("Blade","40334F",x,y,.66-.15*f,.55,.22,-.23) end
+    blade("Glow",i>5 and "FFCF46" or "FF6116",x-.26+f*.069,y,.145,.51,.26,-.06-f*.13)
+    if i<6 then blade("Glow","FFA827",x+.075,y,.078,.32,.26,i%2==0 and -.37 or .37) end
+end
+blade("Glow","FFCC3D",.39,4.15,.18,.63,.2,-.33)
+blade("Blade","42324E",.54,4.21,.18,.55,.16,-.2)
+return salvage

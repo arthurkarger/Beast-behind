@@ -1,4 +1,17 @@
-# DON'T SINK! · 1.4.0 · Ilhas e tesouros
+# DON'T SINK! · 1.5.0 · Marés de Fogo
+
+![O Monte Brasa em erupção](raft/art/Brasa.jpg)
+
+No Monte Brasa, a tripulação tem seis segundos de aviso antes do primeiro lançamento. Afaste-se das marcas laranja, espere a rocha esfriar e recolha o núcleo dourado. Leve uma picareta para os veios roxos. Na bancada avançada, use quatro obsidianas, um núcleo de magma e um ferro para forjar o Sabre da Caldeira.
+
+| [Navio fantasma](raft/art/Eclipse.jpg) | [Mercador](raft/art/Market.jpg) | [Sabre da Caldeira](raft/art/Sunbrand.jpg) |
+| --- | --- | --- |
+| ![Velas e luzes da cabine](raft/art/Eclipse.jpg) | ![Banca e frutas no barco](raft/art/Market.jpg) | ![Sabre de obsidiana](raft/art/Sunbrand.jpg) |
+| Apague as duas chamas para liberar o saque do capitão. | Confira qual troca custa menos hoje. | Acerte o terceiro golpe para interromper o ataque de um blindado. |
+
+[Como jogar os dez eventos](raft/README.md#ilhas-e-eventos) · [Teste as erupções no Studio](raft/README.md#monte-brasa)
+
+## Ilhas e tesouros
 
 Quando a jangada avistar uma ilha tropical, há 70% de chance de encontrar uma das três ilhas originais, 15% de chegar às Agulhas e 15% de chegar à Ilha do Sol.
 
@@ -51,9 +64,9 @@ Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja).
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.4.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.5.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
-Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os quatro novos eventos, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
+Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os dez eventos aleatórios, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 
 Ainda é preciso verificar no cliente Roblox o embarque entre servidores, a recuperação após perda de conexão, os dados persistidos entre as duas Places, os preços e ícones do catálogo, as compras e o desempenho em aparelhos reais. Não há medição de FPS no Studio nesta entrega.
 

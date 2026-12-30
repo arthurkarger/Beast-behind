@@ -77,7 +77,7 @@ return function(M,B,api)
             or (root.Position-c.shop.point.Position).Magnitude>8.5 then return end
         local offer=type(index)=="number" and M.trades[index]
         if not offer or s.bought[index] then return end
-        local rest=B.spend(s.bag,offer.cost)
+        local rest=B.spend(s.bag,M.price(day,index))
         if not rest then return note(p,"Faltam materiais para a troca") end
         local bag=M.deposit(rest,offer.loot)
         if not bag then return note(p,"Abra espaço na mochila") end

@@ -30,6 +30,14 @@ assert(B.total(s.bag,"Vest")==0)
 W.request(p,s,vec(0,3,0),0,"place","Forge",0,0,0,0)
 craft("Vest")
 assert(B.total(s.bag,"Vest")==1 and M.injury(s,100,1)==100)
+local saved=s.bag
+s.bag=M.deposit(M.bag(),{Iron=1,Obsidian=4})
+craft("Sunbrand")
+assert(B.total(s.bag,"Sunbrand")==0)
+s.bag=M.deposit(s.bag,{MagmaCore=1})
+craft("Sunbrand") craft("Sunbrand")
+assert(B.total(s.bag,"Sunbrand")==1 and B.total(s.bag,"Obsidian")==0 and B.total(s.bag,"MagmaCore")==0)
+s.bag=saved
 O.wear(p,s,"Vest",false)
 assert(M.injury(s,100,1)==90 and p.Outfit=="|Vest|" and #sent.gear==3 and sent.gear[2]=="Vest")
 O.wear(p,s,"IronHelm",false)
@@ -121,7 +129,7 @@ CFrame={new=cf,Angles=function() return cf() end,lookAt=function(p) return cf(p.
 Color3={fromHex=function(value) assert(#value==6) return value end}
 Enum={Material=setmetatable({},{__index=function(_,k) return k end}),SurfaceType={Smooth=1},PartType={Cylinder=1}}
 local function new(k)
-    local node={ClassName=k,SetAttribute=p.SetAttribute,AddTag=noop,Destroy=function(self) self.Parent=nil end}
+    local node={ClassName=k,SetAttribute=p.SetAttribute,AddTag=noop,RemoveTag=noop,Destroy=function(self) self.Parent=nil end}
     return setmetatable(node,{__index=function(a,key) if key=="Position" then return a.CFrame.Position end end})
 end
 Instance={new=new}
@@ -134,6 +142,15 @@ local assets={prop=function(k,parent)
     function box:GetChildren() return {point} end
     return box
 end}
+function assets.habitat(name,rows)
+    local m=new("Model")
+    function m:PivotTo(pose) self.CFrame=pose end
+    function m:GetChildren() return {} end
+    return m
+end
+package.loaded.SeaPulse=dofile("src/SeaPulse.luau")
+package.loaded.Caldera=dofile("src/Caldera.luau")
+package.loaded.FireIsland=dofile("src/FireIsland.luau")
 local rep={WaitForChild=function(_,key) return key end,SetAttribute=p.SetAttribute}
 function assets.coffer() return assets.prop("TideChest") end
 assets.chestLabels={"Baú comum"}
@@ -147,7 +164,7 @@ local deck={Position=vec(0,1,4.5),SetAttribute=p.SetAttribute}
 local busy,loot,visits,hits=0,0,0,0
 local env={deck=deck,layout=B.new(),rules=B,studio=true,difficulty=function() return 1 end,
     folder=function() return new("Folder") end,
-    hazard=function() hits+=1 end,visit=function() visits+=1 end,
+    heat=function() hits+=1 end,hint=noop,notice=noop,work=function() return true end,hazard=function() hits+=1 end,visit=function() visits+=1 end,
     collect=function(actor,_,_,prize)
         assert(M.deposit(M.bag(),prize))
         if actor==1 then return false end
@@ -185,7 +202,16 @@ for i,id in ipairs({"ghost","luminous","whirlpool","volcano","supply"}) do
     events.tick(11.02)
     assert(busy==1)
     local count=0
+    local locked
     for target,take in pairs(ctx.targets) do
+        if id=="ghost" and target.Item=="TideChest" then
+            locked=target
+            take(2)
+            assert(loot==before)
+        end
+    end
+    for target,take in pairs(ctx.targets) do
+        if target==locked then continue end
         count+=1
         assert((target.Position-deck.Position).Magnitude<deck.IslandReach)
         if id=="supply" then take(1)
@@ -194,12 +220,45 @@ for i,id in ipairs({"ghost","luminous","whirlpool","volcano","supply"}) do
             take(2) assert(not ctx.targets[target])
         end
     end
+    if locked then
+        local cb=ctx.targets[locked]
+        cb(2) cb(2)
+        assert(not ctx.targets[locked])
+        count+=1
+    end
     assert(count==({3,6,3,3,1})[i])
+    if id=="volcano" then
+        local n=0
+        for rock,cb in pairs(ctx.nodes) do
+            n+=1
+            cb(2) cb(2) assert(ctx.nodes[rock] and rock.Hits==1)
+            cb(2) assert(not ctx.nodes[rock])
+        end
+        assert(n==9 and #ctx.runnerSpawns==4 and deck.Mouth and deck.Fall9)
+        for t=12,309,.25 do events.tick(t) end
+        local cores={}
+        for pt,take in pairs(ctx.targets) do
+            assert(pt.Item=="MagmaCore")
+            table.insert(cores,take)
+        end
+        assert(#cores==9)
+        for _,cb in ipairs(cores) do cb(1) cb(2) cb(2) end
+        events.tick(309.9)
+        assert(not next(ctx.targets))
+    end
     events.finish()
     assert(not deck.IslandReach and not deck.Vortex and not deck.BerthKind and not env.layout.coast and not next(ctx.targets) and busy==0)
 end
-assert(loot==15 and visits==1 and hits==7)
-print("OK: day one, four encounters, skiff, 15 pickups, hazards, rejection and cleanup")
+assert(loot==24 and visits==1 and hits>1000 and not deck.Mouth and not deck.Fall9)
+events.prepare(12,"fog")
+events.begin(500)
+local beacons=0
+for pt,take in pairs(events.current.targets) do
+    if pt.Item=="Chart" then beacons+=1 take(1) take(2) take(2) end
+end
+assert(beacons==3 and loot==27)
+events.finish()
+print("OK: day one, five encounters, skiff, 27 pickups, 9 cores, hazards, rejection and cleanup")
 
 -- Render all three sets through the same R6 client assembler used on respawn.
 package.loaded.ArmorKit=kit

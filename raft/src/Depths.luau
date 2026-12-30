@@ -97,6 +97,8 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep,config)
         local cf=CFrame.new
         local base=cf(deck.Position.X+19,-15.86,deck.Position.Z+south.Z+13)*CFrame.Angles(0,rng:NextNumber(-.45,.45),0)
         c.wreck=base.Position
+        deck:SetAttribute("WreckSite",c.wreck)
+        c.own(function() deck:SetAttribute("WreckSite",nil) end)
         local ship=kit().prop(rng:NextInteger(1,2)==1 and "Brig" or "Cutter",nil)
         ship:PivotTo(base)
         for _,p in ipairs(ship:GetChildren()) do
@@ -109,16 +111,19 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep,config)
         chest.Parent=c.folder
         local lid=chest:FindFirstChild("Coffer")
         local names={"Sol","Mar","Lua"}
+        local order=({{1,2,3},{1,3,2},{2,1,3},{2,3,1},{3,1,2},{3,2,1}})[1+c.seed%6]
         local gems,count={},0
         local function tag(part,label)
             part:SetAttribute("Item","TideChest")
             part:SetAttribute("Label",label)
             part:AddTag("ShorePickup")
         end
-        local function hint() return "Sol → Mar → Lua  •  "..count.."/3" end
+        local function hint() return names[order[1]].." → "..names[order[2]].." → "..names[order[3]].."  •  "..count.."/3" end
         tag(lid,hint())
         local loot=config.treasure(rng,rank)
         c.targets[lid]=function(p)
+            local root=rootOf(p)
+            if not root or (root.Position-lid.Position).Magnitude>8.5 then return end
             if count<3 then return note(p,hint()) end
             if env.collect(p,lid.Position,"TideChest",loot) then c.targets[lid]=nil kit().openChest(chest) end
         end
@@ -133,14 +138,24 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep,config)
             gem.Position=base*offset
             gem.Parent=ship
             gems[i]=gem
+            -- Each seal has a different number of vanes, readable without color.
+            for j=1,i+2 do
+                local ray=Instance.new("Part")
+                local a=2*math.pi*j/(i+2)
+                ray.Size=v(.21,.63,.25)
+                ray.Anchored,ray.CanCollide,ray.CanTouch,ray.CanQuery=true,false,false,false
+                ray.Material,ray.Color=Enum.Material.Neon,gem.Color
+                ray.CFrame=cf(gem.Position)*CFrame.Angles(0,0,a)*cf(0,1.06,0)
+                ray.Parent=ship
+            end
             tag(gem,names[i])
             c.targets[gem]=function(p)
                 local root=rootOf(p)
                 if not root or (root.Position-gem.Position).Magnitude>8.5 or count>=3 then return end
                 api.users[p].manual=env.now()+.42
-                count=i==count+1 and i or (i==1 and 1 or 0)
+                count=i==order[count+1] and count+1 or (i==order[1] and 1 or 0)
                 for k,part in ipairs(gems) do
-                    part.Transparency=k<=count and .65 or 0
+                    part.Transparency=table.find(order,k)<=count and .65 or 0
                     if count==3 then part:RemoveTag("ShorePickup") c.targets[part]=nil end
                 end
                 local line=count==3 and "Baú destrancado na popa" or hint()

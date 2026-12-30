@@ -2,7 +2,7 @@
 local Tween=game:GetService("TweenService")
 local touch=game:GetService("UserInputService").TouchEnabled
 local v,cf,hex=Vector3.new,CFrame.new,Color3.fromHex
-local tint={Spear="FFF4BA",IronSpear="CAECFF",Fang="FF9474",CoralBlade="61FFCF",Harpoon="C1F5FF",DepthGun="72DEFF"}
+local tint={Sunbrand="FF9226",Spear="FFF4BA",IronSpear="CAECFF",Fang="FF9474",CoralBlade="61FFCF",Harpoon="C1F5FF",DepthGun="72DEFF"}
 local function slide(node,duration,props)
     Tween:Create(node,TweenInfo.new(duration,Enum.EasingStyle.Quad),props):Play()
 end
@@ -95,7 +95,7 @@ return function(folder,player,animator,splash,predator)
             fx.p.CFrame=CFrame.lookAt(root.Position,root.Position+dir)
                 *CFrame.Angles(0,0,stage==2 and .37 or stage==3 and -1.1 or -.18)
             local sign=stage==2 and -1 or 1
-            if key~="CoralBlade" and stage==1 then
+            if key~="Sunbrand" and key~="CoralBlade" and stage==1 then
                 stroke(fx,tint[key],cf(.95,-.12,-1.3),cf(.3,.1,-6.8),.29,0)
             else
                 stroke(fx,tint[key],cf(-3*sign,0,-2)*CFrame.Angles(0,1.57,0),

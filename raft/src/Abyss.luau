@@ -66,5 +66,5 @@ end
 A.names={"Comum","Incomum","Raro","Épico","Lendário"}
 A.colors={"EDE4C8","90ED84","4EB7FF","D884FF","FFD04C"}
 
-A.power={Fang=52,Spear=17,IronSpear=29,Harpoon=16,CoralBlade=42,DepthGun=26}
+A.power={Sunbrand=50,Fang=52,Spear=17,IronSpear=29,Harpoon=16,CoralBlade=42,DepthGun=26}
 return A

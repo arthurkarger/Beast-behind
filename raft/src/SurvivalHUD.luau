@@ -221,8 +221,12 @@ return function(ui,remote,M,view,build,player)
                 end
             end
         end
-        if ui.tool=="Hammer" and (deck:GetAttribute("Integrity") or 100)<100 and (pos-deck.Position).Magnitude<10 then
-            offer("tool",0,deck.Position,1,"Casco • 1 madeira")
+        if ui.tool=="Hammer" and (pos-deck.Position).Magnitude<10 then
+            local at=deck:GetAttribute("BreakerAt")
+            local brace=at and t>=at-6 and t<at and not deck:GetAttribute("Braced")
+            if brace or (deck:GetAttribute("Integrity") or 100)<100 then
+                offer("tool",0,deck.Position,1,brace and "Escorar • 1 madeira" or "Casco • 1 madeira")
+            end
         end
         if view.reef then view.reef.targets(pos,offer) end
         if view.bed then view.bed.targets(pos,offer,M,ui.tool) end

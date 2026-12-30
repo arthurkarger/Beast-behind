@@ -18,6 +18,7 @@ return function(server,rep,env,events,rng)
         if env.site then
             if sites[id] then env.site(c,id)
             elseif id=="supply" or ((id=="fog" or id=="bloom") and c.seed%2==0) then env.site(c,"merchant") end
+            if id=="fog" then env.signals(c) end
         end
         if id=="island" then
             c.variant=options.model or C.island(rng)
@@ -36,10 +37,13 @@ return function(server,rep,env,events,rng)
         if c.dock then c.arrival=c.started+c.duration c.sail() publish(c) end
     end
     local function step(c,t)
-        if t>=(c.checkHazards or 0) and (c.eye or c.vents) then
+        if t>=(c.checkHazards or 0) and (c.eye or c.mountain) then
             c.checkHazards=t+.2
-            if c.eye then env.hazard(c.eye,5,7,t) end
-            for _,at in ipairs(c.vents or {}) do env.hazard(at,4,10,t) end
+            if c.eye then
+                local surge=c.tide(t-c.started,c.seed)
+                env.hazard(c.eye,3.2+2.4*surge,4+math.floor(4*surge),t)
+            end
+            if c.mountain then c.mountain(t) end
         end
         if c.dock and not c.docked and t>=c.arrival then c.dock() end
     end

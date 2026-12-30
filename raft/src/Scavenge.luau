@@ -65,30 +65,42 @@ M.trades={
     {name="3 corais",cost={Copper=1,Glass=1},loot={Coral=3},icon="Coral"},
     {name="Lâmina de coral",cost={Pearl=4,Iron=3,Coral=3},loot={CoralBlade=1},icon="CoralBlade"},
 }
+-- One discount per visit day, derived from server-issued day on both sides.
+function M.price(day,i)
+    local cost=M.trades[i].cost
+    if (day-1)%#M.trades+1~=i then return cost,false end
+    local deal=table.clone(cost)
+    local key=({"Wood","Scrap","Plastic","Glass","Pearl"})[i]
+    deal[key]=deal[key]>1 and deal[key]-1 or nil
+    return deal,true
+end
 M.damageCurve={grace=3,rate=.025,cap=1.75}
 function M.hit(base,day)
     local c=M.damageCurve
     local days=math.max(0,(day or M.currentDay or 1)-c.grace)
     return math.floor(base*math.min(c.cap,1+c.rate*days)+.5)
 end
-M.recipes={Lens={Pearl=2,Sand=2},Beacon={Lens=1,Copper=1,Glass=1},Reel={Iron=1,Lens=1,Rope=1},Spade={Wood=2,Scrap=2},Ammo={Wood=2,Iron=1},Fins={Plastic=4,Rope=1},Mask={Glass=1,Plastic=2},
+M.recipes={Sunbrand={Obsidian=4,MagmaCore=1,Iron=1},Lens={Pearl=2,Sand=2},Beacon={Lens=1,Copper=1,Glass=1},Reel={Iron=1,Lens=1,Rope=1},Spade={Wood=2,Scrap=2},Ammo={Wood=2,Iron=1},Fins={Plastic=4,Rope=1},Mask={Glass=1,Plastic=2},
     Compass={Scrap=3,Copper=1},DepthGun={Iron=3,Copper=2,Rope=2},Fang={Tooth=1,Hide=1,Wood=2},Rod=M.rodCost,Axe={Wood=3,Rope=1},Pick={Wood=3,Rope=1},Spear={Wood=4,Rope=1},
     Hammer={Wood=2,Scrap=1},Bandage={Leaf=3},Cup={Plastic=2},
     Tank={Glass=2,Copper=1,Plastic=3},Vest={Iron=2,Rope=2},IronSpear={Iron=1,Wood=3,Rope=1},
     Harpoon={Iron=2,Copper=1,Rope=2}}
 M.categories={
     {"Ferramentas","Axe","Pick","Hammer","Spade","Rod","Compass","Reel"},
-    {"Armas","Spear","IronSpear","Fang","Harpoon","DepthGun","Ammo"},
+    {"Armas","Spear","IronSpear","Sunbrand","Fang","Harpoon","DepthGun","Ammo"},
     {"Armaduras"},
     {"Utilidades","Rope","Cup","Bandage","Lens","Fins","Mask","Tank","Beacon"},
 }
-M.requires={Lens="Press",Pick="Bench",Spade="Bench",Hammer="Bench",Mask="Bench",Fins="Bench",Compass="Bench",
+M.requires={Sunbrand="Forge",Lens="Press",Pick="Bench",Spade="Bench",Hammer="Bench",Mask="Bench",Fins="Bench",Compass="Bench",
     Beacon="Forge",Reel="Forge",Tank="Forge",Vest="Forge",IronSpear="Forge",Harpoon="Forge",Ammo="Forge",DepthGun="Forge",Fang="Forge"}
-M.recipeList={"Lens","Beacon","Reel","Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon","Spade","Ammo","Fins","Mask","Compass","DepthGun","Fang"}
-M.tools={Spade="Cavar",Fang="Golpear",CoralBlade="Golpear",DepthGun="Disparar",Harpoon="Disparar",IronSpear="Golpear",Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
+M.recipeList={"Sunbrand","Lens","Beacon","Reel","Rod","Cup","Axe","Pick","Spear","Hammer","Bandage","Tank","Vest","IronSpear","Harpoon","Spade","Ammo","Fins","Mask","Compass","DepthGun","Fang"}
+M.tools={Sunbrand="Golpear",Spade="Cavar",Fang="Golpear",CoralBlade="Golpear",DepthGun="Disparar",Harpoon="Disparar",IronSpear="Golpear",Axe="Cortar",Pick="Minerar",Spear="Golpear",Hammer="Reparar",Bandage="Curar",Cup="Encher"}
 local function item(k,name,category,desc,max)
     M.items[k]={name=name,type=category,desc=desc,max=max or 1}
 end
+item("Obsidian","Obsidiana","Minério","Extraia com uma picareta no Monte Brasa. Usada no sabre.",30)
+item("MagmaCore","Núcleo de magma","Relíquia","Recolha após o impacto no Monte Brasa. Usado no sabre.",12)
+item("Sunbrand","Sabre da Caldeira","Defesa","A lâmina vulcânica alcança inimigos a até 15 studs.")
 item("Pearl","Nácar","Material","Abra baús e colete conchas no leito marinho.",30)
 item("Lens","Lente polida","Componente","Use na bancada avançada ou no farol da jangada.",12)
 item("Beacon","Luz de mergulho","Equipamento","Na mochila, ilumina os recifes sob a água.")

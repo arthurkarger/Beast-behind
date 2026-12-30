@@ -3,7 +3,7 @@ return function(R,M,B,api,deck,rootOf,rng,config)
     local centers,states,regen,serial=nil,{},{},0
     local lastDay,count,nextScan=nil,nil,0
     local S={}
-    local cache
+    local cache,bloom
     local function state(id,hits)
         serial=serial+1
         states[id]={hits,serial,cache and cache.id==id and cache.rank or nil}
@@ -53,7 +53,7 @@ return function(R,M,B,api,deck,rootOf,rng,config)
         local left=node[1]-1
         if left==0 then
             local loot
-            if k=="Pearl" then loot={Pearl=1}
+            if k=="Pearl" then loot={Pearl=bloom and 2 or 1}
             elseif k=="Sunken" then
                 loot=cache.loot
             else loot={[k]=R.yields[k]} end
@@ -73,6 +73,7 @@ return function(R,M,B,api,deck,rootOf,rng,config)
     function S.step(day,t)
         if not day or t<nextScan then return end
         nextScan=t+.1
+        bloom=day.def and day.def.id=="bloom"
         if day.day~=lastDay or count~=M.layout.count then
             local fresh=day.day~=lastDay
             lastDay,count=day.day,M.layout.count

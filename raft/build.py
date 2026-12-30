@@ -6,7 +6,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
-DEFAULT = HERE.parent / 'DontSink_1.4.0.rbxlx'
+DEFAULT = HERE.parent / 'DontSink_1.5.0.rbxlx'
 Y = (1,0,0, 0,1,0, 0,0,1)
 root = ET.Element('roblox', version='4', attrib={
     'xmlns:xmime':'http://www.w3.org/2005/05/xmlmime',
@@ -282,16 +282,17 @@ script(scripts,'Current','LocalScript','Current.client.luau')
 script(scripts,'SeaLife','LocalScript','SeaLife.client.luau')
 script(scripts,"SeaAir","LocalScript","SeaAir.client.luau")
 script(scripts,'Ambience','LocalScript','Ambience.client.luau')
+script(scripts,'EventView','LocalScript','EventView.client.luau')
 script(scripts,'Showers','LocalScript','Showers.client.luau')
 script(scripts,'Salvage','LocalScript','Salvage.client.luau')
 script(scripts,'Dawn','LocalScript','Dawn.client.luau')
 server=item(root,'ServerScriptService')
 script(server,'Ocean','Script','Ocean.server.luau')
 script(server,'Harvest','Script','Harvest.server.luau')
-for module in ['Needles','Sundial','Berths','Diving','Outfitter','SeaSites','Leviathan','Depths','HighSeas','ReefServer','Expedition','SharkRoute','ReefShark','Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
+for module in ['Caldera','FireIsland','Needles','Sundial','Berths','Diving','Outfitter','SeaSites','Leviathan','Depths','HighSeas','ReefServer','Expedition','SharkRoute','ReefShark','Workshop','BuildPhysics','DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts']:
     script(server,module,'ModuleScript',module+'.luau')
 rep=item(root,'ReplicatedStorage')
-for module in ['Coffers','Bathymetry','PelagicKit','Washes','Pelagic','Benthos','ArmorKit','ArmorView','CrewBook','ApexRig','Abyss','TerrorView','SalvageKit','DeckMotion','DeckClips','Seamanship','RunnerRig','RunnerView','CoastalUV','TideKit','TideView','Reef','ReefView','ReefKit','ReefShoal','ReefTerrace','ReefSpur','SharkRig','SharkView','AnglerClips','AnglerView','AnglingModels','VoyageResult','Motion','Scavenge','Forms','Kit','PackView','HaulView','StrikeView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
+for module in ['SeaPulse','Coffers','Bathymetry','PelagicKit','Washes','Pelagic','Benthos','ArmorKit','ArmorView','CrewBook','ApexRig','Abyss','TerrorView','SalvageKit','DeckMotion','DeckClips','Seamanship','RunnerRig','RunnerView','CoastalUV','TideKit','TideView','Reef','ReefView','ReefKit','ReefShoal','ReefTerrace','ReefSpur','SharkRig','SharkView','AnglerClips','AnglerView','AnglingModels','VoyageResult','Motion','Scavenge','Forms','Kit','PackView','HaulView','StrikeView','Icons','BuildRules','Structures','WorkshopUI','Construction','DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD']:
     script(rep,module,'ModuleScript',module+'.luau')
 if __name__ == '__main__':
     file = Path(sys.argv[1]) if len(sys.argv)>1 else DEFAULT

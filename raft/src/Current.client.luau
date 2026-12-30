@@ -90,7 +90,7 @@ local function update(dt)
     local radial = Vector3.new(offset.X,0,offset.Z)
     local inward = -hum.MoveDirection:Dot(radial)/math.max(radial.Magnitude,1)
     drift = drift*(1-0.5*math.max(0,inward)*(1-smooth(gap/6)))
-    drift=drift*(1-strength)+strength*9.5
+    drift=drift*(1-strength)+strength*(4.2+6.2*(Motion.surge or .85))
     drive.LineDirection = axis
     drive.LineVelocity = swimming*stroke+drift
     drive.MaxForce = root.AssemblyMass*320

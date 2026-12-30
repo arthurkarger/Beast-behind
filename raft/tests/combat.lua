@@ -45,7 +45,7 @@ for key,spec in pairs(rules.weapons) do
         assert(rules.swing(attack,key,attack.ready,wet).index==1)
     end
 end
-assert(n==28)
+assert(n==34)
 assert(A.inBite("dive",dir,dir) and not A.inBite("dive",v(0,0,5),dir))
 assert(A.inBite("breach",v(0,0,5),dir) and not A.inBite("bite",dir*(-6),dir))
 local p={Character={}}
@@ -129,4 +129,4 @@ for i=1,5000 do
     tick(10+i+.24)
 end
 assert(far==5001 and hits==5004)
-print("OK: 28 attack clips, 3-hit chain, shared hit selection, dodges, obstruction, spam, cancellation, 5000 contacts")
+print("OK: 34 weapon and animation combinations, 3-hit chain, shared hit selection, dodges, obstruction, spam, cancellation, 5000 contacts")

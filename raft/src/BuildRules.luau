@@ -84,7 +84,7 @@ end
 -- X limits and half-width relative to each starboard encounter.
 -- Use a water-only reserve around the stars and vortex, so predators can still swim through.
 local sites={
-    ghost={-3,20,23},volcano={-2,57,34},merchant={-5,4,9},
+    ghost={-4,23,29},volcano={-2,312,156},merchant={-6,7,12},
     whirlpool={-6,27,17,true},luminous={-2,11,20,true},
 }
 function B.berth(x,z,site)

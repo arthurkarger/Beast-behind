@@ -1,7 +1,7 @@
 -- Decode once per client. Absolute clip times are from the server, including for spectators.
 local frames=require(script.Parent:WaitForChild("DeckClips"))
 local D={rigs={}}
-D.attacks={Spade="dig",DepthGun="harpoon",CoralBlade="spear",Fang="spear",Spear="spear",IronSpear="spear",Harpoon="harpoon",Pick="pick",Axe="axe",Hammer="hammer",Cup="gather",Bandage="bandage",Revive="revive"}
+D.attacks={Sunbrand="spear",Spade="dig",DepthGun="harpoon",CoralBlade="spear",Fang="spear",Spear="spear",IronSpear="spear",Harpoon="harpoon",Pick="pick",Axe="axe",Hammer="hammer",Cup="gather",Bandage="bandage",Revive="revive"}
 local bank={}
 local names={"RootJoint","Neck","Right Shoulder","Left Shoulder","Right Hip","Left Hip"}
 local state=Enum.HumanoidStateType
