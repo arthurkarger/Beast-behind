@@ -1,5 +1,6 @@
 -- Client presentation only. Positions, clip starts, strikes and loot come from the server.
 local A=require(script.Parent:WaitForChild("Abyss"))
+local Beast=require(script.Parent:WaitForChild("BeastRig"))
 local bank=require(script.Parent:WaitForChild("ApexRig"))
 local Kit=require(script.Parent:WaitForChild("Kit"))
 local B=require(script.Parent:WaitForChild("BuildRules"))
@@ -99,6 +100,7 @@ return function(M,deck,view,ui)
     local barScale=make(bar,"UIScale","Fit")
     local hp=rect(bar,px(5,26),px(352,11),hex("F34E46"),6)
     local status=text(bar,px(0,0),px(362,26),"MEGALODON",18)
+    local warning=text(bar,px(-15,43),px(392,28),"",18,gold)
     local button=make(screen,"TextButton","Chart",{Text="MAPA",TextColor3=ink,Font=Enum.Font.FredokaOne,
         TextSize=17,BackgroundColor3=gold,Position=at(1,-89,.32,0),Size=px(78,38),Visible=false})
     round(button,11)
@@ -136,14 +138,17 @@ return function(M,deck,view,ui)
         end
     end
     local water=make(game:GetService("Lighting"),"ColorCorrectionEffect","ReefDepth",{Enabled=false})
+    local abyssLight=make(game:GetService("Lighting"),"ColorCorrectionEffect","AbyssLight",{
+        Enabled=false,TintColor=hex("B4EAFF"),Saturation=-.07,Contrast=.12})
     local torch
     local mask=make(game:GetService("Lighting"),"ColorCorrectionEffect","DivingMask",{Enabled=false,Brightness=.08,
         Contrast=.14,Saturation=.13,TintColor=hex("FFF6EF")})
     local song=make(game:GetService("SoundService"),"Sound","Undertow",{Volume=.42,Looped=true})
     if musicId>0 then song.SoundId="rbxassetid://"..musicId end
-    local boss,meg,mark,original,clockAt,leapt,shadow,started
+    local boss,meg,mark,original,clockAt,leapt,shadow,started,roared
     local shoal={}
     local function release()
+        abyssLight.Enabled=false
         if not original then return end
         local cam=workspace.CurrentCamera
         if cam then cam.CameraType=original.kind cam.FieldOfView=original.fov cam.CFrame=original.cf end
@@ -165,7 +170,23 @@ return function(M,deck,view,ui)
         local atSea=A.origin(deck)
         local sink=boss.mode=="sink"
         local eye,aim
-        if sink then
+        if boss.beast then
+            local side=boss.radius-32
+            if sink then
+                local from=boss.dir
+                eye=atSea+boss.at+from*34+v(12*from.Z,9+u*6,-12*from.X)
+                aim=v(pos.X,math.max(0,pos.Y),pos.Z)
+            elseif u<.26 then
+                eye=atSea+v(15-30*u,18-u*26,14)
+                aim=atSea+v(14-u*40,1,-boss.radius)
+            elseif u<.735 then
+                eye=atSea+v(-28,6+math.min(6,10*u),27-side)
+                aim=atSea+v(-21,math.max(7,pos.Y-5),-39-side)
+            else
+                eye=atSea+v(15-(10*u-7.35)*6,6,-4-side)
+                aim=pos+v(0,1.8,0)
+            end
+        elseif sink then
             eye=pos+v(19+u*6,6+u*5,21)
             aim=pos
         elseif u<.26 then
@@ -181,17 +202,32 @@ return function(M,deck,view,ui)
             eye=atSea+v(4,9+u,0)
             aim=pos
         end
-        if not sink and u>.75 then
+        if boss.beast and not sink then
+            local shake=math.max(0,1-math.abs(u-.41)*12)
+            eye=eye+v(.21*math.cos(u*130),.39*math.sin(u*156),0)*shake
+        elseif not sink and u>.75 then
             local impulse=math.max(0,1-(u-.75)*17)
             eye=eye+v(0,math.sin((u-.75)*110)*.34*impulse*impulse,0)
         end
         cam.CFrame=CFrame.lookAt(eye,aim)
         cam.FieldOfView=sink and 55 or u<.71 and 64 or 73-14*(u-.71)
+        if boss.beast then
+            abyssLight.Enabled=true
+            abyssLight.Brightness=-.045+.13*math.max(0,1-math.abs(u-(sink and .31 or .4))*21)
+            local narrow=cam.ViewportSize.X<cam.ViewportSize.Y*1.35
+            cam.FieldOfView=(sink and 56 or u<.26 and 58 or u<.735 and 39 or 52)+(narrow and 19 or 0)
+        end
         title.Visible=u>(sink and .18 or .773)
-        title.Text=sink and "MEGALODON DERROTADO" or "MEGALODON"
+        local name=boss.beast and "SEA BEAST" or "MEGALODON"
+        title.Text=name..(sink and " DERROTADO" or "")
+        title.TextColor3=boss.beast and hex("63FFDF") or gold
         title.TextSize=sink and 40 or 59
-        subtitle.Text=sink and "A TRIPULAÇÃO SOBREVIVEU" or "TERROR DAS PROFUNDEZAS"
-        if not sink and u>.75 and not leapt then
+        subtitle.Text=sink and "A TRIPULAÇÃO SOBREVIVEU" or boss.beast and "A SERPENTE DO ABISMO" or "TERROR DAS PROFUNDEZAS"
+        if boss.beast and not sink and u>.57 and not roared then
+            roared=true
+            view.sound("impact_water.mp3",.36,.62,4)
+        end
+        if not sink and u>(boss.beast and .38 or .75) and not leapt then
             leapt=true
             view.sound("impact_water.mp3",.63,.74,3)
             view.splash(v(pos.X,0,pos.Z),30,false,true,true)
@@ -208,19 +244,22 @@ return function(M,deck,view,ui)
     function V.receive(op,a,b,c)
         if op=="apex" then
             boss=a
+            if meg and boss and (meg.kind=="SeaBeast")~=(boss.beast==true) then meg.model:Destroy() meg=nil end
             if boss and not meg then
-                meg=rig("Meg")
+                meg=boss.beast and Beast.actor(A,make,hex,view,player) or rig("Meg")
                 shadow=make(meg.model,"Part","PassingShadow",{Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,
                     CastShadow=false,Size=v(10,.12,29),Color=hex("06213D"),Transparency=1})
                 make(shadow,"SpecialMesh","Penumbra",{MeshType=Enum.MeshType.Sphere})
-                leapt,started=false,false
+                leapt,started,roared=false,false,false
             end
             if not boss and meg then meg.model:Destroy() meg=nil end
             local cut=boss and (boss.mode=="intro" or boss.mode=="sink")
             if not cut then release() end
             bar.Visible=boss and not cut or false
             if bar.Visible then
-                status.Text=string.format("MEGALODON   •   %s       %d / %d",({"I","II","III"})[boss.phase],boss.hp,boss.max)
+                warning.Text=""
+                local name=boss.beast and "SEA BEAST" or "MEGALODON"
+                status.Text=string.format("%s   •   %s       %d / %d",name,({"I","II","III"})[boss.phase],boss.hp,boss.max)
                 hp.BackgroundColor3=hex(({"FFB239","F96E3A","FA364C"})[boss.phase])
                 hp.Size=px(352*boss.hp/boss.max,11)
             elseif not boss or boss.mode=="sink" then song:Stop() end
@@ -277,7 +316,27 @@ return function(M,deck,view,ui)
                 song:Play()
             end
             if boss.mode=="circle" and boss.hurt and t-boss.hurt<.4 then clip,sec="recoil",t-boss.hurt end
-            meg.pose(facing(pos,dir),clip,sec)
+            if boss.beast then
+                meg.pose(boss,t,A.origin(deck),pos,dir,sec)
+                if bar.Visible and boss.impact then
+                    local danger=t-boss.t<boss.impact
+                    local solo=boss.victim==player.UserId
+                    warning.TextColor3=solo and hex("FF9076") or gold
+                    if boss.mode=="tide" and A.crest(boss,t-boss.t)>-boss.radius then
+                        warning.Text="MARÉ ALTA  •  Pule a onda!"
+                    elseif not danger then
+                        warning.Text="Ataque a cabeça!"
+                    elseif boss.mode=="vents" then
+                        warning.Text="GEISERES  •  Saia dos círculos!"
+                    elseif solo then
+                        warning.Text=boss.mode=="fang" and "MORDIDA  •  Saia da marca!" or "JATO  •  Desvie!"
+                    else
+                        warning.Text=boss.mode=="fang" and "Mordida" or "Jato abissal"
+                    end
+                end
+            else
+                meg.pose(facing(pos,dir),clip,sec)
+            end
         end
         if clockAt and t-clockAt<1/30-.001 then return end
         clockAt=t

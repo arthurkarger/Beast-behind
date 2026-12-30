@@ -48,6 +48,7 @@ return function(random,environment)
         local ctx={day=day,difficulty=environment.difficulty(day),studio=environment.studio,
             disposables={},startDrift=environment.startDrift,stopDrift=environment.stopDrift,
             clearDrift=environment.clearDrift}
+        if ctx.studio and force=="beast" then ctx.testBeast=true force="apex" end
         local d=(recover or (day==1 and not (ctx.studio and force))) and pool.open or E.draw(ctx,force)
         if not recover and not force and environment.terror and environment.terror.choose(day) then d=pool.apex end
         ctx.def,ctx.intensity=d,d.intensity

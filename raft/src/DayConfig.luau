@@ -1,6 +1,6 @@
 -- Shared schedule. Only Voyage chooses a day and publishes its start time.
-local D={difficulty=1,length=300, film=6, warning=60, final=10, holdWarning=4.5,
-    recall=.48, midnight=3, reveal=4, phases={0,30,120,210,270},
+local D={difficulty=1,length=210, film=6, warning=60, final=10, holdWarning=4.5,
+    recall=.48, midnight=3, reveal=4, phases={0,21,84,147,189},
     names={"Dawn","Morning","Afternoon","Sunset","Dusk"}}
 function D.phase(seconds,length)
     local at=math.clamp(seconds/length,0,1)*D.length

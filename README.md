@@ -1,4 +1,10 @@
-# DON'T SINK! · 1.5.0 · Marés de Fogo
+# DON'T SINK! · 1.6.0 · Sea Beast
+
+No **dia 30**, o Sea Beast emerge diante da jangada. Desvie da mordida e do jato, pule a onda e aproveite a abertura para atacar a cabeça. Cada dia dura **3min30s**, com seis segundos de transição.
+
+[Encontro, recompensas e teste rápido no Studio](raft/README.md#sea-beast)
+
+## Marés de Fogo
 
 ![O Monte Brasa em erupção](raft/art/Brasa.jpg)
 
@@ -64,7 +70,7 @@ Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja).
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.5.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.6.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
 Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os dez eventos aleatórios, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 

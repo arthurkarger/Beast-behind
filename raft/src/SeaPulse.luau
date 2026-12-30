@@ -1,8 +1,8 @@
 -- Pure event clocks. All times in seconds since Voyage entered Active.
 -- Replay and late join use the same flight and impact schedule as the server.
-local P={warning=6,flight=4.2,hot=4,impactRadius=8,period=88}
+local P={warning=6,flight=4.2,hot=4,impactRadius=8,period=65}
 function P.launch(seed,wave)
-    return 43+seed%9+(wave-1)*P.period
+    return 32+seed%7+(wave-1)*P.period
 end
 local strides={4,7,1}
 function P.drop(seed,wave,slot)

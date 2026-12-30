@@ -19,7 +19,7 @@ def parse(file):
     names=[name(o) for o in allitems]
     scripts={name(i):value(i,'Source').text for i in allitems if i.get('class').endswith('Script')}
     return names,scripts,allitems
-_,base,_=parse('DontSink_1.5.0.rbxlx')
+_,base,_=parse('DontSink_1.6.0.rbxlx')
 n,l,items=parse('Lobby.rbxlx')
 m,s,_=parse('Survival.rbxlx')
 assert 'Raft' not in n and 'Raft' in m and n.count('Pad')==n.count('Sign')==5 and 'Board' in n

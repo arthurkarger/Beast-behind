@@ -43,7 +43,7 @@ title.TextScaled=true
 make(title,"UITextSizeConstraint","Limit",{MaxTextSize=26})
 box(hud,"Timer shadow",138,11,87,34,color("091B30"),17)
 box(hud,"Timer",138,8,87,34,ink,17)
-local clock=label(hud,"05:00",138,8,87,34,21,gold)
+local clock=label(hud,"03:30",138,8,87,34,21,gold)
 -- Optional local check. Only a double tap on the day opens it.
 local inspect=make(hud,"TextButton","CheckPlayback",{Size=px(93,42),Position=px(42,4),
     Text="",AutoButtonColor=false,BackgroundTransparency=1,ZIndex=10})

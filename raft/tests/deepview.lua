@@ -50,6 +50,7 @@ if _VERSION=="Luau" then
     factory=dofile("src/TerrorView.luau")
 else
     script={Parent={WaitForChild=function(_,key) return key end}}
+    package.loaded.BeastRig=dofile("src/BeastRig.luau")
     package.loaded.ApexRig=bank
     package.loaded.Abyss=A
     package.loaded.BuildRules=B
@@ -89,3 +90,42 @@ assert(player.BossCamera)
 show.receive("apex",false)
 assert(not player.BossCamera and cam.CameraType=="Custom" and cam.FieldOfView==71)
 print("OK: touch viewport, chart, 3 predators, Blender pose playback, intro, camera restore and interrupted ending")
+
+player.UserId=123
+for _,mobile in ipairs({false,true}) do
+    service.TouchEnabled=mobile
+    cam.ViewportSize=mobile and v(390,840) or v(1440,900)
+    local beast={mode="intro",beast=true,born=24,t=24,duration=10,angle=-math.pi/2,radius=32,hp=1020,max=1020,phase=1}
+    show.receive("apex",beast)
+    local pool=count
+    render(24,300)
+    assert(player.BossCamera and count==pool)
+    beast.at=A.track(beast,34)
+    beast.t,beast.duration,beast.mode,beast.arc=34,4,"circle",2
+    show.receive("apex",beast)
+    assert(not player.BossCamera)
+    render(34,120)
+    beast.at=A.track(beast,38)
+    beast.angle=beast.angle+beast.arc
+    beast.rest=A.rad(beast.angle)*14+v(0,4,0)
+    beast.duration,beast.impact=6,2
+    for j,mode in ipairs({"fang","vents","jet","tide"}) do
+        beast.t,beast.mode=38+(j-1)*6,mode
+        beast.victim=(j%2==1) and 123 or nil
+        beast.mark=beast.victim and v(0,3,0) or nil
+        beast.spots=mode=="vents" and {v(0,3,0),v(5,3,5)} or nil
+        beast.size=4
+        show.receive("apex",beast)
+        render(beast.t,180)
+        assert(count==pool)
+    end
+    beast.at,beast.dir=A.track(beast,62)
+    beast.t,beast.mode,beast.impact=62,"sink",nil
+    show.receive("apex",beast)
+    render(62,60)
+    assert(player.BossCamera)
+    show.receive("apex",false)
+    assert(not player.BossCamera and cam.CameraType=="Custom" and cam.FieldOfView==71)
+    tick=0
+end
+print("OK: Sea Beast desktop and portrait, 4 telegraphs, stable pools, camera restoration on interrupted defeat")

@@ -1,11 +1,15 @@
 -- Shared paths in deck-relative studs. Only the server selects targets and deals damage.
-local A={}
+local A={beastDay=30,crestHeight=6,crestDepth=-3,crestSpeed=25}
 local v,cos,sin=Vector3.new,math.cos,math.sin
 function A.encounter(day,last,roll)
+    if day==A.beastDay then return true end
     if day<18 or (last and day-last<6) then return false end
     return day-(last or 0)>=(last and 11 or 21) or roll< (last and .18 or .36)
 end
-function A.hp(n) return 560+math.clamp(n-1,0,4)*270 end
+function A.hp(n,beast)
+    if beast then return 1020+math.clamp(n-1,0,4)*485 end
+    return 560+math.clamp(n-1,0,4)*270
+end
 function A.phase(hp,cap) return hp<=cap*.30 and 3 or hp<=cap*.65 and 2 or 1 end
 function A.origin(deck) return v(deck.Position.X,0,deck.Position.Z) end
 function A.rad(a) return v(cos(a),0,sin(a)) end
@@ -26,9 +30,54 @@ function A.inBite(mode,d,heading)
     local depth=d:Dot(heading)
     return depth> -5 and depth<6 and (d-heading*depth).Magnitude<(mode=="dive" and 4.5 or 6)
 end
+-- Head pivot, facing and jaw aperture. Positions stay in the raft frame so
+-- a marked plank remains the same plank as the raft moves through the sea.
+function A.crest(b,age)
+    return b.radius-(age-b.impact)*A.crestSpeed
+end
+local function ease(x) return smooth(math.clamp(x,0,1)) end
+local function serpent(b,age,u)
+    local a=b.angle
+    local base=v(0,12,0)
+    local gape=.14+.055*sin(3*age)
+    if b.mode=="intro" then
+        local rise=ease((u-.23)/.27)
+        local bow=ease((u-.68)/.32)
+        local pos=A.rad(a)*(b.radius+6*sin(u*math.pi))+v(36*(1-ease(u/.42)),-17+43*rise-14*bow,0)
+        return pos,A.rad(a)*-1,"rise",gape+.78*ease((u-.42)/.15)*(1-bow)
+    elseif b.mode=="sink" then
+        return b.at+b.dir*(-5*u)+v(0,6*sin(math.pi*u)-36*u*u,0),b.dir,"fall",.7*(1-u)
+    elseif b.mode=="circle" then
+        local turn=ease(u)
+        local dir=A.rad(a+b.arc*turn)
+        local h=sin(u*math.pi)
+        local p=dir*(b.radius+4*h)+base+v(0,h*(2+3*sin(u*math.pi*2)),0)
+        return b.at:Lerp(p,ease(u*3)),dir*-1,"circle",gape
+    end
+    local dir=A.rad(a)*-1
+    local delta=age-b.impact
+    local wind=ease(age/(b.impact-.4))
+    local pinch=ease((delta+.48)/.48)
+    local raised=b.at+v(0,7*wind,0)-dir*(3*wind)
+    local aim=dir
+    if b.mode=="fang" then
+        local lock=(b.mark-raised).Unit
+        aim=dir:Lerp(lock,wind).Unit
+        raised=raised:Lerp(b.mark-aim*5,pinch)
+    elseif b.mode=="tide" then
+        raised=raised:Lerp(b.at-v(0,10,0),pinch)
+    elseif b.mode=="jet" then
+        aim=dir:Lerp((b.mark-raised).Unit,wind).Unit
+    end
+    local rest=ease(delta/1.2)
+    local open=wind*(1-ease((delta+.12)/.34))
+    return raised:Lerp(b.rest,rest),aim:Lerp(dir,rest).Unit,b.mode,gape+.83*open
+end
+
 function A.track(b,t)
     local age=math.max(0,t-b.t)
     local u=math.clamp(age/b.duration,0,1)
+    if b.beast then return serpent(b,age,u) end
     if b.mode=="intro" then
         local p=intro(b,age)
         local d=intro(b,age+.02)-p

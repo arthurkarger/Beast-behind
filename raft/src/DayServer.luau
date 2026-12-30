@@ -32,7 +32,7 @@ return function(server,rep,players,env)
         events.register({id="apex",weight=1,manual=true,variations={1},intensity=1,
             start=function(c)
                 c.startDrift(c)
-                env.terror.begin(c.day,c.started,env.crew)
+                env.terror.begin(c.day,c.started,env.crew,c.testBeast)
             end,finish=function(c) c.stopDrift() c.clearDrift() end})
     end
     env.site=import("SeaSites")(rep,env)

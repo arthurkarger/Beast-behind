@@ -89,7 +89,7 @@ for n=1,150 do
         for slot=1,3 do
             local idx=P.drop(n,wave,slot)
             local hit=P.impact(n,wave,slot)
-            assert(not seen[idx] and hit>42 and hit+P.hot<260)
+            assert(not seen[idx] and hit>32 and hit+P.hot<D.length-D.final)
             seen[idx]=true
             local to=vec(table.unpack(map.drops[idx]))
             assert((P.arc(deck.Position,to,1,slot)-to).Magnitude<.01)
@@ -121,11 +121,11 @@ for index,id in ipairs({"ghost","supply","whirlpool","wreck","fog","storm","isla
     elseif id=="island" then deck.BerthX,deck.BerthZ=17,0 end
     if record then record(id,made,-1) end
     made={}
-    rep.Voyage=D.snapshot(index,"Active",0,300)
+    rep.Voyage=D.snapshot(index,"Active",0,D.length)
     rep.Waters=table.concat({index,id,1,seed,0,0},"|")
     signals.Waters.fire()
     for j=0,((id=="volcano" or id=="storm") and 300 or 12) do
-        current=40+j/16
+        current=(id=="volcano" and P.launch(seed,1)-3 or 40)+j/16
         tick.fire()
         if record and id=="volcano" and j<=240 then record("frame",made,j) end
     end
@@ -137,7 +137,7 @@ for index,id in ipairs({"ghost","supply","whirlpool","wreck","fog","storm","isla
     end
     maxParts=math.max(maxParts,#made)
     assert(#made<=105,id.." pool "..#made)
-    rep.Voyage=D.snapshot(index,"Ending",300,300)
+    rep.Voyage=D.snapshot(index,"Ending",D.length,D.length)
     signals.Voyage.fire()
     assert(motion.ash==0 and not motion.surge and made[1].closed)
     for _,f in ipairs(callbacks) do f() end

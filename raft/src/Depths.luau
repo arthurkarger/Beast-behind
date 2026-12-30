@@ -34,8 +34,20 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep,config)
         end
         if #queue==0 then s.prizes=nil end
     end
-    function api.spoils()
+    function api.spoils(beast)
         for p,s in pairs(api.users) do
+            if beast then
+                if not s.down then
+                    s.prizes=s.prizes or {}
+                    for _,loot in ipairs({{Pearl=8},{Lens=3},{Ammo=8},{Iron=5}}) do
+                        table.insert(s.prizes,loot)
+                    end
+                    deliver(p,s)
+                    if s.prizes then s.retryPrize=0 end
+                    note(p,s.prizes and "Sea Beast • Libere espaço para o saque" or "Sea Beast • Tesouro das profundezas!")
+                end
+                continue
+            end
             if api.accounts and not s.down then api.accounts.kill(p,true) end
             s.prizes=s.prizes or {}
             table.insert(s.prizes,{Tooth=3,Hide=2,Meat=3})

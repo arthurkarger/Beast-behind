@@ -202,3 +202,157 @@ for _,key in ipairs({"ApexMail","ApexLegs","ApexHelm"}) do
     assert(B.total(s.bag,key)==1 and B.total(down.bag,key)==0)
 end
 print("OK: boss-only armor, single roll on defeat, eligibility, full bag and delayed delivery")
+
+-- Two clients on one plank. A marked strike must ignore the bystander,
+-- even if the victim leaves. Area attacks, in contrast, test each root.
+L.finish()
+local hits,roots={},{}
+local function sailor(who,id)
+    who.UserId=id
+    roots[who]={Position=v(0,3,0)}
+    hits[who]=0
+    who.Character={FindFirstChildOfClass=function()
+        return {TakeDamage=function(_,loss) assert(loss>0 and loss<46) hits[who]+=1 end}
+    end}
+    api.users[who]=user()
+end
+sailor(p,11)
+sailor(q,12)
+local killer=0
+api.accounts={kill=function() killer+=1 end}
+local serpent=dofile("src/Leviathan.luau")(A,api,deck,M,B,{},workshop,function(who) return roots[who] end,rng)
+M.currentDay=30
+assert(serpent.choose(30))
+serpent.begin(29,230,crew)
+assert(serpent.choose(30))
+serpent.begin(30,231,crew)
+assert(held and state.beast and state.hp==1505 and state.duration==10)
+local function advance()
+    local t=state.t+state.duration
+    for j=0,50 do
+        local point,d,_,open=A.track(state,state.t+j*state.duration/50)
+        assert(point.Magnitude<85 and math.abs(d.Magnitude-1)<1e-5 and open>=0 and open<=1.1)
+    end
+    serpent.step(t+.001)
+    if state then
+        local at=A.track(state,t+.001)
+        assert(at.Magnitude<80)
+    end
+end
+local function nextAttack(which)
+    advance()
+    assert(not held and state.mode=="circle")
+    advance()
+    assert(state.mode==which and state.impact>=1.8)
+    local contact=state.t+state.impact
+    serpent.step(contact-.015)
+    return contact
+end
+local t=nextAttack("fang")
+assert(state.victim==11 and hits[p]==0 and hits[q]==0)
+serpent.step(t+.02)
+serpent.step(t+.05)
+assert(hits[p]==1 and hits[q]==0)
+local weapon=S.swing(nil,"Spear",t+2,false)
+local landed=false
+serpent.offer(weapon,t+2,function(at,radius,kind,apply)
+    if not landed and S.contact(root.Position,(at-root.Position).Unit,at,radius,weapon) then
+        assert(kind=="SeaBeast" and apply()==17)
+        landed=true
+    end
+end)
+assert(landed)
+t=nextAttack("vents")
+assert(#state.spots>=2)
+serpent.step(t+.1)
+assert(hits[p]==2 and hits[q]==1)
+serpent.damage(600,t+.2)
+assert(state.phase==2)
+t=nextAttack("jet")
+assert(state.victim==12)
+roots[q].Position=v(7,3,0)
+serpent.step(t+.01)
+assert(hits[p]==2 and hits[q]==1)
+t=nextAttack("tide")
+roots[q].Position=v(0,8,0)
+-- Simulate a slow frame straddling the exact crossing of the deck.
+for i=0,14 do serpent.step(t+i*.2) end
+assert(hits[p]==3 and hits[q]==1)
+serpent.damage(500,t+3)
+assert(state.phase==3)
+t=nextAttack("fang")
+roots[p]=nil
+serpent.step(t+.01)
+assert(hits[p]==3 and hits[q]==1)
+sailor(p,11)
+api.users[q].down=true
+local full=api.users[p]
+for i=2,#full.bag do full.bag[i]={k="Wood",n=50} end
+serpent.damage(9999,t+.2)
+serpent.damage(9999,t+.3)
+assert(held and state.mode=="sink" and #full.prizes==4 and not api.users[q].prizes)
+assert(killer==0 and rolls==1)
+full.bag=M.bag()
+D.step(apexDay,t+5)
+assert(not full.prizes and B.total(full.bag,"Pearl")==8 and B.total(full.bag,"Lens")==3)
+assert(B.total(full.bag,"Iron")==5 and B.total(full.bag,"Ammo")==8 and B.total(full.bag,"ApexHelm")==0)
+advance()
+assert(not state and not held and not serpent.choose(31))
+serpent.begin(30,320,crew)
+assert(state.hp==1020 and held)
+advance()
+advance()
+serpent.finish()
+assert(not held and not state and not full.prizes and B.total(full.bag,"Pearl")==8)
+print("OK: guaranteed Sea Beast after day 29, 3 phases, 4 moves, dodge, jump, disconnect, melee, kill, delayed loot and timeout")
+
+-- Run the complete schedule with the real event picker and encounter lifecycle.
+local clock=dofile("src/DayConfig.luau")
+local now=400
+serpent.reset()
+local env={terror=serpent,crew=crew,studio=false,now=function() return now end,
+    difficulty=function() return 1 end,folder=function() return {Destroy=function() end} end,
+    startDrift=function() end,stopDrift=function() end,clearDrift=function() end,
+    settle=function() end,complete=serpent.finish,publish=function() end}
+crew.recall=function() end
+rng.NextInteger=function(_,a) return a end
+local picker=dofile("src/SeaEvents.luau")(rng,env)
+env.events=picker
+picker.register(dofile("src/OpenOcean.luau"))
+picker.register({id="apex",weight=1,manual=true,variations={1},intensity=1,
+    start=function(c) serpent.begin(c.day,c.started,crew,c.testBeast) end})
+local schedule=dofile("src/Voyage.luau")(clock,env)
+local syncCount=0
+api.send=function(_,op,data)
+    if op=="apex" then
+        assert(data.beast and data.impact and data.t>=400+29*216 and not held)
+        syncCount+=1
+    end
+end
+for day=1,30 do
+    assert(picker.current.day==day)
+    if day==30 then
+        assert(now==400+29*216 and state.beast and held)
+        for i=0,2099 do
+            schedule.step(now+i*.1)
+            serpent.step(now+i*.1)
+            if state.impact and syncCount==0 then serpent.sync(q) end
+        end
+        assert(state.round>15 and syncCount==1)
+    else
+        assert(not state or not state.beast)
+    end
+    schedule.step(now+210)
+    assert(not state)
+    now+=216
+    schedule.step(now)
+end
+assert(picker.current.day==31 and picker.current.def.id=="open" and not held)
+env.studio=true
+assert(schedule.debug("event","beast",now))
+schedule.debug("next",nil,now)
+schedule.step(now+6)
+assert(state.beast and held and picker.current.day==32)
+schedule.restart(now+7)
+assert(not state and not held and picker.current.day==1)
+print("OK: full voyage through day 31, day 30 late sync, test encounter and restart")

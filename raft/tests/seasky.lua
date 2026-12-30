@@ -49,7 +49,7 @@ package.loaded.Motion=motion
 package.loaded.Coast=dofile("src/Coast.luau")
 local weather=dofile("src/Weather.luau")
 local paint=dofile("src/Daylight.luau")
-local info={day=2,length=300,film=false}
+local info={day=2,length=D.length,film=false}
 local function render(t)
     weather(info,t,t+1000)
     paint(D,info,t)

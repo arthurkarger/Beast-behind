@@ -610,7 +610,7 @@ Run.Heartbeat:Connect(function()
         end
     end
     -- Cluster two short supply fronts without raising the global float budget.
-    if profile=="supply" and day and day.started and t-day.started>=60+(day.convoy or 0)*112 and (day.convoy or 0)<2 then
+    if profile=="supply" and day and day.started and t-day.started>=45+(day.convoy or 0)*85 and (day.convoy or 0)<2 then
         day.convoy=(day.convoy or 0)+1
         day.cargo=3
         world.notice("Comboio à esquerda • prepare o gancho")

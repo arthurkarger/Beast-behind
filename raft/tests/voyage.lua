@@ -26,18 +26,18 @@ local E=dofile("src/SeaEvents.luau")(rng,env)
 env.events=E
 E.register(dofile("src/OpenOcean.luau"))
 local V=dofile("src/Voyage.luau")(D,env)
-for i,t in ipairs({0,30,120,210,270}) do assert(D.phase(t,D.length)==i) end
+for i,t in ipairs({0,21,84,147,189}) do assert(D.phase(t,D.length)==i) end
 V.debug("film",nil,now)
 for n=1,100 do
     assert(V.active(now) and day==n and drift==9)
     local info=snapshots[#snapshots]
-    assert(info.length==300)
-    for _,t in ipairs({.1,30,158.4,240,290,299.99}) do
+    assert(info.length==210)
+    for _,t in ipairs({.1,30,148.4,150,200,209.99}) do
         V.step(now+t)
         local _,left=D.time(info,now+t)
-        assert(left==math.ceil(300-t) and V.active(now+t))
+        assert(left==math.ceil(210-t) and V.active(now+t))
     end
-    now=now+300
+    now=now+210
     assert(not V.active(now))
     V.step(now)
     assert(locks==1 and drift==9)

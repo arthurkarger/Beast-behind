@@ -1,6 +1,31 @@
-# DON'T SINK! · 1.5.0 · Marés de Fogo
+# DON'T SINK! · 1.6.0 · Sea Beast
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Sea Beast
+
+O dia 30 é reservado ao Sea Beast, mesmo que o Megalodon tenha aparecido na véspera. A transição de seis segundos termina antes do início do relógio. A apresentação da serpente ocupa os primeiros dez dos 210 segundos. A tripulação fica protegida durante a entrada e a cena de vitória.
+
+O chefe começa com 1.020 de vida em uma partida solo. Cada sobrevivente adicional acrescenta 485 pontos, até 2.960 com cinco pessoas. Quando a vida cai para 65% e 30%, o chefe encurta a volta ao redor da jangada e antecipa o próximo golpe. A marca fica onde estava o alvo no início do aviso.
+
+| Golpe | Alvos | Defesa |
+| --- | --- | --- |
+| Mordida | Uma pessoa | Afaste-se 5,5 studs da marca vermelha. |
+| Gêiseres | Todos nas áreas laranja | Saia dos círculos antes de as colunas subirem. |
+| Jato abissal | Uma pessoa | Saia da marca de 3,8 studs ou use a cobertura do barco. |
+| Maré alta | Todos no caminho da onda | Pule na passagem da espuma ou mergulhe abaixo da crista. |
+
+Use o arpão ou o lançador enquanto a serpente circula. Quando ela baixar a cabeça junto ao convés, aproxime-se com a lança. Cada sobrevivente ganha oito unidades de nácar, três lentes, oito dardos e cinco barras de ferro. Com a mochila cheia, a entrega espera por espaço na partida. Se o tempo acabar, o chefe foge sem deixar saque. A armadura do Megalodon segue exclusiva dele.
+
+No Studio, abra o console **do servidor** em uma partida de teste e execute o trecho abaixo para encontrar o Sea Beast na próxima manhã. O comando preserva a contagem de dias.
+
+```lua
+local d = game.ServerScriptService.DayDebug
+d:Invoke("event", "beast")
+d:Invoke("next")
+```
+
+Com dois clientes, fique na mesma tábua durante a mordida. Confira se só o alvo recebe dano. No ataque de área, pule com um personagem e deixe o outro no convés. Entre no meio da luta pelo segundo cliente para conferir as marcas e a barra de vida. Teste a saída da câmera ao interromper a cena com a troca de dia.
 
 ## Monte Brasa
 
@@ -12,7 +37,7 @@ O Monte Brasa ocupa cerca de 300 studs de largura. A praia oeste fica fora da á
 - **Núcleos de magma** aparecem quatro segundos depois do impacto. Deixe o círculo laranja e espere o cristal dourado. Cada cristal dá um núcleo à primeira pessoa que conseguir recolhê-lo.
 - **[Sabre da Caldeira](art/Sunbrand.jpg)** requer uma bancada avançada, quatro obsidianas, um núcleo de magma e um ferro. O alcance é de 15 studs. A lâmina usa os movimentos da lâmina de coral, com modelo, ícone e rastro próprios.
 
-Há três erupções e nove impactos ao longo dos 300 segundos. A primeira começa entre 43 e 51 segundos. As seguintes ocorrem a cada 88 segundos. A jangada e a área de desembarque ficam longe dos alvos. Os três locais de saque comuns continuam sujeitos a um único sorteio de baú. Os materiais do sabre são independentes desse sorteio.
+Há três erupções e nove impactos ao longo dos 210 segundos. A primeira começa entre 32 e 38 segundos. As seguintes ocorrem a cada 65 segundos. A jangada e a área de desembarque ficam longe dos alvos. Os três locais de saque comuns continuam sujeitos a um único sorteio de baú. Os materiais do sabre são independentes desse sorteio.
 
 No Studio, use o console do servidor em uma partida com dois jogadores.
 
@@ -165,7 +190,7 @@ blender -b raft/art/Angler.blend --python-exit-code 1 -P raft/art/deckhand.py
 
 ## Terror of the Deep
 
-O primeiro Megalodon pode aparecer a partir do dia 18. A chance diária é de 36% e o primeiro encontro é garantido até o dia 21. A próxima visita leva de 6 a 11 dias. A apresentação inicial dura 12 segundos e as seguintes duram 5. A tripulação fica protegida durante as cenas de entrada e derrota.
+O primeiro Megalodon pode aparecer a partir do dia 18. A chance diária é de 36% e o primeiro encontro é garantido até o dia 21. A próxima visita leva de 6 a 11 dias a partir do último encontro com um chefe. O Sea Beast tem prioridade no dia 30. A apresentação inicial dura 12 segundos e as seguintes duram 5. A tripulação fica protegida durante as cenas de entrada e derrota.
 
 - A vida inicial vai de 560 a 1.640 conforme a tripulação ativa. Abaixo de 65%, o predador salta e caça nadadores. Aos 30%, encurta as voltas. Atire com o arpão ou use a lança perto da borda. O martelo repara o casco no centro da jangada.
 - Construa o lançador na categoria Caça com 5 madeiras e 3 ferros. Cada receita rende quatro dardos. Use a interação próxima ao lançador para disparar. O intervalo de recarga é compartilhado. A vitória rende três dentes, dois couros e três carnes por tripulante. Use os dentes na lança serrilhada ou no troféu.
@@ -266,7 +291,7 @@ Na raiz, execute `blender -b raft/art/Angler.blend -P raft/art/bake.py` depois d
 
 ## Primeira viagem
 
-1. Use o gancho ou pegue objetos próximos com **E** ou toque. O primeiro dia tem materiais à deriva e chuva comum. Aproveite os cinco minutos para montar uma fonte de água.
+1. Use o gancho ou pegue objetos próximos com **E** ou toque. O primeiro dia tem materiais à deriva e chuva comum. Aproveite os 3min30s para montar uma fonte de água.
 2. Abra a mochila com **I** ou com o botão da mochila. Em **Craft → Utilidades**, use duas fibras para fazer uma corda. Escolha **Ferramentas** para a vara de pesca. Mova a ferramenta para um dos seis atalhos e selecione-o.
 3. Encha o copo perto da borda com um clique ou **Encher**. Em **Construir → Utilidades**, instale o purificador. Ele recebe o copo com água do mar e uma madeira. Após 18 segundos, recolha a água. Beber ou regar devolve o copo vazio.
 4. Pesque com a vara e asse sua captura. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
@@ -280,7 +305,7 @@ O recorde individual conta os dias concluídos com vida durante a participação
 
 - [Scavenge](src/Scavenge.luau) reúne consumo, peixes, receitas, cultivos, ferramentas e estágios da ameaça. A dificuldade aumenta nos dias 6, 11 e 21 e continua a progredir depois disso. O ataque às fundações usa um intervalo médio de 78, 60, 48 ou 38 segundos nos primeiros 21 dias, além da busca e da aproximação.
 - [BuildRules](src/BuildRules.luau) define encaixes, volumes de colisão, custos de construção, estações e resistência. O convés estável e o casco visual usam a mesma transformação local de cada peça. Os cantos compartilham um arremate que dá lugar ao pilar.
-- [DayConfig](src/DayConfig.luau) controla os 300 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Cada sorteio exclui o último evento e redistribui os pesos entre os demais.
+- [DayConfig](src/DayConfig.luau) controla os 210 segundos de cada dia e os 6 segundos de viagem. [WatersConfig](src/WatersConfig.luau) controla os pesos e as recompensas. Cada sorteio exclui o último evento e redistribui os pesos entre os demais.
 
 ## Ilhas e eventos
 
@@ -299,7 +324,7 @@ O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 s
 | Redemoinho | 6% | A força da corrente oscila a cada 30 segundos. Busque os salvados quando a espuma baixar. A carga perto do olho pode render ferro e vidro. |
 | Monte Brasa | 5% | Minere obsidiana, desvie das erupções e recolha núcleos de magma. |
 
-O dia 1 fica livre de eventos. O encontro do Megalodon tem prioridade sobre o sorteio comum. As chuvas normais usam uma névoa mais leve que a tempestade. Ambas dispensam blocos de nuvens.
+O dia 1 fica livre de eventos. Os encontros do Megalodon e do Sea Beast têm prioridade sobre o sorteio comum. As chuvas normais usam uma névoa mais leve que a tempestade. Ambas dispensam blocos de nuvens.
 
 ![Emerald Isle, Rocky Haven e Palm Cove no Blender](art/Coasts.jpg)
 
@@ -309,15 +334,15 @@ Para reconstruir os modelos, execute `blender -b -t 3 --python-exit-code 1 -P ar
 
 ## A New Dawn
 
-Cada partida inicia no dia 1 e repete dias de cinco minutos com uma viagem de seis segundos entre eles. O aviso aparece no último minuto. Os dez segundos finais têm contagem sonora. Até o fim dos cinco minutos, todos podem construir, fabricar e recolher materiais. Quem está na água volta automaticamente durante a transição. A jangada, as construções e os itens armazenados permanecem na partida.
+Cada partida inicia no dia 1 e repete dias de 3min30s com uma viagem de seis segundos entre eles. O aviso aparece no último minuto. Os dez segundos finais têm contagem sonora. Até o fim dos 3min30s, todos podem construir, fabricar e recolher materiais. Quem está na água volta automaticamente durante a transição. A jangada, as construções e os itens armazenados permanecem na partida.
 
 | Período | Segundos de jogo |
 | --- | --- |
-| Amanhecer | 0–30 |
-| Manhã | 30–120 |
-| Tarde | 120–210 |
-| Pôr do sol | 210–270 |
-| Anoitecer | 270–300 |
+| Amanhecer | 0–21 |
+| Manhã | 21–84 |
+| Tarde | 84–147 |
+| Pôr do sol | 147–189 |
+| Anoitecer | 189–210 |
 
 [Contador e avisos no Figma](https://www.figma.com/design/iaCFgKOUiEvuWh9DwSzn6s?node-id=8-903). O cliente interpola as cores nos painéis originais do céu, na iluminação e na água. A sequência de sons de sino é uma adaptação de uma composição original para amostras internas do cliente Roblox. Não exige permissões de um novo áudio externo.
 
@@ -341,7 +366,7 @@ print(debugDay:Invoke("reward", "TideChest")) -- simular sem creditar
 debugDay:Invoke("weights", {island=35,supply=30,storm=20,fog=15})
 debugDay:Invoke("event", "storm") -- island, supply, storm, fog, port, starboard ou open
 debugDay:Invoke("film") -- ou next
-debugDay:Invoke("length", 300)
+debugDay:Invoke("length", 210)
 ```
 
 O comando de evento escolhe a próxima preparação. O marcador de diagnóstico deve sumir na passagem da noite seguinte. Em uma sessão com dois clientes, entre durante a viagem, nade longe da base e teste com um andar superior e o baú aberto. Confira a recuperação da câmera, do toque e do gancho. Verifique o áudio e as cores em um cliente Roblox. Os testes locais simulam a lógica e a projeção e não executam o motor.

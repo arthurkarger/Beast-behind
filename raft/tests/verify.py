@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / 'DontSink_1.5.0.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / 'DontSink_1.6.0.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -45,9 +45,9 @@ for obj in items:
         for b in (0,3,6):
             assert abs(sum(mat[a+k]*mat[b+k] for k in range(3)) - (a==b))<1e-5
 embedded = {value(o,'Source') for o in items if o.get('class').endswith('Script')}
-assert len(embedded)==96
+assert len(embedded)==97
 assert embedded=={f.read_text(encoding='utf8') for f in src.glob('*.luau')}
-print('OK:',len(items),'instances, 96 scripts, 1 solid floor, R6, spawn, transforms and references')
+print('OK:',len(items),'instances, 97 scripts, 1 solid floor, R6, spawn, transforms and references')
 assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'
@@ -86,7 +86,7 @@ assert {value(o,'Name') for o in items if 'Instance.new("Beam")' in (value(o,'So
 assert find('Harvest') in list(find('ServerScriptService'))
 for name in ('Caldera','FireIsland','Needles','Sundial','Outfitter','SeaSites','HighSeas','ReefServer', 'SharkRoute', 'ReefShark', 'Workshop', 'BuildPhysics', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts'):
     assert find(name) in list(find('ServerScriptService'))
-for name in ('SeaPulse','Coffers','StrikeView','CrewBook','ArmorKit','ArmorView','DeckMotion','DeckClips','Seamanship','RunnerRig','RunnerView','CoastalUV','TideKit', 'TideView', 'Reef', 'ReefView', 'ReefKit', 'ReefShoal', 'ReefTerrace', 'ReefSpur', 'SharkRig', 'SharkView', 'AnglerClips', 'AnglerView', 'AnglingModels', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD'):
+for name in ('BeastRig','SeaPulse','Coffers','StrikeView','CrewBook','ArmorKit','ArmorView','DeckMotion','DeckClips','Seamanship','RunnerRig','RunnerView','CoastalUV','TideKit', 'TideView', 'Reef', 'ReefView', 'ReefKit', 'ReefShoal', 'ReefTerrace', 'ReefSpur', 'SharkRig', 'SharkView', 'AnglerClips', 'AnglerView', 'AnglingModels', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD'):
     assert find(name) in list(find('ReplicatedStorage'))
 assert find('EventView') in list(find('StarterPlayerScripts'))
 assert find('Showers') in list(find('StarterPlayerScripts'))
