@@ -20,6 +20,14 @@ local A=dofile("src/Abyss.luau")
 local S=dofile("src/Seamanship.luau")
 local bank=dofile("src/ApexRig.luau")
 local gear=dofile("src/SalvageKit.luau")
+local props=dofile("src/Structures.luau")
+for key in pairs(S.weapons) do
+    local rows=gear[key] or props[key]
+    assert(rows and #rows>=7,key)
+    for _,row in ipairs(rows) do
+        assert(#row==18 and math.min(row[7],row[8],row[9])>0,key)
+    end
+end
 for _,id in ipairs({"Brig","Cutter","Launcher","Trophy","Spade","DepthGun","CoralBlade","Bottle1","Bottle2"}) do
     assert(#gear[id]>2,id)
 end
@@ -97,8 +105,16 @@ end
 L.step(22)
 assert(not held and state.mode=="circle")
 local pos=A.track(state,22)
-assert(not L.hit(p,"Spear",root,(pos-root.Position).Unit,22))
-assert(L.hit(p,"DepthGun",root,(pos-root.Position).Unit,22))
+local function shoot(key)
+    local swing=S.swing(nil,key,22,false)
+    local apply
+    L.offer(swing,22,function(at,r,kind,fn)
+        if S.contact(root.Position,(pos-root.Position).Unit,at,r,swing) then apply=fn end
+    end)
+    return apply and apply()
+end
+assert(not shoot("Spear"))
+assert(shoot("DepthGun")==26)
 assert(state.hp==804)
 local gun={x=0,z=0,h=0,k="Launcher"}
 local s=api.users[p]

@@ -148,25 +148,30 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
         api.send(p,"chart",day and day.chart or false)
         api.send(p,"shoal",actors)
     end
-    api.hunt=function(p,key,root,dir,t)
-        if terror.hit(p,key,root,dir,t) then return true end
-        local spec=api.sea.weapons[key]
+    api.hunt=function(p,swing,origin,t,offer)
+        terror.offer(swing,t,offer)
         for _,a in ipairs(actors) do
-            local delta=a.pos-root.Position
-            if a.hp>0 and delta.Magnitude<=spec.range+1 and (delta.Magnitude<4 or delta.Unit:Dot(dir)>(spec.range>20 and .91 or .28))
-                and api.visible(p,root,a.pos) then
-                a.hp=math.max(0,a.hp-A.power[key])
+            if a.hp<=0 then continue end
+            local function damage()
+                local loss=api.sea.damage(A.power[swing.key],a.hp,swing.index)
+                a.hp-=loss
                 a.mode,a.since,a.ready=a.hp==0 and "sink" or "recoil",t,t+1.7
-                api.all("impact",p,key,nil,a.pos)
+                local delta=a.pos-origin
+                if a.hp>0 and delta.Magnitude>.01 then
+                    local to=a.pos+delta.Unit*(swing.index==3 and 2.3 or 1.25)
+                    if to.Y<-.4 and api.visible(p,{Position=a.pos},to) then a.pos=to end
+                end
                 api.all("shoal",actors)
                 if a.hp==0 then
                     if api.accounts then api.accounts.kill(p,false) end
                     reward(p,api.users[p],{Scrap=2,IronOre=1})
                 end
-                return true
+                return loss
             end
+            local length=a.kind=="Hammerhead" and 2.45 or 1.24
+            local radius=a.kind=="Hammerhead" and 1.88 or 1.27
+            for j=-1,1 do offer(a.pos+a.dir*(length*j),radius,a.kind,damage) end
         end
-        return false
     end
     local function swim(a,t,dt)
         local volt,ambush=a.kind=="Volt",a.kind=="Moray"
@@ -179,7 +184,8 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
                 if volt then api.all("pulse",a.pos) end
                 for p,s in pairs(api.users) do
                     local r=not s.down and rootOf(p)
-                    if r and r.Position.Y<.75 and (r.Position-a.pos).Magnitude<(volt and 10 or ambush and 5 or 7) and api.visible(p,r,a.pos) then
+                    if r and r.Position.Y<.75 and (r.Position-a.pos).Magnitude<(volt and 10 or ambush and 5 or 7) and (volt or (r.Position-a.pos):Dot(a.dir)>.15)
+                        and api.visible(p,r,a.pos) then
                         local hum=p.Character:FindFirstChildOfClass("Humanoid")
                         if hum then hum:TakeDamage(M.injury(s,volt and 14 or ambush and 19 or 24)) end
                     end
@@ -202,6 +208,7 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
             goal=target
             speed=ambush and 19 or volt and 5 or 14
             if best<(volt and 8 or ambush and 3.7 or 5.3) then
+                if best>.01 and not volt then a.dir=(target-a.pos).Unit end
                 a.mode,a.since,a.ready,a.struck="snap",t,t+(volt and 7 or 4),false
             end
         end

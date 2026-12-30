@@ -112,6 +112,42 @@ for i in range(2):
         p('Canvas','AB3333',.4,11,8,4.6,1.55,.21,8)
     for z in [-13.32,13.32]:p('Board','603828',0,1.55,z,2*w if z<0 else 6,3.2,.47)
     for j in range(5):p('Rubble','426477',w-j*2.8,.17,14.6,2.53,1+.42*(j%3),2.75,j*18)
+# Craft and the hand prop share these local Y-up models. All stock, bindings,
+# bolts and steel strips map to the same named materials in Kit.luau.
+begin('IronSpear')
+p('Shaft','804029',0,.3,0,.216,5.24,.215)
+p('GripMetal',iron,0,0,0,.28,1.09,.28)
+p('Collar',iron,0,-2.2,0,.31,.26,.31)
+p('Gilt',gold,0,-2.08,0,.327,.062,.327)
+for i in range(5):
+    p('Binding','AF4C30',0,-.37+i*.19,0,.306,.098,.31,11)
+for h,c in [(2.53,iron),(2.69,gold),(2.85,iron)]:
+    p('Collar',c,0,h,0,.345,.156,.36)
+for side in (-1,1):
+    p('Blade','D9F6FF' if side==1 else '81B4CD',side*.164,3.48,0,.178,1.45,.19,side*12)
+    p('Blade','537599',side*.226,2.997,0,.15,.48,.18,-side*47)
+    p('Barb',edge,side*.277,2.77,0,.13,.58,.135,side*32)
+p('Blade','527197',0,3.43,0,.31,1.03,.23)
+p('Gilt','FFC256',0,3.08,0,.21,.21,.255,45)
+p('GripMetal',iron,0,3.44,0,.055,.79,.252)
+begin('Harpoon')
+p('Shaft','B96635',0,.24,0,.48,2.98,.42)
+p('Barrel',iron,0,1.05,-.07,.359,2.91,.49)
+p('Grip','693427',0,-.27,.39,.365,.398,.91,0,11)
+p('GripMetal',iron,0,-1.24,.06,.556,.22,.61)
+p('Blade',edge,0,1.52,-.27,.13,3.65,.17)
+p('Gilt',gold,0,2.41,0,.56,.17,.62)
+for side in (-1,1):
+    p('Barb',edge,side*.148,3.04,-.27,.126,.69,.161,side*23)
+    p('GripMetal',iron,side*.412,2.09,-.06,.624,.23,.24,side*24)
+    p('Rope','FFDA88',side*.37,1.18,-.28,.086,1.66,.085,-side*21)
+    p('Bolt',gold,side*.258,1.05,.15,.11,.147,.149,45)
+for j in range(4):
+    p('Binding','C36A39',0,-.88+j*.16,0,.525,.12,.47)
+for y in [.37,1.61,1.78]:
+    p('Collar','168D9D',0,y,-.033,.536,.117,.59)
+p('Reel',iron,.342,.794,.182,.285,.61,.61)
+p('Reel',gold,.493,.794,.182,.108,.421,.421,0,0,35)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(base/'Salvage.blend'),compress=True)
 def lua(a):return json.dumps(a,separators=(',',':')).replace('[','{').replace(']','}')

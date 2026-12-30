@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 
 p = Path(__file__).resolve().parents[1]
 src = p / 'src'
-path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / 'DontSink_1.2.0.rbxlx'
+path = Path(sys.argv[1]) if len(sys.argv)>1 else p.parent / 'DontSink_1.3.0.rbxlx'
 root = ET.parse(path).getroot()
 assert root.get('version') == '4'
 items = list(root.iter('Item'))
@@ -45,9 +45,9 @@ for obj in items:
         for b in (0,3,6):
             assert abs(sum(mat[a+k]*mat[b+k] for k in range(3)) - (a==b))<1e-5
 embedded = {value(o,'Source') for o in items if o.get('class').endswith('Script')}
-assert len(embedded)==88
+assert len(embedded)==89
 assert embedded=={f.read_text(encoding='utf8') for f in src.glob('*.luau')}
-print('OK:',len(items),'instances, 88 scripts, 1 solid floor, R6, spawn, transforms and references')
+print('OK:',len(items),'instances, 89 scripts, 1 solid floor, R6, spawn, transforms and references')
 assert len(root.findall(".//Item[@class='SurfaceGui']"))==9
 assert not {'Clouds','Cumulus'} & {value(o,'Name') for o in items}
 assert value(find('Cloudless'),'CelestialBodiesShown')=='false'
@@ -82,11 +82,11 @@ xz = vec(deck,'CFrame')[:3:2]
 assert xz == vec(spawn,'CFrame')[:3:2] == vec(find('Waterline'),'CFrame')[:3:2]
 assert xz == vec(find('Camera'),'Focus')[:3:2] == [0,4.5]
 assert root.find(".//Item[@class='Beam']") is None
-assert {value(o,'Name') for o in items if 'Instance.new("Beam")' in (value(o,'Source') if o.get('class').endswith('Script') else '')}=={'HaulView','TideView'}
+assert {value(o,'Name') for o in items if 'Instance.new("Beam")' in (value(o,'Source') if o.get('class').endswith('Script') else '')}=={'HaulView','TideView','StrikeView'}
 assert find('Harvest') in list(find('ServerScriptService'))
 for name in ('Outfitter','SeaSites','HighSeas','ReefServer', 'SharkRoute', 'ReefShark', 'Workshop', 'BuildPhysics', 'DayServer', 'Voyage', 'ReturnCrew', 'SeaEvents', 'OpenOcean', 'TestWaters', 'WatersConfig', 'Uncharted', 'Landfall', 'Survival', 'IslandLayouts'):
     assert find(name) in list(find('ServerScriptService'))
-for name in ('CrewBook','ArmorKit','ArmorView','DeckMotion','DeckClips','Seamanship','RunnerRig','RunnerView','CoastalUV','TideKit', 'TideView', 'Reef', 'ReefView', 'ReefKit', 'ReefShoal', 'ReefTerrace', 'ReefSpur', 'SharkRig', 'SharkView', 'AnglerClips', 'AnglerView', 'AnglingModels', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD'):
+for name in ('StrikeView','CrewBook','ArmorKit','ArmorView','DeckMotion','DeckClips','Seamanship','RunnerRig','RunnerView','CoastalUV','TideKit', 'TideView', 'Reef', 'ReefView', 'ReefKit', 'ReefShoal', 'ReefTerrace', 'ReefSpur', 'SharkRig', 'SharkView', 'AnglerClips', 'AnglerView', 'AnglingModels', 'BuildRules', 'Structures', 'Construction', 'WorkshopUI', 'DayConfig', 'Daylight', 'VoyageCamera', 'DayHUD', 'IslandForms', 'Coast', 'Weather', 'SurvivalHUD'):
     assert find(name) in list(find('ReplicatedStorage'))
 assert find('Showers') in list(find('StarterPlayerScripts'))
 assert find('Salvage') in list(find('StarterPlayerScripts'))

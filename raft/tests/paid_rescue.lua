@@ -74,12 +74,15 @@ E.help(a,u,mark,{Position=v(14,1,0)},3)
 E.help(a,u,mark,{Position=v(14,1,0)},5)
 assert(r6==1 and not users[b].down and not b.h.RootPart.Anchored and b.h.Health==42 and B.total(u.bag,"Bandage")==1)
 local kept=u.bag
+u.gear={"IronHelm","CoralMail","ApexLegs"}
+u.chain={key="Spear",index=2}
 a.h.Died.fire() b.h.Died.fire()
 assert(not E.over and E.deadline==36 and a.RescueUntil==36 and a.Knockdown==1)
 assert(E.recover(a,u,true))
 assert(not E.recover(a,u,true))
 assert(not E.deadline and not a.RescueUntil and a.h.Health==100 and u.food==50 and u.water==50)
 assert(u.bag==kept and u.days==1 and u.best==1 and timers[5])
+assert(u.chain==nil and M.guard(u.gear)==30)
 timers[5]()
 timers[35]()
 assert(not E.over)

@@ -21,6 +21,11 @@ local function intro(b,t)
     local lift=math.max(0,sin(math.pi*math.clamp((u-.73)/.26,0,1)))
     return A.orbit(a,r)+v(0,13*lift-1.75*math.max(0,1-(u-.5)*9),0)
 end
+function A.inBite(mode,d,heading)
+    if mode=="breach" then return d.Magnitude<12 end
+    local depth=d:Dot(heading)
+    return depth> -5 and depth<6 and (d-heading*depth).Magnitude<(mode=="dive" and 4.5 or 6)
+end
 function A.track(b,t)
     local age=math.max(0,t-b.t)
     local u=math.clamp(age/b.duration,0,1)
@@ -36,7 +41,9 @@ function A.track(b,t)
     end
     local d=(b.to-b.at).Unit
     local leap=b.mode=="breach"
-    local f=u<.62 and smooth(u/.62) or 1-smooth((u-.62)/.38)
+    -- Coil, accelerate, then bank away. Keep the bite at the contact marker.
+    local f=u<.18 and -.09*smooth(u/.18)
+        or u<.62 and -.09+1.09*smooth((u-.18)/.44) or 1-smooth((u-.62)/.38)
     local incoming=math.atan2(d.Z,d.X)
     local tangent=b.angle+math.pi/2
     local turn=(tangent-incoming+math.pi)%(2*math.pi)-math.pi
@@ -50,7 +57,7 @@ function A.track(b,t)
         dir=A.rad(incoming+swept*smooth((u-.62)/.38))
     end
     local pos=b.at:Lerp(b.to,f)
-    if leap then pos=pos+v(0,10*math.sin(math.pi*math.clamp((u-.21)/.45,0,1)),0) end
+    if leap then pos=pos+v(0,10*math.sin(math.pi*math.clamp((u-.21)/.41,0,1)),0) end
     return pos,dir,leap and "leap" or "snap",leap and 1.6*u or math.clamp(.67+(u-.62)*1.55,0,1.2)
 end
 function A.rank(roll)

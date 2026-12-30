@@ -1,6 +1,20 @@
-# DON'T SINK! · 1.2.0 · Living Ocean
+# DON'T SINK! · 1.3.0 · Combat & Equipment
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Combate e equipamento
+
+Com uma lança ou a lâmina de coral, clique ou toque em **Golpear** para atacar. Encadeie três ataques para concluir com um golpe mais forte. Uma pausa de mais de 0,57 s após a recuperação do golpe reinicia a sequência. Os dois arpões têm disparos individuais. Para desviar, saia da trajetória da mordida ou das pinças.
+
+O cliente inicia o movimento imediatamente. O servidor verifica a arma selecionada, a direção, o alcance e os obstáculos no quadro de contato gravado no Blender. Só um alvo recebe dano por ataque. A força corresponde ao ataque contra caranguejos e à resistência do tubarão da jangada. O segundo valor vale para os predadores submarinos e o Megalodon.
+
+A [prévia em câmera lenta](art/Combat.mp4) mostra as seis armas no manequim de animação. O jogo combina 28 ações de combate com corrida, nado ou repouso. As poses de mergulho aparecem na prévia sem o ciclo de nado. Para recriar os quadros, execute na raiz do projeto após gerar Deckhand.blend.
+
+```sh
+blender -b --python-exit-code 1 -P raft/art/salvage10.py
+blender -b raft/art/Deckhand.blend --python-exit-code 1 -P raft/art/preview.py -- /tmp/combat --combat
+ffmpeg -framerate 30 -i /tmp/combat/%04d.png -filter:v 'setpts=1.36*PTS' -an -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart raft/art/Combat.mp4
+```
 
 ## Living Ocean
 
@@ -31,7 +45,7 @@ O teste ocean simula a janela do servidor com dois nadadores afastados. Habitat 
 
 ![Megalodon, Coral e Ferro, da esquerda para a direita](art/TideArmor.jpg)
 
-Abra **Diário → Armaduras** ou **Mochila → Fabricar → Armaduras**. Use **Fabricar** perto de uma bancada avançada. Depois, selecione **Equipar** na peça ou na mochila. Para recuperar uma peça, escolha o conjunto correspondente e toque em **Tirar**. Trocar de peça devolve a anterior à mochila. A reanimação conserva o equipamento até o fim da partida.
+Abra **Mochila → Craft → Armaduras**. Selecione uma das nove peças para conferir o conjunto em 3D, a defesa e os materiais disponíveis. Use **Fabricar** perto de uma bancada avançada. Na mochila, escolha **Equipar** ou **Trocar**. Use **Remover** na faixa inferior para guardar a peça. Pode misturar conjuntos. A reanimação conserva as peças vestidas até o fim da partida. No Diário, a aba Descobertas registra os peixes que passaram pela mochila nesta sessão.
 
 | Conjunto | Capacete | Peitoral | Grevas | Total | Materiais do conjunto completo |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -61,7 +75,7 @@ Repita com `ghost`, `luminous`, `whirlpool`, `volcano` e `storm`. Confira o dese
 
 ## Oficinas e recifes
 
-O menu Fabricar tem quatro categorias. Na primeira, corda, copo, bandagem e vara de pesca ficam disponíveis sem bancada. A fabricação avançada exige estar a até 11 studs da estação correta. A estação pode pertencer a qualquer tripulante.
+O Craft separa Ferramentas, Armas, Armaduras e Utilidades. Corda, copo, bandagem e vara de pesca ficam disponíveis sem bancada. A fabricação avançada exige estar a até 11 studs da estação correta. A estação pode pertencer a qualquer tripulante.
 
 | Estrutura | Materiais | Utilidade |
 | --- | --- | --- |
@@ -121,7 +135,7 @@ Para conferir a versão e o movimento em partida, toque ou clique duas vezes em 
 
 O teste `texlua tests/playback.lua` simula dois avatares, atraso da mochila e da última junta, mudança das dimensões do corpo, braço travado, uso de machado, pesca e reaparecimento.
 
-- [Prévia em Blender](art/Deckhand.mp4) e [rig editável](art/Deckhand.blend). A biblioteca reúne 30 ações R6 e quatro do caranguejo. A pesca usa o arquivo [Angler.blend](art/Angler.blend). Cada espectador amostra os movimentos pelo relógio do servidor. As decisões de dano, gasto de itens e coleta ficam no servidor.
+- [Prévia em Blender](art/Deckhand.mp4) e [rig editável](art/Deckhand.blend). A biblioteca reúne 63 ações R6 e quatro do caranguejo. A pesca usa o arquivo [Angler.blend](art/Angler.blend). Cada espectador amostra os movimentos pelo relógio do servidor. As decisões de dano, gasto de itens e coleta ficam no servidor.
 - Para exportar as poses editadas execute `blender -b raft/art/Deckhand.blend -P raft/art/bake_deck.py` na raiz. Para reconstruir o arquivo a partir dos controles em Python use `blender -b raft/art/Angler.blend -P raft/art/deckhand.py`. O segundo comando substitui edições manuais.
 - Em `raft`, execute `texlua tests/ocean090.lua` e `texlua tests/helm.lua`. O teste isolado [cloud_pose.luau](tests/cloud_pose.luau) precisa da permissão de execução do Open Cloud. Esse teste percorre seis motores de um manequim na versão publicada.
 - Na Survival com dois clientes, compare os impactos do machado e do arpão, pesque enquanto o outro observa, salte da jangada em movimento e reanime o parceiro. Verifique a troca de ferramentas após reaparecer. Meça o tempo por quadro durante tempestades e mergulhos com o celular.
@@ -186,7 +200,7 @@ Na raiz, execute `blender -b raft/art/Angler.blend -P raft/art/bake.py` depois d
 ## Primeira viagem
 
 1. Use o gancho ou pegue objetos próximos com **E** ou toque. O primeiro dia tem materiais à deriva e chuva comum. Aproveite os cinco minutos para montar uma fonte de água.
-2. Abra a mochila com **I** ou o botão da mochila e escolha **Fabricar**. Duas fibras dão uma corda. As setas na receita inferior alternam entre vara, copo, machado, picareta, lança, martelo e bandagem. Toque na receita para fabricar. Mova a ferramenta para um dos seis atalhos e selecione-o.
+2. Abra a mochila com **I** ou com o botão da mochila. Em **Craft → Utilidades**, use duas fibras para fazer uma corda. Escolha **Ferramentas** para a vara de pesca. Mova a ferramenta para um dos seis atalhos e selecione-o.
 3. Encha o copo perto da borda com um clique ou **Encher**. Em **Construir → Utilidades**, instale o purificador. Ele recebe o copo com água do mar e uma madeira. Após 18 segundos, recolha a água. Beber ou regar devolve o copo vazio.
 4. Pesque com a vara e asse sua captura. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
 5. Nas ilhas, use o machado nas árvores e a picareta nas rochas. Cada árvore ou rocha acaba depois da última coleta. Procure frutas, fibras, madeira e baús. Os baús incluem sementes de tomate, cenoura e melancia. Selecione uma semente e interaja com o canteiro duas vezes para plantar e regar. A colheita devolve uma semente. Preparos e plantações permanecem na jangada durante a viagem.
@@ -278,7 +292,7 @@ Entre em um servidor novo. Recolha quatro madeiras, abra **Construir**, escolha 
 | Sair | Esc, Q ou B | Cancelar |
 | Desmontar | X e clique na peça | Remover, mire e confirme |
 | Abrir porta, baú ou rede | E | Toque na ação próxima |
-| Fazer corda | I, Fabricar | Mochila, Fabricar |
+| Fazer corda | I, Craft, Utilidades | Mochila, Craft, Utilidades |
 
 Verde indica encaixe válido. Amarelo indica que faltam materiais. Vermelho sinaliza posição inválida. O servidor confere também os personagens na área antes de descontar materiais. A mochila permite escolher a quantidade ou fabricar o máximo. Cada folha coletada concede uma fibra.
 

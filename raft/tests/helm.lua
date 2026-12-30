@@ -32,7 +32,7 @@ local a,s=add()
 local b,u=add()
 local function noop() end
 local count=0
-local api={sea=rules,users={[a]=s,[b]=u},pack=noop,send=noop,all=function(k) if k=="breaker" then count=count+1 end end}
+local api={clips=dofile("src/DeckClips.luau"),sea=rules,users={[a]=s,[b]=u},pack=noop,send=noop,all=function(k) if k=="breaker" then count=count+1 end end}
 local function rootOf(p) return p.root end
 local rng={NextInteger=function(_,lo) return lo end}
 local W={layout=B.new(),damage=noop}
@@ -51,9 +51,15 @@ H.step(island,30,.1)
 H.step(island,31.1,.1)
 H.step(island,31.6,.1)
 assert(a.h.Health+b.h.Health==188)
-H.attack(a,s,32,"IronSpear",nil,{repel=noop})
-H.attack(b,u,32,"IronSpear",nil,{repel=noop})
-assert(B.total(s.bag,"Scrap")==2 and B.total(u.bag,"Scrap")==0)
+local shark={offer=noop}
+for p,state in pairs(api.users) do
+    state.selected,state.rig=2,{phase="idle"}
+    state.bag[2]={k="IronSpear",n=1}
+    H.attack(p,state,32,"IronSpear",v(1,0,0),shark)
+    assert(B.total(state.bag,"Scrap")==0)
+end
+H.step(island,32.19,.1)
+assert(B.total(s.bag,"Scrap")+B.total(u.bag,"Scrap")==2)
 for i=1,3300 do H.step(storm,40+i*.1,.1) end
 assert(deck.Integrity==0 and deck.Submersion>1.78 and a.h.Health==0 and b.h.Health==0)
 H.reset()

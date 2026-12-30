@@ -22,4 +22,35 @@ function S.loot(rng,rank)
 end
 S.weapons={Fang={range=16,damage=5,cooldown=.66},DepthGun={range=58,damage=3,cooldown=1.1},CoralBlade={range=14,damage=4,cooldown=.55},Spear={range=12,damage=1,cooldown=.45},IronSpear={range=14,damage=2,cooldown=.58},
     Harpoon={range=43,damage=2,cooldown=1.25}}
+-- Local anticipation and the server use identical timing. Only the server
+-- owns the actual chain, weapon, reach, damage and contact marker.
+function S.swing(last,key,t,wet)
+    local spec=S.weapons[key]
+    local ranged=spec.range>20
+    local index=1
+    if not ranged and last and key==last.key and t<=last.expires then index=last.index%3+1 end
+    local rate=ranged and 1 or index==3 and 1.18 or .92
+    local nextTime=t+spec.cooldown*rate
+    return {key=key,index=index,ready=nextTime,expires=nextTime+.57,ranged=ranged,
+        clip=(wet and "dive" or "deck")..key..index,wet=wet}
+end
+
+-- Project the victim's body onto the weapon line. The extra width belongs
+-- to the arc of the swing. Long shots have a fixed tolerance in studs.
+function S.contact(origin,dir,at,radius,attack)
+    local delta=at-origin
+    local along=delta:Dot(dir)
+    local dist=delta.Magnitude
+    local range=S.weapons[attack.key].range
+    if along<=0 or dist>range+radius then return end
+    local arc=attack.key=="CoralBlade" and .55 or attack.index==2 and .42 or .30
+    local width=attack.ranged and .52 or math.min(4.4,.85+along*arc)
+    local lateral=math.sqrt(math.max(0,delta:Dot(delta)-along*along))
+    if lateral>radius+width then return end
+    local point=at-delta.Unit*math.min(radius,dist*.75)
+    return dist-radius+lateral*.36,point
+end
+function S.damage(base,hp,index)
+    return math.min(hp,index==3 and math.floor(base*1.25+.75) or base)
+end
 return S

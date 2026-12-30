@@ -6,6 +6,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
     local hull,baseY,wet=100,deck.Position.Y,0
     local nextWave,nextStep=0,0
     local actors,day={},nil
+    local pending={}
     local function updateHull(value)
         hull=math.clamp(value,0,100)
         deck:SetAttribute("Integrity",hull)
@@ -14,6 +15,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
     function H.bite(loss) updateHull(hull-loss) end
     function H.reset()
         wet,day=0,nil
+        table.clear(pending)
         deck.CFrame=deck.CFrame+v(0,baseY-deck.Position.Y,0)
         deck:SetAttribute("Submersion",0)
         updateHull(100)
@@ -70,14 +72,15 @@ return function(api,deck,workshop,rootOf,M,B,rng)
         return not workspace:Raycast(start,point-start,params)
     end
     api.visible=function(p,r,at) return clear(r,at,p.Character) end
-    local function move(a,to,dt)
+    local function move(a,to,dt,pace,back)
         local d=M.flat(to-a.pos)
         if d.Magnitude<.25 then return end
-        a.dir=d.Unit
-        local probe=a.pos+a.dir*math.min(d.Magnitude,dt*6.6)
+        local heading=d.Unit
+        if not back then a.dir=heading end
+        local probe=a.pos+heading*math.min(d.Magnitude,dt*(pace or 6.6))
         local floor=workspace:Raycast(probe+v(0,1.35,0),v(0,-3.2,0),a.params)
         if floor and floor.Position.Y>.16 and floor.Normal.Y>.72 and
-            not workspace:Raycast(a.pos+v(0,.91,0),a.dir*1.7,a.params) then
+            not workspace:Raycast(a.pos+v(0,.91,0),heading*1.7,a.params) then
             a.pos=floor.Position
         end
     end
@@ -91,12 +94,17 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 local s=api.users[p]
                 local root=s and not s.down and rootOf(p)
                 local h=root and p.Character:FindFirstChildOfClass("Humanoid")
-                if h and (root.Position-a.pos).Magnitude<5.7 and clear(root,a.pos+v(0,1,0),p.Character) then
+                local delta=root and root.Position-a.pos
+                if h and delta.Magnitude<5.7 and M.flat(delta):Dot(a.dir)>.4
+                    and math.abs(delta.X*a.dir.Z-delta.Z*a.dir.X)<2.25 and clear(root,a.pos+v(0,1,0),p.Character) then
                     h:TakeDamage(M.injury(s,12))
                 end
             end
             if age<.74 then return end
-        elseif a.mode=="flinch" and age<.35 then return end
+        elseif a.mode=="flinch" and age<.35 then
+            if age<.19 then move(a,a.pos+a.push*3,dt,a.force,true) end
+            return
+        end
         if a.mode~="scuttle" then a.mode,a.start="scuttle",t end
         local best,who,goal=21
         for p,s in pairs(api.users) do
@@ -113,46 +121,84 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 a.mode,a.start,a.ready,a.struck,a.prey="snap",t,t+2.25,false,who
                 local d=M.flat(goal-a.pos)
                 if d.Magnitude>.1 then a.dir=d.Unit end
+            elseif best>2.7 then
+                -- Shuffle sideways between snaps, never track during the snap.
+                local tangent=v(a.dir.Z,0,-a.dir.X)*(i%2==0 and 2 or -2)
+                move(a,a.pos+tangent,dt,3.2,true)
             end
         else
             move(a,goal or a.home+v(math.cos(t*.55+i)*4,0,math.sin(t*.4+i)*3),dt)
         end
     end
     function H.attack(p,s,t,key,aim,shark)
-        local spec=rules.weapons[key]
         local root=rootOf(p)
-        if not spec or not root then return end
-        s.manual=t+spec.cooldown
-        local dir=root.CFrame.LookVector
-        if typeof(aim)=="Vector3" and aim.Magnitude>.1 and aim.Magnitude<2 then dir=aim.Unit end
-        if api.hunt and api.hunt(p,key,root,dir,t) then return end
-        local best,target=spec.range
-        for _,a in ipairs(actors) do
-            local at=a.pos+v(0,1,0)
-            local d=at-root.Position
-            if a.hp>0 and d.Magnitude<best and (d.Magnitude<5 or d.Unit:Dot(dir)>(spec.range>20 and .86 or .28))
-                and clear(root,at,p.Character) then best,target=d.Magnitude,a end
-        end
-        if not target then
-            if not shark.repel(p,t,key,spec,dir) then
-                api.all("impact",p,key,nil,spec.range>20 and root.Position+dir*spec.range or nil)
+        if not rules.weapons[key] or not root or t<(s.manual or 0) or s.down or pending[p] then return end
+        if typeof(aim)~="Vector3" or not (aim.Magnitude>.1 and aim.Magnitude<2) then return end
+        local swing=rules.swing(s.chain,key,t,root.Position.Y<-.35)
+        s.chain,s.manual=swing,swing.ready
+        local marker=api.clips[swing.clip].hit/60
+        pending[p]={root=root,rig=s.rig,day=day,actor=s,at=t+marker,shark=shark,dir=aim.Unit}
+        api.all("swing",p,swing.clip,t,key,aim.Unit)
+    end
+    local function resolve(p,job,t)
+        local s=api.users[p]
+        if not s or s~=job.actor or job.day~=day or s.down or s.rig~=job.rig
+            or not s.chain or job.root~=rootOf(p) or t>job.at+.32 then return end
+        local swing,root=s.chain,job.root
+        local key,dir=swing.key,job.dir
+        local spec=rules.weapons[key]
+        local slot=s.bag[s.selected]
+        if not slot or slot.k~=key or s.rig.phase~="idle" then return end
+        local best=math.huge
+        local point,hit,kind
+        local origin=root.Position
+        local function offer(pos,radius,name,apply)
+            local score,pt=rules.contact(origin,dir,pos,radius,swing)
+            if score and score<best and clear(root,pt,p.Character) then
+                best,point,hit,kind=score,pt,apply,name
             end
-            return
         end
-        target.hp=math.max(0,target.hp-spec.damage)
-        target.mode,target.start=target.hp==0 and "topple" or "flinch",t+(spec.range>20 and .23 or .16)
-        target.ready=t+1.3
-        api.all("impact",p,key,nil,target.pos+v(0,1,0))
-        if target.hp==0 then
-            if api.accounts then api.accounts.kill(p,false) end
-            local loot={Scrap=2,Leaf=1}
-            local bag=M.deposit(s.bag,loot)
-            if bag then s.bag=bag api.pack(p,s) api.send(p,"gain",loot) end
+        for _,a in ipairs(actors) do
+            if a.hp>0 then
+                offer(a.pos+v(0,1,0),1.47,"Crab",function()
+                    local loss=rules.damage(spec.damage,a.hp,swing.index)
+                    a.hp-=loss
+                    a.mode,a.start=a.hp==0 and "topple" or "flinch",t
+                    local push=M.flat(a.pos-origin)
+                    a.push=push.Magnitude>.01 and push.Unit or a.dir
+                    a.force=swing.index==3 and 10 or 5.6
+                    a.ready=t+1.3
+                    if a.hp==0 then
+                        if api.accounts then api.accounts.kill(p,false) end
+                        local loot={Scrap=2,Leaf=1}
+                        local bag=M.deposit(s.bag,loot)
+                        if bag then s.bag=bag api.pack(p,s) api.send(p,"gain",loot) end
+                    end
+                    return loss
+                end)
+            end
         end
+        if api.hunt then api.hunt(p,swing,origin,t,offer) end
+        job.shark.offer(p,t,swing,origin,offer)
+        local damage=hit and hit() or 0
+        if not point and swing.ranged then
+            local params=RaycastParams.new()
+            params.FilterDescendantsInstances={p.Character}
+            params.IgnoreWater,params.RespectCanCollide=true,true
+            local block=workspace:Raycast(origin,dir*spec.range,params)
+            point=block and block.Position or origin+dir*spec.range
+        end
+        if point then api.all("contact",p,key,point,damage,{kind or "Miss",swing.index,swing.wet}) end
     end
     function H.step(c,t,dt)
         if not c then return end
         if day~=c then init(c,t) end
+        for p,job in pairs(pending) do
+            if t>=job.at then
+                pending[p]=nil
+                resolve(p,job,t)
+            end
+        end
         if c.def.id=="storm" and t>=nextWave and hull>0 then wave(t) end
         local depth=rules.sink(hull)
         if math.abs(wet-depth)>.001 then

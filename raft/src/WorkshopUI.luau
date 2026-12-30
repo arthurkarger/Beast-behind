@@ -1,4 +1,7 @@
--- Reuse the 0.2.1 backpack palette, safe insets, press response and icon pool.
+local Rep=game:GetService("ReplicatedStorage")
+local Armor=require(Rep:WaitForChild("ArmorView"))
+local weapons=require(Rep:WaitForChild("Seamanship")).weapons
+local power=require(Rep:WaitForChild("Abyss")).power
 return function(ui,remote,B,M,Kit,actions)
     local w=ui.widgets
     local box,edge,input,picture,text,scale,tween=w.box,w.edge,w.input,w.picture,w.text,w.scaled,w.tween
@@ -26,7 +29,7 @@ return function(ui,remote,B,M,Kit,actions)
     text(launcher,"Key",ui.mobile and "Construir" or "B",-12,ui.mobile and 43 or -5,ui.mobile and 86 or 28,23,ui.mobile and 16 or 18,cream,2)
     launch.Activated:Connect(actions.build)
     local launchScale=scale(launch)
-    local craftBtn=button(ui.pack,"Craft","Fabricar",235,10,98,39,gold,actions.craft,19)
+    local craftBtn=button(ui.pack,"Craft","Craft",235,10,98,39,gold,actions.craft,19)
     local shade=box(screen,"WorkshopShade",px(0,0),at(1,0,1,0),ink)
     shade.BackgroundTransparency=.43
     shade.Active=true
@@ -44,7 +47,7 @@ return function(ui,remote,B,M,Kit,actions)
         return {frame=root,zoom=scale(root),width=width,height=height,leave=leave,title=titleLabel}
     end
     local pages={menu=window("BuildMenu","Construir",646,406),
-        craft=window("Workshop","Oficina",604,400),chest=window("SharedChest","Baú compartilhado",690,424)}
+        craft=window("Workshop","Craft",604,400),chest=window("SharedChest","Baú compartilhado",690,424)}
     local menu=pages.menu.frame
     local remove=button(menu,"Remove","Remover"..(ui.mobile and "" or "   X"),429,10,142,39,red,actions.remove)
     local tabs,rows={},{}
@@ -133,7 +136,9 @@ return function(ui,remote,B,M,Kit,actions)
         row.wood,row.rope=wood,rope
     end
     local craft=pages.craft.frame
-    local armor=button(craft,"Armor","Armaduras",393,9,133,40,aqua,function() actions.book("gear") end,17)
+    local catalog=w.make("ScrollingFrame",craft,{Name="Recipes",Position=px(12,108),Size=px(240,283),
+        ScrollBarThickness=4,BackgroundTransparency=1,BorderSizePixel=0,
+        ScrollBarImageColor3=aqua,ScrollingDirection=Enum.ScrollingDirection.Y})
     local card=box(craft,"Recipe",px(256,114),px(332,270),ink,16)
     local preview=picture(card,9,6,68,"Rope")
     local function line(p,n,x,y,width,h,sz,color)
@@ -143,15 +148,37 @@ return function(ui,remote,B,M,Kit,actions)
         return l
     end
     local label=line(card,"Item",86,6,239,34,21,gold)
+    label.TextScaled=true
+    w.make("UITextSizeConstraint",label,{MinTextSize=13,MaxTextSize=19})
     local station=line(card,"Station",86,40,237,27,16,aqua)
     local desc=line(card,"Description",14,71,305,47,16,cream)
     local materials={}
     for i=1,3 do materials[i]=line(card,"Ingredient"..i,14,118+(i-1)*25,300,25,17,aqua) end
-    local category,key=1,"Rope"
+    local viewport=w.make("ViewportFrame",card,{Name="Fitting",Position=px(6,7),Size=px(112,121),
+        BackgroundTransparency=1,Ambient=col("BCC9E9"),LightColor=cream,LightDirection=Vector3.new(.2,-.8,.74)})
+    viewport.CurrentCamera=w.make("Camera",viewport,{FieldOfView=37,
+        CFrame=CFrame.lookAt(Vector3.new(3,1.4,-9.6),Vector3.new(0,-.2,0))})
+    local suitCamera=viewport.CurrentCamera.CFrame
+    local toolCamera=CFrame.lookAt(Vector3.new(2,1.65,-10.7),Vector3.new(0,.75,0),Vector3.new(.76,.65,0))
+    local model,shown
+    local function clearModel()
+        if model then
+            if type(shown)=="number" then model:Destroy() else Kit.recycle(model) end
+        end
+        model,shown=nil,nil
+    end
+    local category,key=4,"Rope"
+    local portrait=false
+    local function extent()
+        local count=#M.categories[category]-1
+        catalog.CanvasSize=px(0,8+math.ceil(count/(portrait and 2 or 1))*40)
+    end
     local categories,recipes={},{}
     local draw
     local function choose(i,k)
+        if category~=i then catalog.CanvasPosition=vec(0,0) end
         category,key,panel.n=i,k,1
+        extent()
         draw()
     end
     for i,g in ipairs(M.categories) do
@@ -160,14 +187,16 @@ return function(ui,remote,B,M,Kit,actions)
         end,17)
         categories[i]={node=b,title=l,fill=f}
     end
-    -- Seven fixed slots keep mobile allocation and icon count bounded.
-    for i=1,7 do
+    local limit=0
+    for _,group in ipairs(M.categories) do limit=math.max(limit,#group-1) end
+    for i=1,limit do
         local row={}
-        local b,_,f,face=button(craft,"Recipe"..i,"",16,112+(i-1)*39,228,34,ink,function()
+        local b,_,f,face=button(catalog,"Recipe"..i,"",4,4+(i-1)*40,228,34,ink,function()
             if row.k then choose(category,row.k) end
         end)
         row.b,row.fill,row.set=b,f,picture(face,5,0,34)
         row.title=line(face,"Name",46,0,178,34,16,cream)
+        row.accent=box(face,"Tier",px(0,8),px(5,18),sea,3)
         recipes[i]=row
     end
     local qty=text(card,"Quantity","1",53,146,46,42,20,cream)
@@ -192,14 +221,46 @@ return function(ui,remote,B,M,Kit,actions)
             r.k=k
             if k then
                 r.set(k)
-                r.title.Text=M.items[k].name
+                local item=M.items[k]
+                r.accent.Visible=item.slot~=nil
+                if item.slot then r.accent.BackgroundColor3=col(M.armors[item.tier].tone) end
+                r.title.Text=item.slot and (M.armorSlots[item.slot].." · "..item.set) or item.name
+                r.title.TextScaled=true
+                if not r.constrain then
+                    r.constrain=w.make("UITextSizeConstraint",r.title,{MinTextSize=11,MaxTextSize=16})
+                end
                 r.fill.BackgroundColor3=key==k and blue or ink
             end
         end
         local info=M.items[key]
-        preview(key)
+        local weapon=weapons[key]
+        local display=info.tier or (weapon and key)
+        preview(if display then nil else key)
+        viewport.Visible=display~=nil
+        if shown~=display then
+            clearModel()
+            if info.slot then
+                viewport.CurrentCamera.CFrame=suitCamera
+                model=Armor.preview(viewport,M.armors[info.tier])
+            elseif weapon then
+                viewport.CurrentCamera.CFrame=toolCamera
+                model=Kit.prop(key,viewport)
+                model:PivotTo(CFrame.new())
+            end
+            shown=display
+        end
+        label.Position=display and px(119,5) or px(86,6)
+        label.Size=display and px(207,35) or px(239,34)
+        label.TextSize=display and 17 or 19
         label.Text=info.name..(key=="Ammo" and " ×4" or "")
-        desc.Text=info.desc
+        station.Position=display and px(119,41) or px(86,40)
+        station.Size=px(display and 208 or 237,27)
+        desc.Position=display and px(119,66) or px(14,71)
+        desc.Size=display and px(206,49) or px(305,47)
+        desc.TextSize=weapon and 14 or 16
+        desc.Text=info.slot and (info.type.."  ·  +"..info.guard.."% de defesa\nEquipe na mochila")
+            or weapon and ("Força "..weapon.damage.."   ·   Abissais "..power[key].."\n"..weapon.range.." studs  ·  "..(weapon.range>20 and "Disparo" or "3 golpes"))
+            or info.desc
         local needed=M.requires[key]
         station.Text=needed and B.types[needed][1] or "À mão"
         local rope=key=="Rope"
@@ -287,16 +348,19 @@ return function(ui,remote,B,M,Kit,actions)
     panel.cross=cross
     local function resize()
         local width,height=screen.AbsoluteSize.X,screen.AbsoluteSize.Y
-        local portrait=height>width and width<525
+        portrait=height>width and width<525
         pages.menu.width,pages.menu.height=portrait and 444 or 646,portrait and 605 or 406
         pages.chest.width,pages.chest.height=portrait and 420 or 690,portrait and 730 or 488
         pages.craft.width,pages.craft.height=portrait and 356 or 604,portrait and 594 or 400
         for i,tab in ipairs(categories) do
             tab.node.Position=portrait and px(22+(i-1)%2*165,58+math.floor((i-1)/2)*47) or px(16+(i-1)*144,60)
         end
+        catalog.Position=portrait and px(10,148) or px(12,108)
+        catalog.Size=portrait and px(339,161) or px(242,282)
+        extent()
         for i,r in ipairs(recipes) do
-            local width=portrait and 158 or 228
-            r.b.Position=portrait and px(14+(i-1)%2*169,154+math.floor((i-1)/2)*39) or px(16,112+(i-1)*39)
+            local width=portrait and 157 or 228
+            r.b.Position=portrait and px(4+(i-1)%2*166,4+math.floor((i-1)/2)*40) or px(4,4+(i-1)*40)
             r.b.Size=px(width,34)
             local face=r.fill.Parent
             face.Size=px(width,34)
@@ -304,7 +368,6 @@ return function(ui,remote,B,M,Kit,actions)
             r.title.Size=px(width-46,34)
             r.title.TextSize=portrait and 13 or 16
         end
-        armor.Position=px(pages.craft.width-203,9)
         card.Position=portrait and px(12,312) or px(256,114)
         remove.Position=px(pages.menu.width-217,10)
         for i,tab in ipairs(tabs) do
@@ -354,6 +417,7 @@ return function(ui,remote,B,M,Kit,actions)
     function panel:modeTo(mode,k)
         local previous=pages[self.mode]
         self.mode=mode
+        if mode~="craft" then clearModel() end
         ui:lock(mode~="idle")
         local page=pages[mode]
         shade.Visible=page~=nil or previous~=nil

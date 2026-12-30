@@ -5,7 +5,7 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
     local v,sin,cos=Vector3.new,math.sin,math.cos
     local abs,min,max=math.abs,math.min,math.max
     local S={}
-    local pos,dir,depth,speed,mode,since,day,tier,guard,lastHit
+    local pos,dir,depth,speed,mode,since,day,tier,guard
     local last,nextSend,nextScan,nextHull,nextSwim,nextTurn,side,orbit,lastTarget
     local target,deadline,flight,locked,chews,nextChew,priorDepth,priorMouth
     local tracks={}
@@ -122,31 +122,24 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
     end
     function S.clear()
         if pos then api.all("shark",false) end
-        pos,day,target,layout.predator,lastTarget=nil,nil,nil,nil,nil
+        pos,day,target,layout.predator,lastTarget,locked=nil,nil,nil,nil,nil,nil
         tracks={}
     end
-    function S.repel(p,t,key,spec,aim)
-        if not pos or not target or t-lastHit<cfg.hitDelay or (target.tile and not exposed(target)) then return end
-        local root=rootOf(p)
-        if not root then return end
-        local at=M.flat(root.Position-deck.Position)
-        local d=pos-at
-        if d.Magnitude^2+(root.Position.Y-depth)^2>(spec and spec.range or cfg.spear)^2 then return end
-        if (key=="Harpoon" or key=="DepthGun") then
-            local delta=d+v(0,depth-root.Position.Y,0)
-            if delta.Magnitude>5 and delta.Unit:Dot(aim)<.83 then return end
-            local params=RaycastParams.new()
-            params.FilterDescendantsInstances={p.Character}
-            params.IgnoreWater,params.RespectCanCollide=true,true
-            if workspace:Raycast(root.Position,delta,params) then return end
+    function S.offer(p,t,swing,origin,offer)
+        if not pos or not target or (target.tile and not exposed(target)) then return end
+        local s=api.users[p]
+        if not s or t<(s.sharkReady or 0) then return end
+        local at=M.flat(origin-deck.Position)
+        if not nav.line(at+(pos-at)*.52,pos,.05) then return end
+        local function repel()
+            s.sharkReady=t+cfg.hitDelay*.85
+            local loss=api.sea.damage(api.sea.weapons[swing.key].damage,guard,swing.index)
+            guard-=loss
+            if guard<=0 then finish(t,"flee") end
+            return loss
         end
-        -- A player may reach over the rim they stand on, never through the raft.
-        if not nav.line(at+d*.52,pos,.05) then return end
-        lastHit=t
-        guard=math.max(0,guard-(spec and spec.damage or 1))
-        api.all("impact",p,key or "Spear",guard,M.flat(deck.Position)+pos+v(0,depth,0))
-        if guard<=0 then finish(t,"flee") end
-        return true
+        local body=M.flat(deck.Position)+pos+v(0,depth,0)
+        for i=-1,1 do offer(body+dir*(i*2.45),i==0 and 1.75 or 1.3,"Shark",repel) end
     end
     local function patrol(t,dt)
         if t>=nextTurn then
@@ -265,17 +258,21 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
             end
         elseif mode=="windup" then
             -- Ease away for room to accelerate. Finish the turn before committing.
-            local aim=unit(future-pos)
+            -- Commit before launch so a late sideways stroke can evade the jaws.
+            if t-since>=tier.wind*.68 and not locked then
+                locked,priorDepth=unit(future-pos),level
+            end
+            local aim=locked or unit(future-pos)
             local a=math.atan2(dir.X*aim.Z-dir.Z*aim.X,dir:Dot(aim))
             dir=turn(dir,math.clamp(a,-4*dt,4*dt))
             speed=0
             local back=pos-dir*(dt*4)
             if d<11 and nav.clear(back,cfg.body) then pos=back end
-            dive(level,7,dt)
-            if not clear or d>19 or t-since>tier.wind+1.2 then set("chase",t)
-            elseif t-since>=tier.wind and dir:Dot(aim)>.985 and abs(depth-level)<1.8 then
-                if not lane(at) then return set("chase",t) end
-                locked,priorDepth,speed=dir,level,cfg.dash
+            dive(locked and priorDepth or level,7,dt)
+            if not clear or d>19 or t-since>tier.wind+1.2 then locked=nil set("chase",t)
+            elseif t-since>=tier.wind and dir:Dot(aim)>.985 and abs(depth-priorDepth)<1.8 then
+                if not lane(at) then locked=nil return set("chase",t) end
+                locked,speed=dir,cfg.dash
                 priorMouth=pos+dir*3.48+v(0,depth-.22,0)
                 set("strike",t)
             end
@@ -288,6 +285,7 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
             if pick and t>=nextSwim and (mode=="patrol" or mode=="approach") then
                 if mode=="approach" then nextHull=t+9 end
                 target,guard,deadline={player=pick},tier.hits,t+tier.pursue+tier.study
+                locked=nil
                 set("investigate",t)
             elseif mode=="patrol" and t>=nextHull then
                 target=edge()
@@ -315,7 +313,7 @@ return function(M,B,W,api,deck,rootOf,rng,routeFactory)
                 if q.h==0 then edgeX=min(edgeX,q.x*B.unit) end
             end
             pos,dir,depth,speed=v(edgeX-13,0,0),v(0,0,-1),-2,7
-            last,lastHit,nextScan,nextTurn=t-cfg.step,-math.huge,t,t
+            last,nextScan,nextTurn=t-cfg.step,t,t
             side,orbit=1,12
             nextHull,nextSwim=t+cfg.first,t+1.25
             set("patrol",t)

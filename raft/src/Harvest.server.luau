@@ -128,6 +128,7 @@ end
 local function publish(p,s) all("rig",p,s.rig) end
 local function pack(p,s) send(p,"bag",s.bag,s.selected) end
 local function idle(p,s,t,action)
+    s.chain=nil
     local slot=s.bag[s.selected]
     s.rig={phase="idle",t=t,equipped=slot and (slot.k=="Hook" or slot.k=="Rod") or false,
         rod=slot and slot.k=="Rod" or false,tool=slot and M.tools[slot.k] and slot.k or nil,action=action}
@@ -186,6 +187,7 @@ local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,root
 local diving=require(server:WaitForChild("Diving"))(require(Rep:WaitForChild("Bathymetry")),M,api)
 local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf)
 api.sea=require(Rep:WaitForChild("Seamanship"))
+api.clips=require(Rep:WaitForChild("DeckClips"))
 local sea=require(server:WaitForChild("HighSeas"))(api,deck,workshop,rootOf,M,B,rng)
 local A=require(Rep:WaitForChild("Abyss"))
 local terror=require(server:WaitForChild("Leviathan"))(A,api,deck,M,B,sea,workshop,rootOf,rng)
@@ -317,10 +319,9 @@ local function request(p,op,a,b,c,d,e)
                 if node then node(p) end
                 return
             end
-            s.manual=t+(key=="Spear" and M.balance.shark.hitDelay or M.balance.toolDelay)
-            if api.sea.weapons[key] then
-                sea.attack(p,s,t,key,a,shark)
-            elseif key=="Hammer" and a==0 then
+            if api.sea.weapons[key] then return sea.attack(p,s,t,key,a,shark) end
+            s.manual=t+M.balance.toolDelay
+            if key=="Hammer" and a==0 then
                 sea.patch(p,s,root,t)
             elseif key=="Hammer" then
                 workshop.repair(p,s,api.position(p),a)

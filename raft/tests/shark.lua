@@ -26,7 +26,7 @@ local function new(day,x,z)
     local a=player(x,z)
     local seen,users={events={},turn=1,t=0,hits=0,chews=0},{[a]={}}
     local function noop() end
-    local api={users=users,pack=noop,send=noop,standing=noop,occupied=noop,destroy=noop,extent=noop}
+    local api={sea=dofile("src/Seamanship.luau"),users=users,pack=noop,send=noop,standing=noop,occupied=noop,destroy=noop,extent=noop}
     function api.all(kind,pt,dir,state,since,sample)
         assert(kind~="alert","attack notification")
         if kind=="shark" then
@@ -45,6 +45,16 @@ local function new(day,x,z)
     local deck={Position=v(0,1,0),GetAttribute=function() return 0 end}
     local function root(p) return p.root end
     local shark=make(M,B,W,api,deck,root,{NextNumber=function(_,lo,hi) return (lo+hi)*.5 end},route)
+    function shark.repel(p,t)
+        local best,resolve=math.huge
+        local attack=api.sea.swing(nil,"Spear",t,false)
+        local at=p.root.Position
+        shark.offer(p,t,attack,at,function(center,r,kind,hit)
+            local score=api.sea.contact(at,(seen.at-at).Unit,center,r,attack)
+            if score and score<best then best,resolve=score,hit end
+        end)
+        if resolve then return resolve() end
+    end
     function seen.run(n,callback,step)
         step=step or 1/30
         for i=1,math.ceil(n/step) do

@@ -46,6 +46,9 @@ local function direction(pos)
     return delta.Magnitude<.01 and Vector3.new(0,0,-1) or delta.Unit
 end
 local holding,heldAt,mode
+local combat=require(Rep:WaitForChild("Seamanship"))
+local motion=require(Rep:WaitForChild("DeckMotion"))
+local anticipated
 local function sky()
     local cam=workspace.CurrentCamera
     return cam and cam.CFrame.LookVector.Y>.17
@@ -81,14 +84,20 @@ local function press(input)
         remote:FireServer("rainCup")
         return
     end
-    if ui.tool=="DepthGun" or ui.tool=="Fang" or ui.tool=="CoralBlade" or ui.tool=="Harpoon" or ui.tool=="IronSpear" or ui.tool=="Spear" then
-        local cam=workspace.CurrentCamera
+    local weapon=combat.weapons[ui.tool]
+    if weapon and ph=="idle" then
+        local cam,part=workspace.CurrentCamera,root()
+        local t=clock()
+        if not cam or not part or (anticipated and anticipated.ready>t) then return end
         local xy=ui.mobile and (ui.dot.AbsolutePosition+ui.dot.AbsoluteSize*.5) or UIS:GetMouseLocation()
         local ray=ui.mobile and cam:ScreenPointToRay(xy.X,xy.Y) or cam:ViewportPointToRay(xy.X,xy.Y)
-        local part=root()
-        if part then
-            local goal=ray.Origin+ray.Direction*math.max(32,(ray.Origin-part.Position).Magnitude+18)
-            remote:FireServer("tool",(goal-part.Position).Unit)
+        local distance=math.max(0,(part.Position-ray.Origin):Dot(ray.Direction))
+        local goal=ray.Origin+ray.Direction*(distance+weapon.range*(weapon.range>20 and .65 or .58))
+        local axis=(goal-part.Position).Unit
+        if axis.Magnitude>.1 then
+            anticipated=combat.swing(anticipated,ui.tool,t,part.Position.Y<-.35)
+            motion.action(player,anticipated.clip,t,axis)
+            remote:FireServer("tool",axis)
         end
         return
     end
@@ -142,7 +151,7 @@ ui.action.InputBegan:Connect(function(input)
     if input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1 then press(input) end
 end)
 ui.cancel.Activated:Connect(cancel)
-player.CharacterRemoving:Connect(function() holding=nil end)
+player.CharacterRemoving:Connect(function() holding,anticipated=nil,nil end)
 Players.PlayerRemoving:Connect(view.leave)
 local tutorial=ui.widgets.text(ui.screen,"FirstWatch","",0,0,325,34,15,Color3.fromHex("FFF9E9"),2)
 tutorial.Position=UDim2.new(.5,0,0,70)
@@ -169,7 +178,7 @@ local function guide(t)
     if goal==2 and B.total(bag,"Rope")>0 then goal=3 end
     if goal==3 and (M.layout.count>0 or B.total(bag,"Wood")>=4) then goal=4 end
     if goal==4 and M.layout.count>0 then goal=5 end
-    tutorial.Text=({"Lance o gancho e recolha 2 fibras","Mochila → Fabricar → Corda","Junte 4 madeiras para ampliar a jangada","Construir → Fundações → Madeira"})[goal] or ""
+    tutorial.Text=({"Lance o gancho e recolha 2 fibras","Mochila → Craft → Utilidades → Corda","Junte 4 madeiras para ampliar a jangada","Construir → Fundações → Madeira"})[goal] or ""
     tutorial.Visible=goal<5
 end
 remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
@@ -177,6 +186,16 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
     if op=="score" then results.show(a,b,c,d,extra)
     elseif op=="reef" then view.reef.show(a,b)
     elseif op=="deposit" then view.reef.deposit(a,b)
+    elseif op=="swing" then
+        if a==player then
+            local index=tonumber(b:sub(-1))
+            if not anticipated or anticipated.clip~=b then
+                anticipated=combat.swing(nil,d,c,b:sub(1,4)=="dive")
+                anticipated.clip,anticipated.index=b,index
+            end
+        end
+        view.swing(a,b,c,d,extra)
+    elseif op=="contact" then view.contact(a,b,c,d,extra)
     elseif op=="impact" then view.impact(a,b,c,d,extra)
     elseif op=="perform" then view.action(a,b,c,d)
     elseif op=="shark" then M.layout.predator=a or nil view.shark(a,b,c,d,extra)
@@ -193,8 +212,10 @@ remote.OnClientEvent:Connect(function(op,a,b,c,d,extra)
     elseif op=="tug" then
         local rig=view.rigs[player]
         if rig and rig.start==a then rig.cursor,rig.progress,rig.stalled=b,c,d end
+    elseif op=="gear" then ui:setGear(a)
     elseif op=="bag" then ui:setBag(a,b)
     elseif op=="rig" then
+        if a==player and anticipated and b.tool~=anticipated.key then anticipated=nil end
         if a==player and (b.phase=="idle" or b.phase=="land") then holding=nil end
         view.rig(a,b)
     elseif op=="add" then view.add(a)

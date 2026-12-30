@@ -60,15 +60,18 @@ function D.receive(op,p,b,c,d,stamp)
     if not p then return end
     if op=="rig" then D.setRig(p,b)
     elseif op=="impact" and stamp then D.action(p,D.attacks[b],stamp)
+    elseif op=="swing" then
+        local a=actor(p)
+        if a.action~=b or math.abs(a.start-c)>.24 then D.action(p,b,c,stamp) end
     elseif op=="perform" then D.action(p,b,c)
     elseif op=="pull" and D.rigs[p] then D.rigs[p].pull=b end
 end
-function D.action(p,key,t)
+function D.action(p,key,t,aim)
     if not p or not frames[key] then return end
     local a=actor(p)
     if a.action=="death" then return end
     if a.action and a.start>t and key~="death" then return end
-    a.action,a.start=key,t
+    a.action,a.start,a.aim=key,t,aim
 end
 function D.tool(p)
     local a=actors[p]
@@ -159,6 +162,18 @@ function D.pose(p,r,torso,hum,applied,t,dt,deck,angler,links)
     if rod and angler then fishing,walk=angler.pose(p,r,hum,t,dt) end
     if overlay then D.sample(a.overlay,overlay,elapsed,cycle) end
     local moving=key=="walk" or key=="run" or key=="swim"
+    -- Rotate the animated torso and hand prop into the selected attack line.
+    -- Never steer the root part, movement controller or character collisions.
+    local torsoTurn,gripTurn
+    if action and a.aim then
+        local dir=root.CFrame:VectorToObjectSpace(a.aim)
+        local yaw=math.atan2(-dir.X,-dir.Z)
+        local pitch=math.asin(math.clamp(dir.Y,-1,1))
+        local amount=math.clamp(math.min(u/.09,(decode(action).duration-u)/.15),0,1)
+        local bodyYaw=math.clamp(yaw,-1.34,1.34)
+        torsoTurn=CFrame.Angles(0,bodyYaw*amount,0)*CFrame.Angles(pitch*.39*amount,0,0)
+        gripTurn=CFrame.Angles(0,yaw*amount,0)*CFrame.Angles(pitch*amount,0,0)
+    end
     local blend=1-math.exp(-dt*(action and 42 or 21))
     for j=1,7 do
         local value=a.base[j]
@@ -174,6 +189,11 @@ function D.pose(p,r,torso,hum,applied,t,dt,deck,angler,links)
                 if j==5 or j==6 then weight=0 elseif j==1 then weight=.52 end
             end
             value=value:Lerp(a.overlay[j],weight)
+        end
+        if torsoTurn then
+            if j==1 then value=torsoTurn*value
+            elseif j==7 then value=gripTurn*value
+            elseif j==5 or j==6 then value=torsoTurn:Inverse()*value end
         end
         a.pose[j]=a.pose[j] and a.pose[j]:Lerp(value,blend) or value
         if j<=6 then

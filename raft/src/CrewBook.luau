@@ -1,13 +1,11 @@
--- One responsive window for gear, daily objectives and the visiting trader.
-local Rep=game:GetService("ReplicatedStorage")
-local Armor=require(Rep:WaitForChild("ArmorView"))
+-- Session discoveries are cosmetic. The trader still requires a nearby shop.
 return function(ui,remote,M,B,player,actions)
     local w=ui.widgets
     local px,at,mid=UDim2.fromOffset,UDim2.new,Vector2.new(.5,.5)
     local hex=Color3.fromHex
     local ink,navy,sea,cream,gold,aqua=hex("13253B"),hex("103753"),hex("17557B"),hex("FFF9E9"),hex("FFCA40"),hex("39E4D4")
     local muted=hex("B2DEED")
-    local page: {[string]: any}={selected=1,gear={},counts={},day=1}
+    local page: {[string]: any}={seen={},counts={},day=1}
     local function button(host,name,title,x,y,width,h,color,fn)
         local node,face=w.input(host,name,px(x,y),width,h)
         w.edge(face,2,11,2)
@@ -36,23 +34,25 @@ return function(ui,remote,M,B,player,actions)
     local function tab(name,label,x,width)
         return button(window,name,label,x,12,width,40,gold,function() actions.book(name) end)
     end
-    local _,gearLabel,gearFill=tab("gear","Armaduras",14,124)
-    local _,ordersLabel,ordersFill=tab("orders","Missões",148,107)
+    local _,seenLabel,seenFill=tab("discoveries","Descobertas",130,126)
+    local _,ordersLabel,ordersFill=tab("orders","Missões",14,107)
     local leave=button(window,"Close","×",495,12,43,40,hex("FF8062"),actions.close)
     local wallet=line(window,"Wallet",266,12,218,40,17,gold)
     wallet.TextXAlignment=Enum.TextXAlignment.Right
-    local gear=w.box(window,"Equipment",px(0,62),px(554,327))
+    local seen=w.box(window,"Finds",px(0,62),px(554,327))
     local orders=w.box(window,"Missions",px(0,62),px(554,327))
     local market=w.box(window,"Trade",px(0,62),px(554,327))
-    local tabs,slots,quests,deals={},{},{},{}
-    local preview=w.make("ViewportFrame",gear,{Name="Preview",Position=px(14,49),Size=px(149,193),
-        BackgroundColor3=ink,Ambient=hex("BCC9E9"),LightColor=cream,LightDirection=Vector3.new(.2,-.8,.74)})
-    w.make("UICorner",preview,{CornerRadius=UDim.new(0,14)})
-    local cam=w.make("Camera",preview,{FieldOfView=37,CFrame=CFrame.lookAt(Vector3.new(3,1.55,-10.7),Vector3.new(0,-.2,0))})
-    preview.CurrentCamera=cam
-    local rarity=w.text(gear,"Rarity","",10,244,159,23,16,aqua)
-    local guard=w.text(gear,"Defense","",10,267,159,27,18,cream)
-    local how=line(gear,"Source",15,293,531,29,15,muted)
+    local quests,deals={},{}
+    local logTitle=line(seen,"Species",15,0,360,30,17,aqua)
+    local fish={}
+    for _,group in ipairs(M.schools) do
+        for j=3,#group do
+            local k=group[j]
+            local cell=w.box(seen,k,px(0,0),px(168,48),ink,10)
+            table.insert(fish,{key=k,cell=cell,icon=w.picture(cell,2,3,42),
+                name=line(cell,"Name",46,1,118,46,15,cream)})
+        end
+    end
     local function materials(cost: {[string]: number})
         local need={}
         for k,n in pairs(cost) do
@@ -65,24 +65,6 @@ return function(ui,remote,M,B,player,actions)
     local function style(row,active)
         row.fill.BackgroundColor3=active and gold or sea
         row.label.TextColor3=active and ink or cream
-    end
-    for i,set in ipairs(M.armors) do
-        local node,l,pad,face=button(gear,"Set"..i,set.name,14+(i-1)*177,0,169,37,sea,function()
-            page.selected=i
-            page.refresh()
-        end)
-        tabs[i]={label=l,fill=pad,node=node,face=face}
-    end
-    for i=1,3 do
-        local row=w.box(gear,"Slot"..i,px(173,49+82*(i-1)),px(366,76),ink,12)
-        local cell={row=row,icon=w.picture(row,4,13,48),name=line(row,"Name",56,3,200,25,16,cream),
-            worn=line(row,"Equipped",56,25,200,19,14,aqua),cost=line(row,"Cost",12,47,345,26,14,muted)}
-        local _,label,fill=button(row,"Action","",259,8,98,36,aqua,function()
-            if cell.op=="craft" then remote:FireServer("craft",cell.key)
-            else remote:FireServer("wear",cell.key,cell.op=="remove") end
-        end)
-        cell.label,cell.fill=label,fill
-        slots[i]=cell
     end
     local dayTitle=line(orders,"Today",18,0,520,27,18,cream)
     for i,key in ipairs(M.orderKeys) do
@@ -115,32 +97,16 @@ return function(ui,remote,M,B,player,actions)
     function page.refresh()
         if not page.mode then return end
         coins()
-        if page.mode=="gear" then
-            local set=M.armors[page.selected]
-            if page.display~=set then
-                if page.model then page.model:Destroy() end
-                page.model=Armor.preview(preview,set)
-                page.display=set
+        if page.mode=="discoveries" then
+            local n=0
+            for _,f in ipairs(fish) do
+                local found=page.seen[f.key]
+                if found then n+=1 end
+                f.icon(found and f.key or nil)
+                f.name.Text=found and M.items[f.key].name or "?"
+                f.name.TextColor3=found and cream or muted
             end
-            for i,tab in ipairs(tabs) do style(tab,i==page.selected) end
-            rarity.Text,rarity.TextColor3=set.rarity,hex(set.tone)
-            guard.Text="Defesa atual "..M.guard(page.gear).."%"
-            how.Text=({"Bancada avançada  •  Funda minério no forno.",
-                "Bancada avançada  •  Busque coral nos baús das grutas.",
-                "Bancada avançada  •  Derrote o Megalodon a partir do dia 18."})[page.selected]
-            for i,d in ipairs(set) do
-                local key=d[1]
-                local row,old=slots[i],page.gear[i]
-                row.key=key
-                row.icon(key)
-                row.name.Text=M.armorSlots[i].."   +"..d[2].."%"
-                row.worn.Text=old and ("Em uso • "..M.items[old].set) or "Espaço livre"
-                row.cost.Text=materials(d[3])
-                row.op=old==key and "remove" or B.total(ui.bag,key)>0 and "wear" or "craft"
-                row.label.Text=({remove="Tirar",wear=old and "Trocar" or "Equipar",craft="Fabricar"})[row.op]
-                row.fill.BackgroundColor3=row.op=="remove" and gold or aqua
-                row.cost.TextColor3=B.canPay(ui.bag,d[3]) and aqua or muted
-            end
+            logTitle.Text="Peixes na mochila nesta sessão    "..n.." / "..#fish
         elseif page.mode=="orders" then
             dayTitle.Text="Dia "..page.day.."   •   Missões da tripulação"
             for key,r in pairs(quests) do
@@ -166,22 +132,21 @@ return function(ui,remote,M,B,player,actions)
         page.mode=mode
         resize()
         shade.Visible=mode~=nil
-        gear.Visible,orders.Visible,market.Visible=mode=="gear",mode=="orders",mode=="market"
-        style({fill=gearFill,label=gearLabel},gear.Visible)
+        seen.Visible,orders.Visible,market.Visible=mode=="discoveries",mode=="orders",mode=="market"
+        style({fill=seenFill,label=seenLabel},seen.Visible)
         style({fill=ordersFill,label=ordersLabel},orders.Visible)
-        if not gear.Visible and page.model then
-            page.model:Destroy()
-            page.model,page.display=nil,nil
-        end
         page.refresh()
     end
     function page.message(op,a,b,c)
-        if op=="gear" then page.gear=a
+        if op=="bag" then
+            for _,slot in ipairs(a or ui.bag or {}) do
+                if slot and M.species[slot.k] then page.seen[slot.k]=true end
+            end
         elseif op=="orders" then page.day,page.counts,page.localCoins=a,b,c
         elseif op=="market" and b and b.Parent then
             page.visitDay,page.point,page.bought=a,b,c
             if page.mode~="market" then actions.book("market") end
-        elseif op~="bag" then return end
+        else return end
         page.refresh()
     end
     function page.tick(root)
@@ -193,29 +158,18 @@ return function(ui,remote,M,B,player,actions)
     resize=function()
         local size=ui.screen.AbsoluteSize
         local narrow=size.X<520 and size.Y>size.X
-        local width,height=narrow and 394 or 554,narrow and 592 or 396
-        if narrow and page.mode~="gear" then height=449 end
+        local width,height=narrow and 394 or 554,narrow and 449 or 396
+        if page.mode=="discoveries" then height=110+math.ceil(#fish/(narrow and 2 or 3))*54 end
         window.Size=px(width,height)
         zoom.Scale=math.max(.15,math.min(1.18,(size.X-16)/width,(size.Y-14)/height))
         leave.Position=px(width-59,12)
         wallet.Position=narrow and px(252,12) or px(266,12)
         wallet.Size=px(narrow and 77 or 218,40)
         wallet.TextSize=narrow and 14 or 17
-        for i,tab in ipairs(tabs) do
-            local step=narrow and 124 or 177
-            tab.node.Position=px(14+(i-1)*step,0)
-            local bounds=px(step-8,37)
-            tab.node.Size,tab.face.Size,tab.fill.Size=bounds,bounds,bounds
-            tab.label.Size=px(step-12,37)
+        for i,f in ipairs(fish) do
+            local cols=narrow and 2 or 3
+            f.cell.Position=px(15+(i-1)%cols*(narrow and 185 or 177),35+math.floor((i-1)/cols)*54)
         end
-        for i,r in ipairs(slots) do
-            r.row.Position=narrow and px(14,228+(i-1)*82) or px(173,49+(i-1)*82)
-        end
-        rarity.Position=narrow and px(184,85) or px(10,244)
-        guard.Position=narrow and px(184,120) or px(10,267)
-        preview.Size=narrow and px(149,166) or px(149,193)
-        how.Position=narrow and px(17,471) or px(15,293)
-        how.Size=narrow and px(360,49) or px(531,29)
         dayTitle.Size=px(width-35,27)
         for key,r in pairs(quests) do
             r.row.Size=px(width-28,60)

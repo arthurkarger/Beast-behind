@@ -26,21 +26,51 @@ local function inlay(part,pattern)
         gui.Parent=part
     end
 end
+-- Pivot offsets are authored for the six R6 parts. Some universes supply
+-- segmented limbs instead. Split those at the elbow, waist and knee.
+local classic={"Head","Torso","Left Arm","Right Arm","Left Leg","Right Leg"}
+local segmented={"Head","UpperTorso","LowerTorso","LeftUpperArm","LeftLowerArm","RightUpperArm",
+    "RightLowerArm","LeftUpperLeg","LeftLowerLeg","RightUpperLeg","RightLowerLeg","LeftFoot","RightFoot"}
+local function bind(ch,row)
+    local bone,y=row[1],row[7]
+    local limb=ch:FindFirstChild(bone)
+    if limb then return limb,y,1,1,1 end
+    local side=bone:match("^%a+")
+    local joint,center,w,h,depth
+    if bone=="Torso" then
+        if y<-.44 then joint,center,h="LowerTorso",-.75,.5
+        else joint,center,h="UpperTorso",.25,1.6 end
+        w,depth=2,1
+    elseif bone:find("Arm") then
+        joint,center=side..(y<0 and "LowerArm" or "UpperArm"),y<0 and -.47 or .48
+        w,h,depth=1,1,1
+    elseif row[2]=="Toe" or row[2]=="Sabaton" then
+        joint,center,w,h,depth=side.."Foot",-.8,1,.4,1
+    else
+        joint,center=side..(y>.26 and "UpperLeg" or "LowerLeg"),y>.26 and .55 or -.23
+        w,h,depth=1,1.05,1
+    end
+    limb=ch:FindFirstChild(joint)
+    if not limb then return end
+    local size=limb.Size
+    local sy=math.clamp(size.Y/h,.75,1.3)
+    return limb,(y-center)*sy,math.clamp(size.X/w,.82,1.3),sy,math.clamp(size.Z/depth,.84,1.35)
+end
 local function piece(ch,key,preview)
     local model=Instance.new("Model")
     model.Name=key
     for _,r in ipairs(kit.parts[key]) do
-        local limb=ch:FindFirstChild(r[1])
+        local limb,y,sx,sy,sz=bind(ch,r)
         if limb then
             local p=Instance.new(r[3]=="wedge" and "WedgePart" or "Part")
             p.Name=r[2]
             p.Material=Enum.Material[r[4]]
             p.Color=hex(r[5])
-            p.Size=v(r[9],r[10],r[11])
+            p.Size=v(r[9]*sx,r[10]*sy,r[11]*sz)
             p.TopSurface,p.BottomSurface=Enum.SurfaceType.Smooth,Enum.SurfaceType.Smooth
             p.Massless,p.CanCollide,p.CanTouch,p.CanQuery=true,false,false,false
             p.CastShadow=false
-            local off=cf(r[6],r[7],r[8])*rot(math.rad(r[12]),math.rad(r[13]),math.rad(r[14]))
+            local off=cf(r[6]*sx,y,r[8]*sz)*rot(math.rad(r[12]),math.rad(r[13]),math.rad(r[14]))
             p.CFrame=limb.CFrame*off
             if preview then
                 p.Anchored=true
@@ -86,9 +116,14 @@ end
 function A.watch(players)
     local function bind(p)
         local current,hidden={},{}
+        local active
         local function update()
             local ch=p.Character
-            if not ch or not ch:FindFirstChild("Torso") then return end
+            if not ch or ch~=active then return end
+            local bones=ch:FindFirstChild("Torso") and classic or segmented
+            for _,name in ipairs(bones) do
+                if not ch:FindFirstChild(name) then return end
+            end
             local slots=string.split(p:GetAttribute("Outfit") or "||","|")
             for i=1,3 do
                 local old=current[i]
@@ -98,29 +133,36 @@ function A.watch(players)
                 end
                 if not current[i] and kit.parts[slots[i]] then current[i]=piece(ch,slots[i]) end
             end
-            if current[1] then
-                for _,accessory in ipairs(ch:GetChildren()) do
-                    if accessory:IsA("Accessory") then
-                        local handle=accessory:FindFirstChild("Handle")
-                        if handle and (handle:FindFirstChild("HatAttachment") or handle:FindFirstChild("HairAttachment")) and hidden[handle]==nil then
-                            hidden[handle]=handle.Transparency
-                            handle.Transparency=1
-                        end
-                    end
+            for _,accessory in ipairs(ch:GetChildren()) do
+                if not accessory:IsA("Accessory") then continue end
+                local h=accessory:FindFirstChild("Handle")
+                if not h then continue end
+                local covered=current[1] and (h:FindFirstChild("HatAttachment") or h:FindFirstChild("HairAttachment"))
+                    or current[2] and (h:FindFirstChild("BodyFrontAttachment") or h:FindFirstChild("BodyBackAttachment"))
+                    or current[3] and h:FindFirstChild("WaistCenterAttachment")
+                if covered and hidden[h]==nil then
+                    hidden[h]=h.Transparency
+                    h.Transparency=1
+                elseif not covered and hidden[h]~=nil then
+                    h.Transparency,hidden[h]=hidden[h],nil
                 end
-            else
-                for handle,alpha in pairs(hidden) do if handle.Parent then handle.Transparency=alpha end end
-                table.clear(hidden)
             end
         end
         local function spawn(ch)
-            current,hidden={},{}
-            for _,key in ipairs({"Torso","Head","Left Arm","Right Arm","Left Leg","Right Leg"}) do
-                if not ch:WaitForChild(key,10) or ch~=p.Character then return end
+            if ch~=p.Character or active==ch then return end
+            current,hidden,active={},setmetatable({},{__mode="k"}),ch
+            ch.ChildAdded:Connect(function(a)
+                if ch~=active then return end
+                if a:IsA("Accessory") or a:IsA("BasePart") then task.defer(update) end
+            end)
+            if ch.ChildRemoved then
+                ch.ChildRemoved:Connect(function(a)
+                    if ch~=active or not a:IsA("BasePart") then return end
+                    for _,model in pairs(current) do model:Destroy() end
+                    table.clear(current)
+                    task.defer(update)
+                end)
             end
-            ch.ChildAdded:Connect(function(a) if a:IsA("Accessory") then task.defer(update) end end)
-            for _,model in pairs(current) do model:Destroy() end
-            table.clear(current)
             update()
         end
         p.CharacterAdded:Connect(spawn)

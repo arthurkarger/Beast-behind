@@ -100,6 +100,44 @@ clip('craft',17,P(0),P(7,-8,-7,(84,4,20),(60,7,-16),10,-.09,-12,3),
      P(17,-22,12,(59,3,25),(67,5,-15),18,-.19,-25,-6,.08),
      P(21,-15,7,(74,5,18),(56,7,-18),14,-.12,-19,-3),
      P(29,-11,0,(65,6,42),(70,6,-28),7,-.07,-11,1),P(41))
+# Hand keyed chains, in frames. Trident, wood and steel follow different
+# attack lines. A blade draws wide arcs, with a reverse cut for the return.
+# In water counter-rotate the shoulders, scull with the free hand and
+# keep the hips available to swim. Contact frames sync the audio and VFX.
+for wet in (False, True):
+    prefix='dive' if wet else 'deck'
+    brace,rock=(23,10) if wet else (9,3)
+    for tool,bias,reach,weight in [('Spear',0,0,0),('IronSpear',9,6,1),('Fang',17,10,2),('CoralBlade',-6,4,1)]:
+        blade=tool=='CoralBlade'
+        for n in (1,2,3):
+            wind,through,rise,bank=[(-31,21,0,5),(34,-28,-15,-7),(-23,36,18,9)][n-1]
+            wind+=(-bias if n!=2 else bias)
+            hit=8+weight+(2 if n==3 else 0)+wet
+            force=1 if n<3 else 1.3
+            back=[9,55,128][n-1] if not blade else [124,71,164][n-1]
+            sweep=[-59,49,-21][n-1] if blade else [-14,25,-10][n-1]
+            finish=32 if blade else 10
+            lead=36 if wet else 8
+            guard=lambda t:P(t,-3,-8,(42+lead*.26,-7,3),brace,6,0,0,-rock,0,-81)
+            clip(prefix+tool+str(n),hit,
+                guard(0),
+                P(hit-5,6,wind*.67,(back*.7+16,-13,sweep*.53),(39+lead,12,-19),13,-.06,0,-bank,-.08,(-65+rise,3,sweep*.84)),
+                P(hit-3,8,wind,(back+bias,-18-bias,sweep),(62+lead,rock,-26),18,-.115,3,-bank*1.25,-.145,(-62+rise*1.8,7,sweep)),
+                P(hit,-(9+reach*.41)*force,through,(97+rise*.34,4,6),(lead-40,19+rock,-12),22*force,-.11,-2,bank,.17*force,(-90+rise*.24,0,0)),
+                P(hit+3,-12*force,through*1.25,(82-rise,-9,finish if n!=2 else -finish),(-18,32+rock,15),21,-.14,-7,bank+rock*.32,.13,(-102-rise*.91,0,-sweep*.81)),
+                P(hit+8,-7,through*.43,58,lead*.68,16,-.087,0,bank*.64,0,(-89,3,-sweep*.32)),
+                guard(hit+16+weight))
+    for tool,load,recoil in [('DepthGun',10,9),('Harpoon',13,17)]:
+        h=load+wet
+        clip(prefix+tool+'1',h,
+            P(0,-4,-10,51,brace,7,0,0,-rock,0,-78),
+            P(h-5,-5,-21,(72,-6,14),(69,6,-29),12,-.04,1,rock,0,-84),
+            P(h,-8,-12,(91,2,19),(93,3,-43),15,-.10,0,rock,0,-90),
+            P(h+3,recoil,-26,(101+recoil,-4,13),(89,4,-21),19,-.14,7,-rock,-.15,-90+recoil),
+            P(h+8,3,-14,79,62,14,-.06,1,0,-.04,-83),
+            P(h+16,-6,-11,57,(73,11,-48),13,-.06,-12,rock,0,-68),
+            P(h+29,-4,-10,51,brace,7,0,0,-rock,0,-78))
+
 def write(rig,names,clips):
     start=1
     ranges={}

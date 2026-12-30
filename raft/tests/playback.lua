@@ -89,6 +89,7 @@ end
 libs.DeckClips=dofile("src/DeckClips.luau")
 libs.AnglerClips=dofile("src/AnglerClips.luau")
 libs.DeckMotion=dofile("src/DeckMotion.luau")
+if _VERSION=="Luau" then package.loaded.DeckMotion=libs.DeckMotion end
 dofile("src/DeckPlayback.client.luau")
 local function step(n,block)
     for _=1,n do
@@ -120,6 +121,17 @@ remote.fire("rig",localPlayer,{phase="idle",tool="Axe",t=time})
 remote.fire("impact",localPlayer,"Axe",nil,nil,time)
 step(16)
 assert(ch.DeckClip=="axe" and ch.DeckCheck:match("^6/6"),ch.DeckCheck)
+for _,clip in ipairs({"deckSpear1","deckSpear2","deckSpear3","diveCoralBlade3","diveDepthGun1","deckHarpoon1"}) do
+    remote.fire("swing",localPlayer,clip,time,"Spear",vec(.6,0,-.8))
+    remote.fire("swing",other,clip,time,"Spear",vec(-.6,0,-.8))
+    step(11)
+    assert(ch.DeckClip==clip and ch.DeckCheck:match("^6/6"),ch.DeckCheck)
+    assert(select(2,libs.DeckMotion.tool(other))==clip)
+    local here=libs.DeckMotion.tool(localPlayer)
+    local there=libs.DeckMotion.tool(other)
+    assert(math.abs(here.j-there.j)>.12,clip)
+    step(40)
+end
 -- Load the fishing model after startup, the same order as the late inventory UI.
 local angler=dofile("src/AnglerView.luau")({deck=deck})
 libs.DeckMotion.angler=angler

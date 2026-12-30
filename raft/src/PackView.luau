@@ -235,6 +235,35 @@ local function build(remote)
             else remote:FireServer("eat",i,key) end
         end
     end)
+    local worn={}
+    local rail=box(pack,"Outfit",px(18,345),px(570,59),ink,14)
+    local defense=text(rail,"Defense","",0,0,96,59,16,aqua)
+    local function fit(gear)
+        defense.Text="Defesa\n"..M.guard(gear).."%"
+        for slot,cell in ipairs(worn) do
+            local key=gear[slot]
+            local piece=key and M.items[key]
+            cell.key=key
+            cell.icon(key or nil)
+            cell.top.Text=piece and (piece.set.." +"..piece.guard.."%") or M.armorSlots[slot]
+            cell.sub.Text=piece and "Remover" or "Livre"
+            cell.sub.TextColor3=piece and gold or bright
+        end
+    end
+    for i=1,3 do
+        local button,face=input(rail,"Worn"..i,px(94+(i-1)*158,4),153,51)
+        box(face,"Tile",px(0,0),at(1,0,1,0),sea,11)
+        local cell={icon=picture(face,3,4,43),top=text(face,"Piece","",43,2,109,23,15,cream),
+            sub=text(face,"Action","",43,25,109,22,14,gold)}
+        cell.top.TextScaled=true
+        make("UITextSizeConstraint",cell.top,{MinTextSize=10,MaxTextSize=15})
+        button.Activated:Connect(function()
+            if ui.open and cell.key then remote:FireServer("wear",cell.key,true) end
+        end)
+        worn[i]=cell
+    end
+    local railScale=scaled(rail)
+    fit({})
     local resizePack
     local second=false
     local page,pg=input(pack,"BagPage",px(193,7),64,43)
@@ -281,7 +310,7 @@ local function build(remote)
         if eat.Visible then
             info.Text=item.slot and (item.set.." • "..item.guard.."%") or item.desc
             info.TextSize=14
-            eatLabel.Text=item.slot and "Equipar" or (slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
+            eatLabel.Text=item.slot and (ui.gear and ui.gear[item.slot] and "Trocar" or "Equipar") or (slot.k=="Water" or slot.k=="FreshCup") and "Beber" or "Comer"
         else info.TextSize=16 end
         if item and item.cooks then hint.Text="Asse na grelha com 1 madeira."
         elseif item and (slot.k=="Coral" or slot.k=="Pearl" or slot.k=="Lens" or slot.k=="Beacon" or slot.k=="Reel" or slot.k=="Rod" or M.smelts[slot.k] or item.type=="Metal" or slot.k=="Glass" or slot.k=="Brick" or M.tools[slot.k] or M.crops[slot.k] or slot.k=="SaltCup" or slot.k=="Chart" or slot.k=="Compass" or slot.k=="Ammo" or slot.k=="Fins" or slot.k=="Mask" or slot.k=="Tooth" or slot.k=="Hide") then hint.Text=item.desc
@@ -292,6 +321,11 @@ local function build(remote)
         end
     end
     page.Activated:Connect(function() second=not second paint() end)
+    function ui:setGear(gear)
+        self.gear=gear
+        fit(gear)
+        if slots then paint() end
+    end
     function ui:setBag(data,index)
         local changed=not slots or #slots~=#data
         slots=data
@@ -458,7 +492,8 @@ local function build(remote)
         tipScale.Scale=math.min(1,(w-24)/410,math.max(.71,h/435))
         local free=h-bottom-60*s-12
         local narrow=w<525 and h>w
-        local extra=0
+        local extra=narrow and 52 or 64
+        railScale.Scale=narrow and 408/570 or 1
         local pw,ph=narrow and 444 or 606,(narrow and 488 or 352)+extra
         panelTarget=math.max(.25,math.min(1.16,(w-28)/pw,(free-24)/ph))
         pack.Size=px(pw,ph)

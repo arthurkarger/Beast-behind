@@ -7,6 +7,7 @@ scene=bpy.context.scene
 rig=bpy.data.objects['Deckhand']
 crab=bpy.data.objects['Reef runner']
 out=Path(sys.argv[sys.argv.index('--')+1])
+combat='--combat' in sys.argv
 out.mkdir(exist_ok=True,parents=True)
 scene.render.resolution_x=768
 scene.render.resolution_y=432
@@ -21,8 +22,12 @@ crab.location=(0,0,-3)
 src=(base.parent/'src'/'Structures.luau').read_text()
 tools={}
 axis=Matrix(((1,0,0),(0,0,-1),(0,1,0)))
-for key in ['Spear','Axe','Hammer','Pick','Bandage']:
-    section=src.split('    '+key+'={')[1].split('    },')[0]
+for key in ['Spear','Axe','Hammer','Pick','Bandage','IronSpear','Harpoon','DepthGun','CoralBlade','Fang']:
+    if '    '+key+'={' in src:
+        section=src.split('    '+key+'={')[1].split('    },')[0]
+    else:
+        data=(base.parent/'src'/'SalvageKit.luau').read_text()
+        section=data.split('\n'+key+'={')[1].split('\n},')[0]
     parent=bpy.data.objects.new(key,None)
     scene.collection.objects.link(parent)
     tools[key]=parent
@@ -42,7 +47,16 @@ for key in ['Spear','Axe','Hammer','Pick','Bandage']:
 def hide(parent,flag):
     for ob in parent.children:ob.hide_render=flag
 index=0
-for key,tool,repeats in [('idle',None,1),('walk',None,2),('run',None,3),('jump',None,1),('fall',None,1),('land',None,1),('equip','Axe',1),('axe','Axe',2),('pick','Pick',2),('hammer','Hammer',2),('spear','Spear',3),('bandage','Bandage',1),('revive',None,1),('hurt',None,1),('death',None,1),('scuttle',None,3),('snap',None,2),('flinch',None,1),('topple',None,1)]:
+playlist=[('idle',None,1),('walk',None,2),('run',None,3),('jump',None,1),('fall',None,1),('land',None,1),('equip','Axe',1),('axe','Axe',2),('pick','Pick',2),('hammer','Hammer',2),('spear','Spear',3),('bandage','Bandage',1),('revive',None,1),('hurt',None,1),('death',None,1),('scuttle',None,3),('snap',None,2),('flinch',None,1),('topple',None,1)]
+if combat:
+    playlist=[]
+    for k in ['Spear','IronSpear','CoralBlade','Fang','Harpoon','DepthGun']:
+        for n in range(1,2 if k in ('Harpoon','DepthGun') else 4):
+            playlist.append((('dive' if k in ('Fang','DepthGun') else 'deck')+k+str(n),k,1))
+    scene.render.resolution_x,scene.render.resolution_y=640,360
+    scene.camera.data.ortho_scale=11.4
+    scene.cycles.samples=5
+for key,tool,repeats in playlist:
     isCrab=key in ('scuttle','snap','flinch','topple')
     hide(crab,not isCrab)
     hide(rig,isCrab)

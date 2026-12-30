@@ -30,6 +30,31 @@ local hum={RootPart=root,Health=100,GetState=function() return Enum.HumanoidStat
 local actor={Character=model}
 local rig={t=0,phase="idle"}
 local applied={}
+local kit=require(rep.Kit)
+local rules=require(rep.Seamanship)
+local countCombat=0
+for key,spec in pairs(rules.weapons) do
+    local weapon=kit.prop(key,model)
+    assert(#weapon:GetChildren()>=7)
+    kit.recycle(weapon)
+    for _,wet in ipairs({false,true}) do
+        local last
+        for i=1,(spec.range>20 and 1 or 3) do
+            last=rules.swing(last,key,last and last.ready or 0,wet)
+            local pose={}
+            D.sample(pose,last.clip,D.hit(last.clip),false)
+            assert(#pose==7 and pose[3]~=CFrame.new())
+            countCombat+=1
+        end
+    end
+end
+assert(countCombat==28)
+local armor=require(rep.ArmorView)
+for _,set in ipairs(require(rep.Scavenge).armors) do
+    local rigged=armor.preview(model,set)
+    for _,slot in ipairs(set) do assert(rigged:FindFirstChild(slot[1])) end
+    rigged:Destroy()
+end
 local total=0
 for _,k in ipairs({"dig","axe","hammer","pick","spear","harpoon","drink","eat","plant","chest","revive","bandage","hurt","death"}) do
     total=total+1

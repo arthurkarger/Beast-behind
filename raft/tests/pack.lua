@@ -52,6 +52,14 @@ game={GetService=function(_,key) return assert(services[key]) end}
 local M=dofile("src/Scavenge.luau")
 package.loaded.Scavenge=M
 package.loaded.Icons=dofile("src/Icons.luau")
+package.loaded.ArmorView={preview=function(parent,set)
+    assert(#set==3 and parent.Name=="Fitting")
+    local rig=obj("Model")
+    rig.Parent=parent
+    return rig
+end}
+package.loaded.Seamanship=dofile("src/Seamanship.luau")
+package.loaded.Abyss=dofile("src/Abyss.luau")
 local sent
 local remote={FireServer=function(_,...) sent={...} end}
 for _,touch in ipairs({false,true}) do
@@ -128,7 +136,7 @@ for _,touch in ipairs({false,true}) do
     Vector3.new=vector
     CFrame={new=any,lookAt=any}
     local kit={recycle=function() end,prop=function(k)
-        assert(B.types[k])
+        assert(B.types[k] or package.loaded.Seamanship.weapons[k])
         return {PivotTo=function() end,GetBoundingBox=function()
             return {Position=vector()},{X=8,Y=8,Z=8}
         end}
@@ -156,15 +164,23 @@ for _,touch in ipairs({false,true}) do
     workshop:modeTo("craft")
     local craft=child(modal,"Workshop")
     local detail=child(craft,"Recipe")
+    local known={}
     for i,group in ipairs(M.categories) do
+        assert(group[1]==({"Ferramentas","Armas","Armaduras","Utilidades"})[i])
         child(craft,"Group"..i).Activated:fire()
         for j=2,#group do
-            child(craft,"Recipe"..(j-1)).Activated:fire()
+            child(child(craft,"Recipes"),"Recipe"..(j-1)).Activated:fire()
+            local item=group[j]
+            assert(not known[item])
+            known[item]=true
+            assert(child(detail,"Fitting").Visible==(i==3 or package.loaded.Seamanship.weapons[item]~=nil))
             child(detail,"Make").Activated:fire()
             assert(sent[1]=="craft" and sent[2]==(group[j]=="Rope" and 1 or group[j]))
         end
     end
-    child(craft,"Group1").Activated:fire()
+    for _,key in ipairs(M.recipeList) do assert(known[key],key) end
+    assert(#M.categories[3]==10 and known.Rope)
+    child(craft,"Group4").Activated:fire()
     child(detail,"Max").Activated:fire()
     child(detail,"Make").Activated:fire()
     assert(sent[1]=="craft" and sent[2]==4)
@@ -200,42 +216,55 @@ for _,touch in ipairs({false,true}) do
     journal=dofile("src/CrewBook.luau")(ui,remote,M,B,wallet,commands)
     local book=child(screen,"CrewBook")
     local page=child(book,"Page")
-    local gear=child(page,"Equipment")
+    local gear=child(pack,"Outfit")
+    local finds=child(page,"Finds")
     local orders=child(page,"Missions")
     local shop=child(page,"Trade")
     child(screen,"Journal").Activated:fire()
-    assert(orders.Visible and not gear.Visible)
+    assert(orders.Visible and not finds.Visible)
     journal.message("orders",7,{fish=2})
     assert(child(child(orders,"fish"),"Coins").Text=="Pago")
     assert(child(page,"Wallet").Text=="41 moedas")
     local scale=child(page,"UIScale")
+    journal.message("bag",{{k="Sardine"}})
+    child(page,"discoveries").Activated:fire()
+    assert(child(child(finds,"Sardine"),"Name").Text=="Sardinha")
+    local catalog=child(craft,"Recipes")
+    child(craft,"Group3").Activated:fire()
+    assert(child(detail,"Fitting").Visible)
+    child(catalog,"Recipe7").Activated:fire()
+    child(detail,"Make").Activated:fire()
+    assert(sent[1]=="craft" and sent[2]=="ApexHelm")
     for _,size in ipairs({v(1440,810),v(844,390),v(732,320),v(568,268),v(360,692),v(320,540),v(960,600)}) do
         screen.AbsoluteSize=size
         screen.resized:fire()
-        for _,mode in ipairs({"orders","gear"}) do
+        for _,mode in ipairs({"orders","discoveries"}) do
             child(page,mode).Activated:fire()
             assert(page.Size[2]*scale.Scale<=size.X and page.Size[4]*scale.Scale<=size.Y)
-            if mode=="gear" then
-                local slot=child(gear,"Slot3")
-                assert(slot.Position[4]+slot.Size[4]+62<=page.Size[4])
-            end
         end
+        local last=child(catalog,"Recipe9")
+        assert(last.Position[4]+last.Size[4]<=catalog.CanvasSize[4])
+        assert(catalog.Position[4]+catalog.Size[4]<=craft.Size[4])
+        assert(gear.Position[4]+gear.Size[4]*child(gear,"UIScale").Scale<=pack.Size[4])
     end
-    local use=child(child(gear,"Slot1"),"Action")
-    child(gear,"Set3").Activated:fire()
-    use.Activated:fire()
-    assert(sent[1]=="craft" and sent[2]=="ApexHelm")
+    journal.show(nil)
     bag[7]={k="ApexHelm",n=1}
-    journal.message("bag")
-    use.Activated:fire()
+    ui:setBag(bag,1)
+    if not ui.open then ui:toggle() end
+    ui:choose(7)
+    child(child(pack,"Details"),"Eat").Activated:fire()
     assert(sent[1]=="wear" and sent[2]=="ApexHelm" and sent[3]==false)
     bag[7]=false
-    journal.message("gear",{"ApexHelm",false,false})
-    use.Activated:fire()
+    ui:setBag(bag,1)
+    ui:setGear({"ApexHelm","Vest","CoralLegs"})
+    assert(child(gear,"Defense").Text=="Defesa\n29%")
+    child(gear,"Worn1").Activated:fire()
     assert(sent[1]=="wear" and sent[2]=="ApexHelm" and sent[3]==true)
+    ui:setGear({})
+    ui:toggle()
     local seller={Parent=true}
     journal.message("market",4,seller,{})
-    assert(shop.Visible and not gear.Visible and not journal.model)
+    assert(shop.Visible and not finds.Visible and not journal.model)
     child(child(shop,"Offer3"),"Buy").Activated:fire()
     assert(sent[1]=="trade" and sent[2]==4 and sent[3]==3)
     seller.Parent=nil

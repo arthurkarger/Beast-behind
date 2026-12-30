@@ -1,14 +1,18 @@
-# DON'T SINK! · 1.2.0 · Living Ocean
+# DON'T SINK! · 1.3.0 · Combat & Equipment
+
+Use o botão de ataque três vezes com uma lança ou a lâmina de coral. O terceiro golpe é mais forte. Mire com o mouse no PC ou com o ponto central da tela no celular. Os arpões continuam com disparo individual.
+
+![Megalodon, Coral e Ferro em manequins R6 no Blender](raft/art/TideArmor.jpg)
+
+Abra **Mochila → Craft → Armaduras**. Fabrique perto da bancada avançada. Na mochila, selecione uma peça para equipar ou trocar. Use **Remover** na faixa inferior para guardá-la. O Diário reúne missões e descobertas de pesca.
+
+[Animações no Blender](raft/art/Combat.mp4) · [Craft no Figma](https://www.figma.com/design/2bQn2HQaPZCgzckOjVulq7?node-id=5-2) · [Conjuntos e defesa](raft/README.md#armaduras-e-diário)
+
+## Living Ocean · 1.2.0
 
 ![Recife gerado pelo campo de relevo, prévia no Blender](raft/art/Shelf.jpg)
 
 Nade além dos primeiros bancos para alcançar florestas de algas, corais e grutas. Procure os reflexos das conchas e equipe a picareta para extrair ferro e cobre. O cilindro e as nadadeiras continuam na mochila durante o mergulho. [Modelos, comandos e funcionamento do oceano](raft/README.md).
-
-## Marés · 1.1.0
-
-![Megalodon, Coral e Ferro em manequins R6 no Blender](raft/art/TideArmor.jpg)
-
-Abra **Diário → Armaduras** para ver as peças, os materiais e a defesa. A fabricação exige uma bancada avançada por perto. No PC, J abre o Diário. Veja [os conjuntos, as missões e os novos encontros](raft/README.md#armaduras-e-diário).
 
 ![Vista do porto no Blender](harbor/Quay.jpg)
 
@@ -31,7 +35,7 @@ Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja).
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.2.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.3.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
 Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os quatro novos eventos, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 

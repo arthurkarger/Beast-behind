@@ -74,6 +74,7 @@ function view.breaker(hull)
     if hull<=35 then sound("action_jump_land.mp3",.46,.65) end
 end
 local attacks=animator.attacks
+view.swing,view.contact=require(Rep:WaitForChild("StrikeView"))(folder,player,animator,splash,predator)
 local meals={}
 local function clearMeal(p)
     if meals[p] then meals[p].model:Destroy() meals[p]=nil end
@@ -120,30 +121,12 @@ function view.impact(p,tool,left,where,stamp)
         if not root or root.Anchored then return end
         local at=where or root.Position+root.CFrame.LookVector*2
         if (workspace.CurrentCamera.CFrame.Position-at).Magnitude>65 then return end
-        local weapon=key=="spear" or key=="harpoon"
-        if weapon and where and left~=nil then predator.hit() end
-        if key=="harpoon" and where then
-            local start=root.Position+root.CFrame.LookVector*1.5
-            local distance=(where-start).Magnitude
-            if distance>.1 then
-                local line=Instance.new("Part")
-                line.Anchored,line.CanCollide,line.CanQuery,line.CanTouch,line.CastShadow=true,false,false,false,false
-                line.Color=Color3.fromHex("9AF8F4")
-                line.Material=Enum.Material.Neon
-                line.Size=v(.056,.056,distance)
-                line.CFrame=CFrame.lookAt((where+start)*.5,where)
-                line.Parent=folder
-                game:GetService("TweenService"):Create(line,TweenInfo.new(.18),{Transparency=1}):Play()
-                game:GetService("Debris"):AddItem(line,.22)
-            end
-        end
         if p==player then
             if tool=="Cup" then sound("impact_water.mp3",1.25,.32)
             elseif tool=="Bandage" or tool=="Revive" then sound("volume_slider.ogg",1.38,.24)
-            elseif weapon then sound("action_falling.ogg",key=="harpoon" and 2.45 or 2,.27,.26)
             else sound("action_jump_land.mp3",tool=="Pick" and 1.72 or tool=="Hammer" and 1.37 or .91,.43) end
         end
-        if where or not weapon then splash(at,left==0 and 13 or 5,tool~="Cup") end
+        splash(at,left==0 and 13 or 5,tool~="Cup")
     end)
 end
 function view.buildError() sound("volume_slider.ogg",.6,.19) end

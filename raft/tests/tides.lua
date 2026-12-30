@@ -235,7 +235,25 @@ end
 local previous=welds
 player.Character=character()
 player.CharacterAdded.fire(player.Character)
-assert(welds==previous+72)
+assert(welds==previous+75)
 player.gear="||"
 attr.fire()
 print("OK: all R6 outfits, print faces, viewport assembly, respawn and empty slots")
+
+-- Late arm, segmented fallback and replicated slot changes on a second avatar.
+local missing=true
+local late=character()
+function late:FindFirstChild(name)
+    if name=="Torso" or name:find(" ") or name=="RightLowerArm" and missing then return end
+    return {Name=name,Size=vec(1,1,1),CFrame=cf()}
+end
+local peer={Character=late,CharacterAdded=signal(),gear="IronHelm|CoralMail|ApexLegs",
+    GetAttribute=player.GetAttribute,GetAttributeChangedSignal=function() return signal() end}
+local start=welds
+players.PlayerAdded.fire(peer)
+assert(welds==start)
+task.defer=function(f) f() end
+missing=false
+late.ChildAdded.fire({IsA=function(_,t) return t=="BasePart" end})
+assert(welds-start==#kit.parts.IronHelm+#kit.parts.CoralMail+#kit.parts.ApexLegs)
+print("OK: mixed plates on peer arriving late with articulated limbs")

@@ -113,6 +113,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         local function bind(ch)
             local h=ch:WaitForChild("Humanoid",10)
             if not h or users[p]~=s or ch~=p.Character then return end
+            s.chain=nil
             h.BreakJointsOnDeath=false
             local lastHP=h.Health
             h.HealthChanged:Connect(function(hp)
@@ -135,6 +136,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
             h.Died:Connect(function()
                 if p.Character~=ch or users[p]~=s or s.down or E.over then return end
                 s.down=true
+                s.chain=nil
                 if api.accounts then
                     s.knockdown=(s.knockdown or 0)+1
                     p:SetAttribute("Knockdown",s.knockdown)

@@ -77,10 +77,10 @@ M.recipes={Lens={Pearl=2,Sand=2},Beacon={Lens=1,Copper=1,Glass=1},Reel={Iron=1,L
     Tank={Glass=2,Copper=1,Plastic=3},Vest={Iron=2,Rope=2},IronSpear={Iron=1,Wood=3,Rope=1},
     Harpoon={Iron=2,Copper=1,Rope=2}}
 M.categories={
-    {"Básicos","Rope","Cup","Bandage","Rod","Lens"},
-    {"Ferramentas","Axe","Pick","Hammer","Spade","Compass","Reel"},
-    {"Mergulho","Fins","Mask","Tank","Beacon"},
-    {"Combate","Spear","Vest","IronSpear","Harpoon","Ammo","DepthGun","Fang"},
+    {"Ferramentas","Axe","Pick","Hammer","Spade","Rod","Compass","Reel"},
+    {"Armas","Spear","IronSpear","Fang","Harpoon","DepthGun","Ammo"},
+    {"Armaduras"},
+    {"Utilidades","Rope","Cup","Bandage","Lens","Fins","Mask","Tank","Beacon"},
 }
 M.requires={Lens="Press",Pick="Bench",Spade="Bench",Hammer="Bench",Mask="Bench",Fins="Bench",Compass="Bench",
     Beacon="Forge",Reel="Forge",Tank="Forge",Vest="Forge",IronSpear="Forge",Harpoon="Forge",Ammo="Forge",DepthGun="Forge",Fang="Forge"}
@@ -101,7 +101,7 @@ M.items.FreshCup.food,M.items.FreshCup.water=0,42
 item("Axe","Machado de madeira","Ferramenta","Corte árvores nas ilhas.")
 item("Pick","Picareta de madeira","Ferramenta","Extraia pedra nas ilhas e minérios nos recifes.")
 item("Hammer","Martelo de reparo","Ferramenta","No centro, repare o casco com 1 madeira.")
-item("Spear","Lança de madeira","Defesa","Repila o tubarão a curta distância.")
+item("Spear","Lança de madeira","Defesa","Ataque em sequência para um golpe mais forte.")
 item("Bandage","Bandagem","Curativo","Cure-se ou reanime um aliado.",12)
 item("Tank","Cilindro de ar","Mergulho","Na mochila, aumenta o fôlego de 26 para 65 s.")
 -- Slot order is also the order of the replicated R6 outfit.
@@ -115,13 +115,14 @@ M.armors={
         {"ApexHelm",10,{Tooth=1,Iron=2}},{"ApexMail",18,{Tooth=1,Hide=1,Iron=3}},{"ApexLegs",12,{Tooth=1,Hide=1,Iron=1}}},
 }
 item("Coral","Coral marinho","Material","Procure nos baús das grutas e no mar luminoso.",30)
-for _,set in ipairs(M.armors) do
+for index,set in ipairs(M.armors) do
     for i,piece in ipairs(set) do
         local key,guard=piece[1],piece[2]
         local name=M.armorSlots[i].." • "..set.name
         item(key,name,set.rarity,guard.."% de defesa")
         local def=M.items[key]
-        def.slot,def.guard,def.set=i,guard,set.name
+        def.slot,def.guard,def.set,def.tier=i,guard,set.name,index
+        table.insert(M.categories[3],key)
         M.recipes[key],M.requires[key]=piece[3],"Forge"
         if key~="Vest" then table.insert(M.recipeList,key) end
     end
@@ -137,7 +138,7 @@ end
 function M.injury(s,base,day)
     return M.hit(base,day)*(100-M.guard(s and s.gear))/100
 end
-item("IronSpear","Lança reforçada","Defesa","Dois pontos de dano. Alcance de 14 studs.")
+item("IronSpear","Lança reforçada","Defesa","Combo de 3 golpes. Alcance de 14 studs.")
 item("Harpoon","Arpão","Defesa","Mire na criatura e dispare. Alcance de 43 studs.")
 item("Spade","Pá","Ferramenta","Com um mapa, cave três vezes no X da ilha.")
 item("Chart","Mapa do tesouro","Exploração","Na próxima ilha, abra o mapa e use uma pá no X.",8)

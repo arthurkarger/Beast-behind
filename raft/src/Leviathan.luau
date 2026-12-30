@@ -70,7 +70,9 @@ return function(A,api,deck,M,B,sea,workshop,rootOf,rng)
         send()
     end
     local function impact()
-        local pt=A.origin(deck)+b.to+(b.to-b.at).Unit*8
+        -- The jaws arrive on the announced line, even if the diver turns.
+        local heading=(b.to-b.at).Unit
+        local pt=A.origin(deck)+b.to+heading*8
         if b.mode~="dive" then
             local closest,target=13
             for _,q in pairs(workshop.layout.byId) do
@@ -86,7 +88,8 @@ return function(A,api,deck,M,B,sea,workshop,rootOf,rng)
         end
         for p,s in pairs(api.users) do
             local r=not s.down and rootOf(p)
-            if r and (r.Position-pt).Magnitude<(b.mode=="breach" and 12 or 8) then
+            local d=r and r.Position-pt
+            if d and A.inBite(b.mode,d,heading) and api.visible(p,r,pt) then
                 local h=p.Character:FindFirstChildOfClass("Humanoid")
                 if h then h:TakeDamage(M.injury(s,16+6*b.phase)) end
             end
@@ -139,23 +142,17 @@ return function(A,api,deck,M,B,sea,workshop,rootOf,rng)
         end
         send()
     end
-    function L.hit(p,key,root,dir,t)
-        if not b or held then return false end
+    function L.offer(swing,t,offer)
+        if not b or held then return end
         local pos,look=A.track(b,t)
-        local spec=api.sea.weapons[key]
-        local aim=dir or root.CFrame.LookVector
-        for _,offset in ipairs({6,0,-6}) do
-            local pt=A.origin(deck)+pos+look*offset
-            local d=pt-root.Position
-            if d.Magnitude<=spec.range+4 and (d.Magnitude<7 or d.Unit:Dot(aim)>(spec.range>20 and .84 or .1)) then
-                if api.visible(p,root,pt) then
-                    api.all("impact",p,key,nil,pt)
-                    L.damage(A.power[key],t)
-                    return true
-                end
-            end
+        local function damage()
+            local loss=api.sea.damage(A.power[swing.key],b.hp,swing.index)
+            L.damage(loss,t)
+            return loss
         end
-        return false
+        for _,offset in ipairs({6,0,-6}) do
+            offer(A.origin(deck)+pos+look*offset,offset==0 and 4.3 or 3.4,"Meg",damage)
+        end
     end
     return L
 end
