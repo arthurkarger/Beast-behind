@@ -26,6 +26,10 @@ local function instance(kind)
     local obj={kids={}}
     function obj:Destroy() self.Parent=nil end
     function obj:GetChildren() return self.kids end
+    function obj:SetAttribute(key,val) self[key]=val end
+    function obj:FindFirstChild(name)
+        for _,p in ipairs(self.kids) do if p.Name==name then return p end end
+    end
     function obj:Clone()
         local x=instance(kind)
         x.Name=self.Name
@@ -55,7 +59,7 @@ local rep={WaitForChild=function(_,k) return k end}
 game={GetService=function() return rep end}
 script={Parent=rep}
 workspace={CurrentCamera={CFrame=cf(0,5,0)}}
-for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","TideKit","ReefKit","Reef","SalvageKit","Kit"}) do
+for _,k in ipairs({"Scavenge","Forms","Structures","AnglingModels","IslandForms","Motion","ReefShoal","ReefTerrace","ReefSpur","TideKit","ReefKit","Reef","SalvageKit","Coffers","Kit"}) do
     package.loaded[k]=dofile("src/"..k..".luau")
 end
 local R,M=package.loaded.Reef,package.loaded.Scavenge
@@ -116,7 +120,7 @@ for id=10,15 do
     view.targets(target+M.flat(deck.Position),function(op,k,pos,lift,label)
         if k==id then
             found=true
-            assert(label==(id>12 and "Abrir baú" or "Nácar"))
+            assert(label==(id>12 and "Baú comum" or "Nácar"))
         end
     end)
     assert(found)

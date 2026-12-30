@@ -89,6 +89,9 @@ local sites={
 }
 function B.berth(x,z,site)
     if not x or not z then return end
+    if site=="Needles" or site=="Sundial" then
+        return {x=x,z=z,span=142,last=x+(site=="Needles" and 336 or 432),half=188}
+    end
     local bounds=sites[site]
     if not bounds then return {x=x,z=z,span=142} end
     return {x=x+bounds[1],last=x+bounds[2],z=z,span=0,half=bounds[3],water=bounds[4]}

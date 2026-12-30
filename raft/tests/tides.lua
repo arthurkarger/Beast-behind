@@ -52,9 +52,18 @@ for tier,set in ipairs(M.armors) do
     local pieces=0
     for i,item in ipairs(set) do
         local k=item[1]
-        s.bag=M.deposit(M.bag(),M.recipes[k])
-        craft(k)
-        assert(B.total(s.bag,k)==1 and M.requires[k]=="Forge")
+        if tier==3 then
+            assert(not M.recipes[k] and not M.requires[k] and not table.find(M.recipeList,k))
+            s.bag=M.deposit(M.bag(),{Iron=6,Tooth=3,Hide=2})
+            local before=s.bag
+            craft(k)
+            assert(s.bag==before and B.total(s.bag,k)==0)
+            s.bag=M.deposit(M.bag(),{[k]=1})
+        else
+            s.bag=M.deposit(M.bag(),M.recipes[k])
+            craft(k)
+            assert(B.total(s.bag,k)==1 and M.requires[k]=="Forge")
+        end
         O.wear(p,s,k,false)
         assert(s.gear[i]==k)
         local painted=false
@@ -65,7 +74,7 @@ for tier,set in ipairs(M.armors) do
         end
         assert(painted)
     end
-    assert(pieces<=75)
+    assert(pieces<=96)
     assert(M.guard(s.gear)==10+tier*10 and M.injury(s,100,1)==90-tier*10)
 end
 local mixed={"IronHelm","ApexMail","CoralLegs"}
@@ -103,7 +112,7 @@ local other={bag=M.deposit(M.bag(),{Wood=3,Leaf=2})}
 assert(O.visit(p,other,c,root) and not other.bought[1])
 O.trade(p,other,c,root,3,1)
 assert(B.total(other.bag,"Bandage")==2)
-print("OK: 9 textured recipes, 3 slots, mixed defense, full pack swaps, duplicate and stale trades, 4 daily payouts")
+print("OK: 9 textured pieces, 6 recipes, 3 server rejections, 3 slots, mixed defense, full pack swaps, duplicate and stale trades, 4 daily payouts")
 
 local cfmt={}
 local function cf(x,y,z) return setmetatable({Position=vec(x,y,z)},cfmt) end
@@ -126,6 +135,9 @@ local assets={prop=function(k,parent)
     return box
 end}
 local rep={WaitForChild=function(_,key) return key end,SetAttribute=p.SetAttribute}
+function assets.coffer() return assets.prop("TideChest") end
+assets.chestLabels={"Baú comum"}
+assets.openChest=function(chest) chest:Destroy() end
 package.loaded.Kit=assets
 package.loaded.Coast=dofile("src/Coast.luau")
 local C=dofile("src/WatersConfig.luau")
@@ -225,7 +237,7 @@ for _,set in ipairs(M.armors) do
     local n,w=stamps,welds
     player.gear=table.concat({set[1][1],set[2][1],set[3][1]},"|")
     attr.fire()
-    assert(stamps==n+8 and welds-w<=75 and welds-w>=60)
+    assert(stamps==n+8 and welds-w<=96 and welds-w>=60)
     local count=totalParts
     attr.fire()
     assert(count==totalParts)
@@ -235,7 +247,7 @@ end
 local previous=welds
 player.Character=character()
 player.CharacterAdded.fire(player.Character)
-assert(welds==previous+75)
+assert(welds==previous+#kit.parts.ApexHelm+#kit.parts.ApexMail+#kit.parts.ApexLegs)
 player.gear="||"
 attr.fire()
 print("OK: all R6 outfits, print faces, viewport assembly, respawn and empty slots")

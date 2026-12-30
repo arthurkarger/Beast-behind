@@ -140,14 +140,23 @@ return function(M,deck,ui)
     end
     function V.deposit(id,node)
         if not centers then return end
+        local old=states[id]
         states[id]=node
         local at,k=R.node(centers,id)
+        if k=="Sunken" and ores[id] and (node[1]==0 or not old or node[2]~=old[2]) then
+            local chest=ores[id]
+            ores[id]=nil
+            if node[1]==0 and node[3] then Kit.openChest(chest) else chest:Destroy() end
+        end
         if node[1]==0 then
             if ores[id] then Kit.recycle(ores[id]) ores[id]=nil end
         else
-            if not ores[id] then ores[id]=Kit.prop(k,scene) end
+            if not ores[id] then
+                ores[id]=k=="Sunken" and Kit.coffer(node[3] or 1) or Kit.prop(k,scene)
+                ores[id].Parent=scene
+            end
             local m=ores[id]
-            m:ScaleTo(R.ore[k] and node[1]==1 and .78 or 1)
+            m:ScaleTo(k=="Sunken" and .66 or R.ore[k] and node[1]==1 and .78 or 1)
             m:PivotTo(cf(M.flat(deck.Position)+v(at.X,at.Y-R.lift(id),at.Z)))
         end
     end
@@ -178,7 +187,7 @@ return function(M,deck,ui)
             local at,k=R.node(centers,id)
             local ore=R.ore[k]
             if pos.Y>=at.Y-1.5 and (pos-center-at).Magnitude<=R.range-.1 and (ore or not pick or not closeOre) then
-                local label=k=="Sunken" and "Abrir baú" or M.items[k].name
+                local label=k=="Sunken" and Kit.chestLabels[states[id][3] or 1] or M.items[k].name
                 if ore then label=pick and ore.."  "..states[id][1] or "Picareta" end
                 offer("dig",id,center+at,ore and 1.48 or .77,label,states[id][2])
             end

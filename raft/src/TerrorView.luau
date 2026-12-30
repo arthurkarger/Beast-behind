@@ -118,15 +118,17 @@ return function(M,deck,view,ui)
     button.Activated:Connect(function() chart.Visible=not chart.Visible end)
     local function draw(m)
         for _,o in ipairs(map:GetChildren()) do if o:IsA("GuiObject") then o:Destroy() end end
-        local names={PalmCove="Enseada",RockyHaven="Farol",EmeraldIsle="Esmeralda"}
+        local names={PalmCove="Enseada",RockyHaven="Farol",EmeraldIsle="Esmeralda",Needles="Agulhas",Sundial="Ilha do Sol"}
         chartName.Text=names[m.name].."  •  "..A.names[m.rank]
         chartName.TextColor3=hex(A.colors[m.rank])
         hint.Text="Cave no X com a pá   "..m.hits.."/3"
-        local function point(x,z) return px(61+x*1.37,115+z*1.37) end
+        local scale=m.width and math.min(229/m.width,100/m.half) or 1.37
+        local left=m.width and 129-.5*m.width*scale or 61
+        local function point(x,z) return px(left+x*scale,115+z*scale) end
         for _,row in ipairs(m.rows) do
-            local width=(row[3]-row[2])*1.37
+            local width=(row[3]-row[2])*scale
             rect(map,point(row[2],row[1]),px(width+5,6),hex("C58E48"))
-            if width>14 then rect(map,point(row[2]+5,row[1]),px(width-10,6),hex("8AAC65")) end
+            if width>14 then rect(map,point(row[2]+5/scale,row[1]),px(width-10,6),hex("8AAC65")) end
         end
         for i,q in ipairs({m.site,m.cave,{m.x,m.z}}) do
             local sign=text(map,point(q[1],q[2]),px(28,28),({"▲","●","X"})[i],i==3 and 26 or 14,i==3 and hex("FF5437") or cream)
@@ -245,13 +247,13 @@ return function(M,deck,view,ui)
             debris:AddItem(bolt,.23)
         elseif op=="treasure" then
             task.delay(.32,function()
-                local chest=Kit.prop("TideChest",workspace)
+                local chest=Kit.coffer(b)
+                chest.Parent=workspace
                 chest:PivotTo(cf(a-v(0,2,0)))
                 for _,p in ipairs(chest:GetChildren()) do
-                    if p.Name=="Coffer" then p.Color=hex(A.colors[b]) end
                     tween:Create(p,TweenInfo.new(.55),{Position=p.Position+v(0,2,0)}):Play()
                 end
-                debris:AddItem(chest,4)
+                task.delay(.6,function() if chest.Parent then chest.WorldPivot=cf(a) Kit.openChest(chest) end end)
                 view.splash(a,17,true)
                 view.sound("volume_slider.ogg",1.26,.62)
             end)

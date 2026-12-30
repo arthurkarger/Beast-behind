@@ -57,7 +57,7 @@ for name,map in pairs(layouts) do
     assert(event.docked)
     local function count(t) local n=0 for _ in pairs(t) do n=n+1 end return n end
     assert(count(event.nodes)==#map.Palm+#map.Breadfruit+#map.Basalt+#map.Slate)
-    assert(count(event.targets)==#map.sites+1)
+    assert(count(event.targets)==#map.sites-2 and not event.cacheRank)
     local mark=map.landmark
     assert(models[2].key==mark[1] and models[2].at.Position.Y>=2)
     for _,group in ipairs({map.sites,map.chests,map.flowers,map.Palm,map.Breadfruit,map.FanFern,map.Basalt,map.Slate}) do

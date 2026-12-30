@@ -65,6 +65,6 @@ function A.rank(roll)
 end
 A.names={"Comum","Incomum","Raro","Épico","Lendário"}
 A.colors={"EDE4C8","90ED84","4EB7FF","D884FF","FFD04C"}
-A.rewards={{Wood=6,Rope=2},{Iron=2,Water=2},{Glass=3,Copper=2,Ammo=4},{Fins=1,Iron=4,Ammo=7},{CoralBlade=1,Ammo=10}}
+
 A.power={Fang=52,Spear=17,IronSpear=29,Harpoon=16,CoralBlade=42,DepthGun=26}
 return A

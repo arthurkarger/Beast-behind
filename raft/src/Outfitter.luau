@@ -50,7 +50,7 @@ return function(M,B,api)
         else
             if old==key then return end
             bag=B.spend(bag,{[key]=1})
-            if not bag then return note(p,"Você precisa fabricar essa peça") end
+            if not bag then return note(p,"Essa peça não está na mochila") end
         end
         if old then
             bag=M.deposit(bag,{[old]=1})

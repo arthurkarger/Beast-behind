@@ -76,14 +76,17 @@ local function new(class)
     function p:RemoveTag(key) assert(self.tag==key) self.tag=nil end
     return p
 end
+local big={Needles=dofile("src/Needles.luau"),Sundial=dofile("src/Sundial.luau")}
 local kit={}
-function kit.habitat(name,rows) assert(rows==tide[name]) return kit.prop(name) end
-function kit.prop(name)
+function kit.habitat(name,rows) return kit.prop(name,rows) end
+function kit.coffer() return kit.prop("TideChest") end
+function kit.openChest(m) m:FindFirstChild("Coffer"):RemoveTag("ShorePickup") m.opened=true end
+function kit.prop(name,rows)
     local a=new(name)
-    local terrain=layouts[name]~=nil
+    local terrain=layouts[name]~=nil or big[name]~=nil
     if terrain then lands=lands+1 land=a end
     local list={}
-    for _,part in ipairs(forms[name] or tide[name] or props[name]) do list[#list+1]=new(part[1]) end
+    for _,part in ipairs(rows or forms[name] or tide[name] or props[name]) do list[#list+1]=new(part[1]) end
     function a:GetChildren() return list end
     a.GetDescendants=a.GetChildren
     function a:FindFirstChild(n) for _,p in ipairs(list) do if p.Name==n then return p end end end
@@ -94,7 +97,7 @@ function kit.prop(name)
     function a:IsDescendantOf(f) return not self.removed and self.Parent.Parent==f end
     return a
 end
-local modules={TideKit=tide,Seamanship=dofile("src/Seamanship.luau"),Reef={anchors=function() return {[3]=vec(-4,-6,22)} end},IslandForms=forms,IslandLayouts=layouts,Kit=kit,Coast=coast,WatersConfig=C}
+local modules={Needles=big.Needles,Sundial=big.Sundial,TideKit=tide,Seamanship=dofile("src/Seamanship.luau"),Reef={anchors=function() return {[3]=vec(-4,-6,22)} end},IslandForms=forms,IslandLayouts=layouts,Kit=kit,Coast=coast,WatersConfig=C}
 task={delay=function(_,callback) callback() end}
 local storage=new("Rep")
 function storage:WaitForChild(n) return assert(modules[n]) end
@@ -145,7 +148,8 @@ for _,name in ipairs(C.variations.island) do
         c.targets[pt](1)
         assert(awards==before+1 and not pt.tag and not c.targets[pt])
     end
-    assert(chests>=2 and chests<=3 and fruit>=4)
+    assert(chests==(c.cacheRank and 1 or 0) and fruit>=4)
+    if c.large then assert(#c.runnerSpawns>=6 and s.coast.half>=big[name].half) end
     local previous=4.5
     for i=0,1080 do
         local z,velocity=coast.frame(course,100+i/30)
@@ -153,7 +157,7 @@ for _,name in ipairs(C.variations.island) do
         previous=z
     end
     assert(math.abs(previous+137.5)<.0001)
-    assert(math.abs(origin.Z+layouts[name].landing-(previous-4))<.0001)
+    assert(math.abs(origin.Z+(layouts[name] or big[name]).landing-(previous-4))<.0001)
     E.tick(136)
     assert(c.docked and deck.IslandReach and land.pivot.Position==origin)
     E.finish()
@@ -171,7 +175,7 @@ for i=1,200 do
 end
 E.finish()
 assert(folders==0 and drift==0 and lands==0 and not storage.Waters)
-print("OK: 10000 random starts, 200 transitions, 3 docks, early landings, single claims, no leftover targets or land")
+print("OK: 10000 random starts, 200 transitions, 5 docks, early landings, single claims, no leftover targets or land")
 
 local epoch=1798416092.457
 local course=coast.decode(coast.encode(epoch,36,4.5))

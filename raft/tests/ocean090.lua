@@ -52,5 +52,6 @@ local _,reduced=rules.storm(44,6)
 assert(early>late and big>loss and reduced<big)
 assert(M.tier(22).chase>M.tier(21).chase and M.tier(80).gap>M.tier(800).gap)
 local rng={NextInteger=function() return 2 end}
-assert(rules.loot(rng,3).Glass==2 and rules.loot(rng,2).Bandage and not rules.loot(rng,1).Iron)
+local drops=dofile("src/WatersConfig.luau")
+assert(drops.treasure(rng,3).Chart and drops.treasure(rng,2).Bandage and not drops.treasure(rng,1).Iron)
 print("OK: 67 clips, loop continuity, 7 crab bones, UVs, recipes, air, storms, high days and chests")

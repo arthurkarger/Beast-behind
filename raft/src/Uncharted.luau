@@ -2,10 +2,11 @@ return function(server,rep,env,events,rng)
     local C=require(server:WaitForChild("WatersConfig"))
     local island=require(server:WaitForChild("Landfall"))(server,rep,env,rng,C)
     local choices,options={},{}
+    env.treasure,env.rng=C,rng
     local function publish(c)
         -- Only the current environment is replicated. No forecast or loot.
         rep:SetAttribute("Waters",table.concat({c.day,c.def.id,c.intensity,c.seed,
-            string.format("%.5f",c.arrival or 0),c.duration or 0},"|"))
+            string.format("%.5f",c.arrival or 0),c.duration or 0,c.def.id=="island" and c.variant or ""},"|"))
     end
     local sites={luminous=true,ghost=true,whirlpool=true,volcano=true}
     local function prepare(c)
@@ -19,7 +20,7 @@ return function(server,rep,env,events,rng)
             elseif id=="supply" or ((id=="fog" or id=="bloom") and c.seed%2==0) then env.site(c,"merchant") end
         end
         if id=="island" then
-            c.variant=options.model or c.variant
+            c.variant=options.model or C.island(rng)
             options.model=nil
             c.duration=options.duration or C.approach
             island(c)
@@ -73,6 +74,7 @@ return function(server,rep,env,events,rng)
                 if sum==0 then return false end
                 for k,d in pairs(choices) do d.weight=v[k] or 0 end
                 return true
+            elseif op=="reward" and v=="TideChest" then return C.treasure(rng,1)
             elseif op=="reward" and C.loot[v] then return C.reward(rng,v) end
             return false
         end

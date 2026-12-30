@@ -51,17 +51,39 @@ return function(rep,env)
                 if c.started and p.Parent then callback(player) end
             end
         end
-        local function chest(pose,label,loot,color)
-            local box=kit.prop("TideChest",site)
-            box:PivotTo(origin*pose)
-            local p=box:FindFirstChild("Coffer")
-            for _,q in ipairs(box:GetChildren()) do
-                if q.Name=="Lid" or q.Name=="LidJewel" then q.Color=Color3.fromHex(color) end
+        -- A salvage site always contains loose goods. Only one socket
+        -- can upgrade to a chest and the roll is fixed until the next event.
+        local config,rng=env.treasure,env.rng
+        local socket,rank,n=0,nil,0
+        if kind=="ghost" or kind=="whirlpool" or kind=="volcano" then
+            rank=config.chest(rng,kind)
+            if rank then socket=rng:NextInteger(1,3) end
+        end
+        local function salvage(pose,label,goods,color)
+            n+=1
+            local box,p
+            if n==socket then
+                box=kit.coffer(rank)
+                box:PivotTo(origin*pose)
+                box.Parent=site
+                p=box:FindFirstChild("Coffer")
+                label=kit.chestLabels[rank]
+                goods=config.treasure(rng,rank)
+            else
+                box=Instance.new("Model")
+                box.Parent=site
+                for j=1,3 do
+                    local shard=part("Salvage",pose*cf((j-2)*.53,.31,0)*rot(.2,j*.73,j*.16),
+                        v(.72,j==2 and 1.06 or .68,.79),j==2 and color or "7B8D9D",j==2 and "Neon" or "Metal")
+                    shard.Parent=box
+                    if j==2 then p=shard end
+                end
             end
-            mark(p,label,"TideChest",function(player)
-                if env.collect(player,p.Position,"TideChest",loot) then
+            local item=n==socket and "TideChest" or next(goods)
+            mark(p,label,item,function(player)
+                if env.collect(player,p.Position,item,goods) then
                     c.targets[p]=nil
-                    box:Destroy()
+                    if item=="TideChest" then kit.openChest(box) else box:Destroy() end
                 end
             end)
         end
@@ -153,9 +175,9 @@ return function(rep,env)
                 end
                 part("Pennant",mast*cf(1.71,17.3,0),v(3.47,1.35,.14),glow,"Neon")
             end
-            chest(cf(11,3.39,-12),"Relíquia",{Chart=1,Pearl=2,Glass=2},"65FFCC")
-            chest(cf(11,3.39,12),"Espólios",{Iron=2,Coral=2,Copper=1},"63E7FF")
-            chest(cf(16,3.39,0),"Capitão",{Lens=1,Bandage=2},"CAA2FF")
+            salvage(cf(11,3.39,-12),"Relíquia",{Pearl=1},"65FFCC")
+            salvage(cf(11,3.39,12),"Espólios",{Coral=2},"63E7FF")
+            salvage(cf(16,3.39,0),"Capitão",{Bandage=1},"CAA2FF")
         elseif kind=="volcano" then
             local function disc(pose,width,height,tone,material,solid)
                 local p=part("Caldera",pose*rot(0,0,math.pi/2),v(height,width,width),tone,material,solid)
@@ -202,14 +224,14 @@ return function(rep,env)
                 disc(at*cf(0,.12,0),3.61,.11,"FFB32B","Neon")
                 table.insert(c.vents,p.Position)
             end
-            chest(cf(25,1.46,-21),"Fundição",{Iron=3,Copper=2},"FFA340")
-            chest(cf(26,1.17,21),"Basalto",{Stone=6,Brick=3},"F97641")
-            chest(cf(48,.49,10),"Obsidiana",{Glass=3,Lens=1,Pearl=2},"D45AFF")
+            salvage(cf(25,1.46,-21),"Fundição",{IronOre=2},"FFA340")
+            salvage(cf(26,1.17,21),"Basalto",{Stone=3},"F97641")
+            salvage(cf(48,.49,10),"Obsidiana",{Glass=2},"D45AFF")
         elseif kind=="whirlpool" then
             c.eye=(origin*cf(10,0,0)).Position
             deck:SetAttribute("Vortex",c.eye)
             for j=-1,1 do
-                chest(cf(10+math.cos(j*2)*10,-3,math.sin(j*2)*10),"Salvado",{Scrap=3,IronOre=2,Water=1},"4BA0CC")
+                salvage(cf(10+math.cos(j*2)*10,-3,math.sin(j*2)*10),"Salvado",{Scrap=2},"4BA0CC")
             end
         elseif kind=="luminous" then
             for j=1,6 do

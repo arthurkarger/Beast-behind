@@ -54,7 +54,8 @@ local function gull(t,c)
     local u=t%68
     local a=t*.219
     local island=deck:GetAttribute("BerthX")
-    local shore=island and not deck:GetAttribute("BerthKind")
+    local kind=deck:GetAttribute("BerthKind")
+    local shore=island and (not kind or kind=="Needles" or kind=="Sundial")
     local phase=shore and .56 or 1
     local circle=shore and v(island+41,0,(deck:GetAttribute("BerthZ") or 0)-math.max(0,deck.Position.Z+137.5)) or v(0,0,0)
     local rest=smooth((u-19)/7)*smooth((40-u)/7)

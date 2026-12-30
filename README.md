@@ -1,10 +1,26 @@
-# DON'T SINK! · 1.3.0 · Combat & Equipment
+# DON'T SINK! · 1.4.0 · Ilhas e tesouros
+
+Quando a jangada avistar uma ilha tropical, há 70% de chance de encontrar uma das três ilhas originais, 15% de chegar às Agulhas e 15% de chegar à Ilha do Sol.
+
+| As Agulhas | Ilha do Sol |
+| --- | --- |
+| ![Agulhas de pedra, mata e cascata](raft/art/Needles.jpg) | ![Pórtico solar, mata e ruínas](raft/art/Sundial.jpg) |
+
+Nessas duas ilhas, leve a picareta para buscar minérios. Os caranguejos blindados aguentam os golpes leves. Use o terceiro golpe para interromper um ataque. As rochas e os inimigos rendem materiais mesmo quando a exploração termina sem um baú.
+
+![Baús comum, incomum, raro, épico e lendário](raft/art/Coffers.jpg)
+
+Os baús comuns trazem dois ou três itens básicos. O conjunto do Megalodon vem exclusivamente da vitória sobre ele. Cada sobrevivente tem 15% de chance de receber as três peças juntas. Guarde três espaços na mochila. [Veja as regras de saque e os testes no Studio](raft/README.md#ilhas-e-tesouros).
+
+As imagens mostram a geometria do jogo renderizada no Blender. A iluminação e a textura dos materiais variam no Roblox.
+
+## Combate e equipamento
 
 Use o botão de ataque três vezes com uma lança ou a lâmina de coral. O terceiro golpe é mais forte. Mire com o mouse no PC ou com o ponto central da tela no celular. Os arpões continuam com disparo individual.
 
 ![Megalodon, Coral e Ferro em manequins R6 no Blender](raft/art/TideArmor.jpg)
 
-Abra **Mochila → Craft → Armaduras**. Fabrique perto da bancada avançada. Na mochila, selecione uma peça para equipar ou trocar. Use **Remover** na faixa inferior para guardá-la. O Diário reúne missões e descobertas de pesca.
+Abra **Mochila → Craft → Armaduras**. Fabrique Ferro e Coral perto da bancada avançada. Na mochila, selecione uma peça para equipar ou trocar. Use **Remover** na faixa inferior para guardá-la. O Diário reúne missões e descobertas de pesca.
 
 [Animações no Blender](raft/art/Combat.mp4) · [Craft no Figma](https://www.figma.com/design/2bQn2HQaPZCgzckOjVulq7?node-id=5-2) · [Conjuntos e defesa](raft/README.md#armaduras-e-diário)
 
@@ -29,13 +45,13 @@ Veja os [benefícios, IDs e controles da loja](harbor/README.md#diário-e-loja).
 
 1. Escolha um píer. Para jogar a sós, abra uma sala de uma vaga e toque em Iniciar.
 2. Use o gancho para recolher duas fibras e fabrique a primeira corda na mochila. Amplie a jangada com quatro madeiras.
-3. Construa a bancada básica, faça uma picareta e busque areia e minério nos recifes. As três grutas externas têm nácar e um baú por dia cada.
+3. Construa a bancada básica, faça uma picareta e busque areia e minério nos recifes. As três grutas externas têm nácar e podem esconder um único baú entre elas.
 4. Faça uma lente na prensa. Na bancada avançada, escolha entre luz de mergulho e carretilha. O farol de bordo usa uma lente no menu de construção.
 5. O Megalodon pode aparecer a partir do dia 18. A primeira vitória libera o título Caça-presas e uma insígnia de presa no porto.
 
 ## Verificação da versão
 
-Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.3.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
+Siga os [comandos de montagem](harbor/README.md#arquivos-e-publicação). O arquivo intermediário DontSink_1.4.0.rbxlx existe para validação. A Place final de sobrevivência é Survival.rbxlx.
 
 Os testes locais cobrem as nove peças de armadura, as trocas, a concessão de moedas, o clima, os quatro novos eventos, os scripts compilados, a progressão de 100 dias, cinco salas simultâneas, os sete formatos de tela com toque e mouse, receitas e requisitos, inventário, mergulho, combate e callbacks de compra simulados. O teste de geometria no Blender cobre 103 poses do Megalodon.
 

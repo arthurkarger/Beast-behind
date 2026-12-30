@@ -238,6 +238,7 @@ return function(players,api,M,B,deck,life,abort,idle,now)
         E.over=false
         for p,s in pairs(users) do
             s.gear={}
+            s.prizes=nil
             if p.SetAttribute then p:SetAttribute("Outfit","||") end
             api.send(p,"gear",s.gear)
             s.days,s.down,s.localPoint,s.selected,s.bag=0,false,nil,1,M.bag()

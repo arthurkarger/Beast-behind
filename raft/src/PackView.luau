@@ -96,6 +96,28 @@ for _,set in ipairs(M.armors) do
             {trim,x,20,14,14,2,45}}) do table.insert(boots,row) end
     end
     art[set[3][1]]=boots
+    -- Repeat the distinguishing silhouette of each suit at hotbar scale.
+    local helm,mail=art[set[1][1]],art[set[2][1]]
+    if set.boss then
+        table.insert(helm,{tone,32,11,7,20,2,18})
+        for _,side in ipairs({-1,1}) do
+            table.insert(helm,{"6CFFFF",32+side*11,21,12,4,1,-side*18})
+            table.insert(helm,{"FFEBC1",32+side*13,35,5,13,1,0})
+            table.insert(mail,{trim,32+side*24,14,5,17,1,side*20})
+            table.insert(mail,{"F8EAC7",32+side*20,27,6,11,1,side*13})
+            table.insert(boots,{tone,32+side*25,31,6,21,1,side*15})
+        end
+    elseif set.name=="Coral" then
+        for _,side in ipairs({-1,1}) do
+            table.insert(helm,{trim,32+side*19,12,6,17,2,-side*28})
+            table.insert(helm,{trim,32+side*24,13,10,4,2,-side*15})
+            table.insert(mail,{"AAFFE6",32+side*19,21,9,9,4,0})
+            table.insert(boots,{tone,32+side*24,25,6,16,2,side*22})
+        end
+    else
+        table.insert(helm,{"AE452F",32,10,8,15,3,0})
+        for _,x in ipairs({13,51}) do table.insert(mail,{trim,x,21,6,6,1,45}) end
+    end
 end
 local ink,dark,sea,blue=color("13253B"),color("103753"),color("17557B"),color("307CA1")
 local cream,aqua,gold,coral=color("FFF9E9"),color("39E4D4"),color("FFCA40"),color("FF604B")

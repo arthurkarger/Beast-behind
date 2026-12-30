@@ -1,5 +1,5 @@
 -- Server owns the chart, its charges, ship locks and underwater encounters.
-return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
+return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep,config)
     local D={}
     local v=Vector3.new
     local day,actors,stamp=nil,{},0
@@ -10,39 +10,63 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
         local bag=M.deposit(s.bag,{Chart=1})
         if bag then s.bag=bag api.send(p,"gain",{Chart=1}) end
     end
-    local function reward(p,s,loot)
-        local bag=M.deposit(s.bag,loot)
+    local function reward(p,s,loot,prepared)
+        local bag=prepared or M.deposit(s.bag,loot)
         if not bag then note(p,"Abra espaço na mochila") return false end
         s.bag=bag
         api.pack(p,s)
         api.send(p,"gain",loot)
         return true
     end
+    -- Roll once per surviving crew member on the boss death edge. Set and
+    -- materials are separate batches so either can fit in a crowded pack.
+    local function deliver(p,s)
+        local queue=s.prizes
+        if not queue then return end
+        for i=#queue,1,-1 do
+            local batch=queue[i]
+            local bag=M.deposit(s.bag,batch)
+            if bag then
+                table.remove(queue,i)
+                reward(p,s,batch,bag)
+                if batch.ApexMail then note(p,"Megalodon • Conjunto lendário na mochila!") end
+            end
+        end
+        if #queue==0 then s.prizes=nil end
+    end
     function api.spoils()
-        -- Every survivor gets their own share, even on a last-second kill.
         for p,s in pairs(api.users) do
             if api.accounts and not s.down then api.accounts.kill(p,true) end
-            local loot=s.prize or {}
-            loot.Tooth,loot.Hide,loot.Meat=(loot.Tooth or 0)+3,(loot.Hide or 0)+2,(loot.Meat or 0)+3
-            if reward(p,s,loot) then s.prize=nil else s.prize=loot s.retryPrize=0 end
+            s.prizes=s.prizes or {}
+            table.insert(s.prizes,{Tooth=3,Hide=2,Meat=3})
+            local rare=not s.down and rng:NextInteger(1,100)<=config.apexSetChance
+            if rare then table.insert(s.prizes,{ApexHelm=1,ApexMail=1,ApexLegs=1}) end
+            deliver(p,s)
+            if s.prizes then
+                s.retryPrize=0
+                note(p,s.prizes[#s.prizes].ApexMail and "Drop lendário! Libere 3 espaços na mochila" or "Libere espaço para o saque do Megalodon")
+            end
         end
     end
     function D.island(c,name,origin,site,map,coast,shape)
         local x,z=site[1],site[2]
         local h=assert(coast.ground(shape,map.shelf,x,z))
-        local rank=A.rank(rng:NextInteger(1,100))
+        local rank=A.rank(rng:NextInteger(map.large and 46 or 1,100))
         local mark=origin*v(x,h,z)
-        local rows={}
-        for y=-80,80,4 do
-            local lo,hi
-            for j=-12,124,4 do
-                local surface=coast.height(shape,j,y)
-                if surface and surface>0 then lo=lo or j hi=j end
+        local rows=map.profile or {}
+        if not map.profile then
+            for y=-80,80,4 do
+                local lo,hi
+                for j=-12,124,4 do
+                    local surface=coast.height(shape,j,y)
+                    if surface and surface>0 then lo=lo or j hi=j end
+                end
+                if lo then table.insert(rows,{y,lo,hi}) end
             end
-            if lo then table.insert(rows,{y,lo,hi}) end
         end
-        c.chart={name=name,x=x,z=z,mark=mark,rows=rows,rank=rank,hits=0,
+        c.chart={name=name,width=map.width,half=map.half,x=x,z=z,mark=mark,rows=rows,rank=rank,hits=0,
             site={map.landmark[2],map.landmark[3]},cave={map.grotto[2],map.grotto[3]}}
+        c.buried=config.treasure(rng,rank)
         if rank>=3 then table.insert(c.runnerSpawns,mark) end
     end
     function D.dig(p,s,c,root,t)
@@ -53,11 +77,11 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
         local d=(root.Position-m.mark).Magnitude
         if d>6.7 then return note(p,d<14 and "A areia está mais solta por perto" or "Confira o X no mapa") end
         if m.hits==2 then
-            local loot=A.rewards[m.rank]
+            local loot=c.buried
             local bag=M.deposit(B.spend(s.bag,{Chart=1}),loot)
             if not bag then return note(p,"Abra espaço na mochila") end
             -- Commit before any delayed FX. A simultaneous request sees no chart.
-            c.chart=nil
+            c.chart,c.buried=nil,nil
             s.bag=bag
             api.pack(p,s)
             api.send(p,"gain",loot)
@@ -79,7 +103,8 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
             if p.Name=="Board" or p.Name=="Plank" or p.Name=="Mast" then p.CanCollide,p.CanQuery=true,true end
         end
         ship.Parent=c.folder
-        local chest=kit().prop("TideChest",nil)
+        local rank=config.chest(rng,"wreck")
+        local chest=kit().coffer(rank)
         chest:PivotTo(base*cf(0,.59,-10))
         chest.Parent=c.folder
         local lid=chest:FindFirstChild("Coffer")
@@ -92,10 +117,10 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
         end
         local function hint() return "Sol → Mar → Lua  •  "..count.."/3" end
         tag(lid,hint())
-        local loot={Iron=3,Glass=2,Ammo=6,Chart=1}
+        local loot=config.treasure(rng,rank)
         c.targets[lid]=function(p)
             if count<3 then return note(p,hint()) end
-            if env.collect(p,lid.Position,"TideChest",loot) then c.targets[lid]=nil chest:Destroy() end
+            if env.collect(p,lid.Position,"TideChest",loot) then c.targets[lid]=nil kit().openChest(chest) end
         end
         for i,offset in ipairs({v(4,3,9),v(-3,8,-9),v(-4,3,2)}) do
             local gem=Instance.new("Part")
@@ -118,7 +143,7 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
                     part.Transparency=k<=count and .65 or 0
                     if count==3 then part:RemoveTag("ShorePickup") c.targets[part]=nil end
                 end
-                local line=count==3 and "Baú aberto sob a popa" or hint()
+                local line=count==3 and "Baú destrancado na popa" or hint()
                 lid:SetAttribute("Label",line)
                 note(p,line)
                 api.perform(p,"gather")
@@ -226,9 +251,9 @@ return function(A,api,deck,M,B,workshop,rootOf,rng,terror,rep)
         local dt=math.min(.3,t-stamp)
         stamp=t
         for p,s in pairs(api.users) do
-            if s.prize and t>s.retryPrize then
+            if s.prizes and t>s.retryPrize then
                 s.retryPrize=t+2
-                if M.deposit(s.bag,s.prize) and reward(p,s,s.prize) then s.prize=nil end
+                deliver(p,s)
             end
         end
         if #actors==0 then return end

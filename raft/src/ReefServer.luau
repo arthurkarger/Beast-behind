@@ -1,15 +1,16 @@
 -- One set of deposits per crew. No server-rendered props or client-supplied rewards.
-return function(R,M,B,api,deck,rootOf)
+return function(R,M,B,api,deck,rootOf,rng,config)
     local centers,states,regen,serial=nil,{},{},0
     local lastDay,count,nextScan=nil,nil,0
     local S={}
+    local cache
     local function state(id,hits)
         serial=serial+1
-        states[id]={hits,serial}
+        states[id]={hits,serial,cache and cache.id==id and cache.rank or nil}
     end
     local function refill(id)
         local _,k=R.node(centers,id)
-        state(id,R.ore[k] and 2 or 1)
+        state(id,k=="Sunken" and (cache and cache.id==id and 1 or 0) or R.ore[k] and 2 or 1)
         regen[id]=nil
     end
     function S.sync(p)
@@ -54,8 +55,7 @@ return function(R,M,B,api,deck,rootOf)
             local loot
             if k=="Pearl" then loot={Pearl=1}
             elseif k=="Sunken" then
-                loot={Pearl=1,Scrap=2,Coral=2}
-                loot[id==13 and "CopperOre" or "IronOre"]=1
+                loot=cache.loot
             else loot={[k]=R.yields[k]} end
             local bag=M.deposit(s.bag,loot)
             if not bag then return api.send(p,"note","Mochila cheia") end
@@ -87,7 +87,12 @@ return function(R,M,B,api,deck,rootOf)
                 end
             end
             centers=new
-            if fresh then regen={} for id=1,R.count do refill(id) end end
+            if fresh then
+                regen={}
+                local rank=config.chest(rng,"reef")
+                cache=rank and {id=rng:NextInteger(13,15),rank=rank,loot=config.treasure(rng,rank)}
+                for id=1,R.count do refill(id) end
+            end
             if moved then
                 if api.reefBeds then api.reefBeds(centers) end
                 api.all("reef",centers,states)

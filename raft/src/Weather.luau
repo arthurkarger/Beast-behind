@@ -73,7 +73,7 @@ local function changed()
     drops,frames,bolts={},{},{}
     local meta=string.split(rep:GetAttribute("Waters") or "","|")
     day,id,intensity,seed,arrival,duration=tonumber(meta[1]),meta[2],tonumber(meta[3]),tonumber(meta[4]),tonumber(meta[5]),tonumber(meta[6])
-    Motion.discovery=id
+    Motion.discovery=(id=="island" and (meta[7]=="Needles" or meta[7]=="Sundial")) and meta[7] or id
     Motion.storm,Motion.fog,Motion.flash,Motion.throttle=0,0,0,1
     Motion.coast=false
     Motion.glow=0

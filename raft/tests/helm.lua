@@ -65,3 +65,24 @@ assert(deck.Integrity==0 and deck.Submersion>1.78 and a.h.Health==0 and b.h.Heal
 H.reset()
 assert(deck.Integrity==100 and deck.Submersion==0)
 print("OK: two players, storm timing, damage, atomic repair, single crab reward, sinking and restart")
+
+-- The first crab disappears. The second must remain targetable in the sparse table.
+local group={day=4,def={id="island"},land={},large=true,runnerSpawns={v(3,1,0),v(9,1,0)}}
+local packet
+api.all=function(k,_,rows) if k=="runners" then packet=rows end end
+a.h.Health,b.h.Health=100,100
+b.root.Position=v(-60,4,0)
+s.bag=M.deposit(M.bag(),{Fang=1})
+s.selected,s.rig,s.chain,s.manual=2,{phase="idle"},nil,0
+H.step(group,401,.1)
+assert(#packet==2 and packet[1][6]==7 and packet[1][7])
+H.step(group,402.1,.1)
+H.step(group,402.6,.1)
+assert(a.h.Health==79)
+for _,now in ipairs({403,404,406,407}) do
+    H.attack(a,s,now,"Fang",v(1,0,0),shark)
+    H.step(group,now+api.clips[s.chain.clip].hit/60+.01,.1)
+    H.step(group,now+.65,.1)
+end
+assert(B.total(s.bag,"Iron")==2 and B.total(s.bag,"Coral")==4 and B.total(s.bag,"Pearl")==2)
+print("OK: armored crab HP, damage, hit resolution and both elite rewards")

@@ -1,6 +1,47 @@
-# DON'T SINK! · 1.3.0 · Combat & Equipment
+# DON'T SINK! · 1.4.0 · Ilhas e tesouros
 
 **Ocean Survival** fica na Place de sobrevivência 114663547468277. O fluxo de entrada continua pelo [porto](../harbor/README.md). Na raiz, execute `python3 raft/build.py` e `python3 harbor/survival.py` para montar `Survival.rbxlx` com o embarque e o retorno. A versão 0.5.1 permanece arquivada.
+
+## Ilhas e tesouros
+
+O peso de Ilha Tropical continua em 25 no sorteio de eventos. Dentro desse evento, as três ilhas originais dividem 70% das visitas. As Agulhas e a Ilha do Sol recebem 15% cada. O dia 1 continua tranquilo.
+
+| Ilha | Ponto de referência | Encontro |
+| --- | --- | --- |
+| [As Agulhas](art/Needles.jpg) | Cascata entre paredões e gruta a nordeste | 6 caranguejos blindados e um possível guarda do mapa |
+| [Ilha do Sol](art/Sundial.jpg) | Avenida de pedra e pórtico dourado | 6 caranguejos blindados e um possível guarda do mapa |
+
+Os blindados têm cinco pontos de vida a mais e causam 21 de dano base. A pinça mantém a direção durante o ataque. Esquive para o lado ou interrompa com o terceiro golpe. Derrotá-los rende um ferro, dois corais e um nácar. As rochas dessas ilhas também fornecem dois minérios de ferro ou cobre.
+
+### Onde procurar um baú
+
+O servidor sorteia a presença de até um baú por local. A qualidade só é sorteada quando há um baú. A mochila cheia conserva o mesmo conteúdo para a próxima tentativa.
+
+| Local | Chance de encontrar | Qualidade possível |
+| --- | ---: | --- |
+| Ilha original | 26% | Comum a raro |
+| Ilha grande | 62% | Incomum a lendário |
+| Três grutas do recife, juntas | 18% por dia | Comum a raro |
+| Navio fantasma ou ilha vulcânica | 40% por evento | Comum a épico |
+| Redemoinho | 32% | Comum a épico |
+| Naufrágio | 1 sob a popa, protegido pelo enigma | Raro a lendário |
+
+Os [cinco modelos](art/Coffers.jpg) vão do baú de madeira com ferragens simples ao cofre vermelho com coroa dourada. Um mapa e uma pá dão acesso a um tesouro enterrado à parte, compartilhado pela equipe. As ilhas grandes garantem pelo menos a qualidade incomum nessa escavação. O baú com tampa verde e amarras claras da jangada mantém 12 pilhas compartilhadas.
+
+No Studio, execute cada bloco no console do servidor durante uma partida. Troque `Needles` por `Sundial` ou por uma das três variantes originais para verificar a praia, a gruta e o mapa. Teste com duas pessoas e compare o mesmo baú antes e depois de liberar espaço na mochila.
+
+```lua
+local d = game.ServerScriptService.DayDebug
+d:Invoke("island","Needles")
+d:Invoke("next")
+```
+
+Os módulos [Needles](src/Needles.luau) e [Sundial](src/Sundial.luau) já trazem a geometria e as posições. Para editar, use [highlands.py](art/highlands.py) com NumPy. A prévia lê os mesmos dados pelo executável Luau no PATH. As regras de sorteio estão em [WatersConfig](src/WatersConfig.luau).
+
+```sh
+python3 raft/art/highlands.py
+blender -b -t 6 --python-exit-code 1 -P raft/art/highlands_view.py
+```
 
 ## Combate e equipamento
 
@@ -45,15 +86,15 @@ O teste ocean simula a janela do servidor com dois nadadores afastados. Habitat 
 
 ![Megalodon, Coral e Ferro, da esquerda para a direita](art/TideArmor.jpg)
 
-Abra **Mochila → Craft → Armaduras**. Selecione uma das nove peças para conferir o conjunto em 3D, a defesa e os materiais disponíveis. Use **Fabricar** perto de uma bancada avançada. Na mochila, escolha **Equipar** ou **Trocar**. Use **Remover** na faixa inferior para guardar a peça. Pode misturar conjuntos. A reanimação conserva as peças vestidas até o fim da partida. No Diário, a aba Descobertas registra os peixes que passaram pela mochila nesta sessão.
+Abra **Mochila → Craft → Armaduras**. Selecione uma das seis peças de Ferro ou Coral para conferir o conjunto em 3D, a defesa e os materiais disponíveis. Use **Fabricar** perto de uma bancada avançada. Na mochila, escolha **Equipar** ou **Trocar**. Use **Remover** na faixa inferior para guardar a peça. Pode misturar conjuntos. A reanimação conserva as peças vestidas até o fim da partida. No Diário, a aba Descobertas registra os peixes que passaram pela mochila nesta sessão.
 
-| Conjunto | Capacete | Peitoral | Grevas | Total | Materiais do conjunto completo |
+| Conjunto | Capacete | Peitoral | Grevas | Total | Como obter o conjunto |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Ferro | 4% | 10% | 6% | 20% | 5 ferros, 3 cordas e 2 plásticos |
 | Coral | 7% | 14% | 9% | 30% | 7 corais, 1 vidro, 2 nácares, 2 cordas e 1 cobre |
-| Megalodon | 10% | 18% | 12% | 40% | 3 dentes, 2 couros e 6 ferros |
+| Megalodon | 10% | 18% | 12% | 40% | Drop exclusivo do boss, 15% por sobrevivente |
 
-O servidor aplica a soma das três peças às criaturas, à lava e ao centro do redemoinho. O efeito máximo é 40%. Fome, sede, afogamento, tempestade e danos ao casco seguem suas próprias regras. Os baús das grutas contêm dois corais cada. Uma vitória contra o Megalodon fornece os dentes e couros de um conjunto.
+O servidor aplica a soma das três peças às criaturas, à lava e ao centro do redemoinho. O efeito máximo é 40%. Fome, sede, afogamento, tempestade e danos ao casco seguem suas próprias regras. Cada sobrevivente participa de um sorteio independente do conjunto completo quando o Megalodon morre. Se faltar espaço, a entrega fica pendente nessa partida. Libere três espaços para receber as peças juntas. Os dentes e couros continuam disponíveis para a lança e os dentes também servem para o troféu.
 
 As missões são individuais e reiniciam a cada dia da partida. Sobreviver até o fim do dia rende 6 moedas, pescar dois peixes rende 8 e realizar três coletas em terra ou nos recifes rende 9. Reanimar um aliado dá 12 moedas extras em grupo. O crédito entra automaticamente no saldo da conta, além das moedas normais de sobrevivência. No Studio o saldo é local.
 
@@ -84,7 +125,7 @@ O Craft separa Ferramentas, Armas, Armaduras e Utilidades. Corda, copo, bandagem
 | Bancada avançada | 6 madeiras e 2 ferros | Equipamentos de combate e de mergulho, munição e carretilha |
 | Farol de bordo | 3 madeiras e 1 lente | Luz noturna na jangada |
 
-A luz de mergulho se acende sob a água e a carretilha aumenta em 30% a velocidade de recolhimento do gancho. Elas funcionam na mochila. Cada gruta tem uma concha que se renova e um baú compartilhado que só reaparece na virada do dia. A mochila cheia impede o consumo do depósito.
+A luz de mergulho se acende sob a água e a carretilha aumenta em 30% a velocidade de recolhimento do gancho. Elas funcionam na mochila. Cada gruta tem uma concha que se renova. A cada amanhecer há 18% de chance de um baú surgir em uma das três grutas. A mochila cheia impede o consumo do depósito.
 
 O multiplicador de dano contra jogadores cresce 2,5 pontos percentuais a cada dia depois do terceiro até atingir 1,75. A curva está em M.damageCurve, em Scavenge. A proteção é aplicada após arredondar o dano base. A configuração preserva fome, sede, tempestade e a vida dos inimigos.
 
@@ -123,9 +164,9 @@ Os arquivos Blender estão em [art](art). Os geradores `deep.py`, `salvage10.py`
 
 O risco continua aumentando depois do dia 21. A tripulação precisa manter a jangada flutuando. Durante uma tempestade use o martelo no centro da jangada. Cada madeira recupera até 26 pontos de integridade. O convés começa a baixar abaixo de 80 pontos. Se a jangada afundar completamente, a tripulação cai. Ainda não há batalha final com o Kraken.
 
-O ar dura 26 segundos debaixo d'água e até 65 com o tanque. Volte à superfície para recarregar. O tanque funciona na mochila. Equipe o colete no espaço do peitoral. Procure baús de três níveis, desvie das pinças dos caranguejos e experimente a lança reforçada e o arpão. O tubarão pode ser repelido.
+O ar dura 26 segundos debaixo d'água e até 65 com o tanque. Volte à superfície para recarregar. O tanque funciona na mochila. Equipe o colete no espaço do peitoral. Procure baús de cinco níveis, desvie das pinças dos caranguejos e experimente a lança reforçada e o arpão. O tubarão pode ser repelido.
 
-As três ilhas têm escala horizontal multiplicada por 1,55. Procure a passagem na pedra, a gruta atrás da queda d'água e os mirantes. A geometria nativa mantém as colisões. O cliente usa malhas com UVs e um atlas quando há suporte e memória para EditableMesh e EditableImage. Os materiais nativos continuam disponíveis sem essas APIs.
+As três ilhas originais têm escala horizontal multiplicada por 1,55. Procure a passagem na pedra, a gruta atrás da queda d'água e os mirantes. A geometria nativa mantém as colisões. O cliente usa malhas com UVs e um atlas quando há suporte e memória para EditableMesh e EditableImage. Os materiais nativos continuam disponíveis sem essas APIs.
 
 ## Animação e verificação
 
@@ -203,7 +244,7 @@ Na raiz, execute `blender -b raft/art/Angler.blend -P raft/art/bake.py` depois d
 2. Abra a mochila com **I** ou com o botão da mochila. Em **Craft → Utilidades**, use duas fibras para fazer uma corda. Escolha **Ferramentas** para a vara de pesca. Mova a ferramenta para um dos seis atalhos e selecione-o.
 3. Encha o copo perto da borda com um clique ou **Encher**. Em **Construir → Utilidades**, instale o purificador. Ele recebe o copo com água do mar e uma madeira. Após 18 segundos, recolha a água. Beber ou regar devolve o copo vazio.
 4. Pesque com a vara e asse sua captura. A grelha leva 14 segundos e uma madeira por peixe. Selecione o peixe desejado ou deixe a grelha escolher o primeiro da mochila.
-5. Nas ilhas, use o machado nas árvores e a picareta nas rochas. Cada árvore ou rocha acaba depois da última coleta. Procure frutas, fibras, madeira e baús. Os baús incluem sementes de tomate, cenoura e melancia. Selecione uma semente e interaja com o canteiro duas vezes para plantar e regar. A colheita devolve uma semente. Preparos e plantações permanecem na jangada durante a viagem.
+5. Nas ilhas, use o machado nas árvores e a picareta nas rochas. Cada árvore ou rocha acaba depois da última coleta. Procure frutas, fibras, madeira e baús. Os feixes de fibra trazem sementes de tomate, cenoura ou melancia. Selecione uma semente e interaja com o canteiro duas vezes para plantar e regar. A colheita devolve uma semente. Preparos e plantações permanecem na jangada durante a viagem.
 6. Para proteger as novas fundações, mantenha a lança e o martelo nos atalhos. O martelo repara 48 pontos de uma fundação por madeira. Uma fundação comum tem 100 pontos e uma reforçada tem 220. Se outra peça depende dela ou há alguém em cima, sobra um apoio com 1 ponto até o reparo.
 7. Use a bandagem no atalho para recuperar 38 de vida. Para reanimar, chegue a até 8 studs do marcador de um aliado e use **E** ou toque em **Reanimar** com uma bandagem na mochila. O aliado retorna ao convés com 42 de vida e o inventário preservado. Se todos caírem, use **Return to Lobby** para formar uma nova equipe no porto.
 
@@ -221,14 +262,14 @@ O desembarque ocorre pelo lado oeste da ilha. A jangada se aproxima durante 36 s
 
 | Evento | Peso inicial | Durante a viagem |
 | --- | ---: | --- |
-| Tropical Island | 25% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e abrir um ou dois tesouros. |
+| Tropical Island | 25% | Em 36 segundos a jangada reduz a velocidade e para junto à praia. Use E ou toque na ação para recolher madeira, fibra, mangas e cocos e, com sorte, abrir um baú. |
 | Supply Waters | 16% | O mercador aparece e há mais objetos flutuando. Caixas e barris podem ser capturados pelo gancho, à mão ou pelas redes. As caixas rendem de três a cinco materiais e podem conter corda, água ou manga. |
 | Ocean Storm | 13% | O mar escurece, a neblina engrossa e há vento, chuva e raios distantes. Os materiais comuns ficam mais escassos. |
 | Lost in the Fog | 8% | O nevoeiro encurta a visão das cargas. Algumas caixas passam em grupos. |
 | Sunken Cargo | 7% | Procure o tesouro no naufrágio ao sul. |
 | Jellyfish Bloom | 5% | Mais águas-vivas rondam os recifes. |
 | Mar bioluminescente | 9% | Procure seis estrelas com coral e nácar. A chance de peixes raros aumenta. |
-| Navio fantasma | 6% | Suba pela escada lateral e procure os três baús no convés. |
+| Navio fantasma | 6% | Suba pela escada lateral e recolha os materiais do convés. Pode haver um baú entre eles. |
 | Redemoinho | 6% | Nade contra a corrente para alcançar os três salvados e evite o centro. |
 | Ilha vulcânica | 5% | Contorne as poças de lava para encontrar metais e materiais de oficina. |
 
@@ -258,7 +299,7 @@ Cada partida inicia no dia 1 e repete dias de cinco minutos com uma viagem de se
 
 - DayConfig reúne tempos e fases. Voyage publica o estado e o instante de início em um único atributo de ReplicatedStorage. Dawn usa o relógio do servidor para conduzir DayHUD, Daylight e VoyageCamera.
 - Harvest bloqueia os pedidos de jogo durante a viagem e finaliza capturas reservadas. ReturnCrew consulta a colisão da jangada e reserva posições antes de mover nadadores. A busca avisa no log se faltar espaço físico para alguém.
-- DayServer registra os módulos em SeaEvents. Uncharted registra os quatro eventos. OpenOcean fica disponível para diagnóstico e recuperação de falhas. Ao adicionar um evento, use a assinatura de OpenOcean, registre o módulo em DayServer e inclua o arquivo no gerador. O peso é relativo. A função opcional scale recebe a dificuldade. A duração aceita segundos ou day. Os callbacks executam sem esperas. Coloque objetos efêmeros em ctx.folder e registre conexões ou funções de limpeza em ctx.own. A pasta é exclusiva da rodada. A limpeza nunca percorre a jangada para excluir objetos.
+- DayServer registra os módulos em SeaEvents. Uncharted registra os eventos de exploração. OpenOcean fica disponível para diagnóstico e recuperação de falhas. Ao adicionar um evento, use a assinatura de OpenOcean, registre o módulo em DayServer e inclua o arquivo no gerador. O peso é relativo. A função opcional scale recebe a dificuldade. A duração aceita segundos ou day. Os callbacks executam sem esperas. Coloque objetos efêmeros em ctx.folder e registre conexões ou funções de limpeza em ctx.own. A pasta é exclusiva da rodada. A limpeza nunca percorre a jangada para excluir objetos.
 - Os marcadores de TestWaters só podem ser forçados no Studio. No console do servidor do Studio durante Play, use os comandos abaixo individualmente.
 
 ```lua
@@ -266,7 +307,7 @@ local debugDay = game.ServerScriptService.DayDebug
 print(debugDay:Invoke("inspect"))
 debugDay:Invoke("length", 80)
 debugDay:Invoke("approach", 8)
-debugDay:Invoke("island", "PalmCove") -- RockyHaven ou EmeraldIsle
+debugDay:Invoke("island", "PalmCove") -- RockyHaven, EmeraldIsle, Needles ou Sundial
 debugDay:Invoke("next")
 -- Durante outro dia ativo
 debugDay:Invoke("dock") -- atracar já, se estiver em aproximação

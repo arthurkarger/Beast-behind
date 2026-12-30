@@ -179,7 +179,7 @@ for _,touch in ipairs({false,true}) do
         end
     end
     for _,key in ipairs(M.recipeList) do assert(known[key],key) end
-    assert(#M.categories[3]==10 and known.Rope)
+    assert(#M.categories[3]==7 and known.Rope and not known.ApexHelm and not known.ApexMail and not known.ApexLegs)
     child(craft,"Group4").Activated:fire()
     child(detail,"Max").Activated:fire()
     child(detail,"Make").Activated:fire()
@@ -232,9 +232,10 @@ for _,touch in ipairs({false,true}) do
     local catalog=child(craft,"Recipes")
     child(craft,"Group3").Activated:fire()
     assert(child(detail,"Fitting").Visible)
-    child(catalog,"Recipe7").Activated:fire()
+    assert(not child(catalog,"Recipe7").Visible)
+    child(catalog,"Recipe6").Activated:fire()
     child(detail,"Make").Activated:fire()
-    assert(sent[1]=="craft" and sent[2]=="ApexHelm")
+    assert(sent[1]=="craft" and sent[2]=="CoralLegs")
     for _,size in ipairs({v(1440,810),v(844,390),v(732,320),v(568,268),v(360,692),v(320,540),v(960,600)}) do
         screen.AbsoluteSize=size
         screen.resized:fire()
@@ -242,7 +243,7 @@ for _,touch in ipairs({false,true}) do
             child(page,mode).Activated:fire()
             assert(page.Size[2]*scale.Scale<=size.X and page.Size[4]*scale.Scale<=size.Y)
         end
-        local last=child(catalog,"Recipe9")
+        local last=child(catalog,"Recipe6")
         assert(last.Position[4]+last.Size[4]<=catalog.CanvasSize[4])
         assert(catalog.Position[4]+catalog.Size[4]<=craft.Size[4])
         assert(gear.Position[4]+gear.Size[4]*child(gear,"UIScale").Scale<=pack.Size[4])

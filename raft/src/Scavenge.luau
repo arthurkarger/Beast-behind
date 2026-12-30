@@ -93,7 +93,7 @@ item("Pearl","Nácar","Material","Abra baús e colete conchas no leito marinho."
 item("Lens","Lente polida","Componente","Use na bancada avançada ou no farol da jangada.",12)
 item("Beacon","Luz de mergulho","Equipamento","Na mochila, ilumina os recifes sob a água.")
 item("Reel","Carretilha","Ferramenta","Na mochila, recolhe o gancho 30% mais rápido.")
-item("Sunken","Baú submerso","Exploração","Recupere nácar e metal no fundo do mar.")
+item("Sunken","Baú submerso","Exploração","Tesouro perdido nas grutas do recife.")
 item("Cup","Copo","Recipiente","Chuva: olhe para cima e segure. Mar: use na borda.")
 item("SaltCup","Água do mar","Recipiente","Use no purificador com madeira.")
 item("FreshCup","Água potável","Bebida","+42 água • devolve o copo")
@@ -111,10 +111,10 @@ M.armors={
         {"IronHelm",4,{Iron=1,Rope=1}},{"Vest",10,M.recipes.Vest},{"IronLegs",6,{Iron=2,Plastic=2}}},
     {name="Coral",rarity="Épico",tone="29CAB5",trim="FF846A",base="097C89",
         {"CoralHelm",7,{Coral=2,Glass=1}},{"CoralMail",14,{Coral=3,Pearl=2,Rope=2}},{"CoralLegs",9,{Coral=2,Copper=1}}},
-    {name="Megalodon",rarity="Lendário",tone="8374BF",trim="FFD28B",base="353561",
-        {"ApexHelm",10,{Tooth=1,Iron=2}},{"ApexMail",18,{Tooth=1,Hide=1,Iron=3}},{"ApexLegs",12,{Tooth=1,Hide=1,Iron=1}}},
+    {name="Megalodon",rarity="Lendário",tone="8464DB",trim="FFC266",base="2D2257",
+        boss=true,{"ApexHelm",10},{"ApexMail",18},{"ApexLegs",12}},
 }
-item("Coral","Coral marinho","Material","Procure nos baús das grutas e no mar luminoso.",30)
+item("Coral","Coral marinho","Material","Procure nos recifes e no mar luminoso.",30)
 for index,set in ipairs(M.armors) do
     for i,piece in ipairs(set) do
         local key,guard=piece[1],piece[2]
@@ -122,9 +122,13 @@ for index,set in ipairs(M.armors) do
         item(key,name,set.rarity,guard.."% de defesa")
         local def=M.items[key]
         def.slot,def.guard,def.set,def.tier=i,guard,set.name,index
-        table.insert(M.categories[3],key)
-        M.recipes[key],M.requires[key]=piece[3],"Forge"
-        if key~="Vest" then table.insert(M.recipeList,key) end
+        if set.boss then
+            def.desc=def.desc.." • Exclusivo do Megalodon"
+        else
+            table.insert(M.categories[3],key)
+            M.recipes[key],M.requires[key]=piece[3],"Forge"
+            if key~="Vest" then table.insert(M.recipeList,key) end
+        end
     end
 end
 function M.guard(slots)
@@ -150,15 +154,15 @@ item("Compass","Bússola","Exploração","Na mochila, mostra o rumo e aponta par
 item("DepthGun","Arpão submarino","Defesa","Alcance de 58 studs, acima e abaixo da água.")
 item("CoralBlade","Lâmina de coral","Defesa","Relíquia de um tesouro lendário.")
 item("Fang","Lança serrilhada","Defesa","Fabricada com um dente de Megalodon.")
-item("Tooth","Dente de Megalodon","Material","Use na armadura, na lança ou no troféu.",20)
-item("Hide","Couro de Megalodon","Material","Faça armadura ou a lança serrilhada.",20)
+item("Tooth","Dente de Megalodon","Material","Use na lança serrilhada ou no troféu.",20)
+item("Hide","Couro de Megalodon","Material","Use para fabricar a lança serrilhada.",20)
 item("Meat","Carne de Megalodon","Refeição","+55 fome",12)
 M.items.Meat.food,M.items.Meat.water=55,0
 item("Stone","Pedra","Material","Reforce as fundações.",50)
 item("Clay","Argila","Material","Construa um forno ou faça tijolos.",50)
 item("Sand","Areia","Material","Aqueça no forno para fazer vidro.",50)
-item("IronOre","Minério de ferro","Minério","Use a picareta no recife. Funda no forno.",50)
-item("CopperOre","Minério de cobre","Minério","Use a picareta no recife. Funda no forno.",50)
+item("IronOre","Minério de ferro","Minério","Use a picareta nos recifes ou nas ilhas grandes.",50)
+item("CopperOre","Minério de cobre","Minério","Use a picareta nos recifes ou nas ilhas grandes.",50)
 item("Brick","Tijolo","Material","Para o fogão de tijolos.",50)
 item("Glass","Vidro","Material","Para a janela de madeira.",50)
 item("Iron","Ferro","Metal","Para a fundação blindada.",50)

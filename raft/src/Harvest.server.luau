@@ -185,13 +185,13 @@ Players.CharacterAutoLoads=false
 local crew=require(server:WaitForChild("Expedition"))(Players,api,M,B,deck,life,abort,idle,now)
 local shark=require(server:WaitForChild("ReefShark"))(M,B,workshop,api,deck,rootOf,Random.new(),require(server:WaitForChild("SharkRoute")))
 local diving=require(server:WaitForChild("Diving"))(require(Rep:WaitForChild("Bathymetry")),M,api)
-local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf)
+local reef=require(server:WaitForChild("ReefServer"))(require(Rep:WaitForChild("Reef")),M,B,api,deck,rootOf,rng,config)
 api.sea=require(Rep:WaitForChild("Seamanship"))
 api.clips=require(Rep:WaitForChild("DeckClips"))
 local sea=require(server:WaitForChild("HighSeas"))(api,deck,workshop,rootOf,M,B,rng)
 local A=require(Rep:WaitForChild("Abyss"))
 local terror=require(server:WaitForChild("Leviathan"))(A,api,deck,M,B,sea,workshop,rootOf,rng)
-local depths=require(server:WaitForChild("Depths"))(A,api,deck,M,B,workshop,rootOf,rng,terror,Rep)
+local depths=require(server:WaitForChild("Depths"))(A,api,deck,M,B,workshop,rootOf,rng,terror,Rep,config)
 -- Join order resolves competing cosmetics for the shared hull.
 local artists={}
 local function refreshFinish()

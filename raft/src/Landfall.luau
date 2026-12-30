@@ -3,36 +3,16 @@ return function(server,rep,env,rng,config)
     local layouts=require(server:WaitForChild("IslandLayouts"))
     local shapes=require(rep:WaitForChild("IslandForms"))
     local tide=require(rep:WaitForChild("TideKit"))
-    local seamanship=require(rep:WaitForChild("Seamanship"))
     local Kit=require(rep:WaitForChild("Kit"))
     local coast=require(rep:WaitForChild("Coast"))
     local cf,turn=CFrame.new,CFrame.Angles
     local deck=env.deck
-    local tween=game:GetService("TweenService")
-    local function reveal(m)
-        local hinge=m:GetPivot()*cf(0,1.65,-1.4)
-        local target=hinge*turn(-1.72,0,0)
-        for _,p in ipairs(m:GetChildren()) do
-            if p.Name:sub(1,3)=="Lid" then
-                tween:Create(p,TweenInfo.new(.42,Enum.EasingStyle.Back,Enum.EasingDirection.Out),
-                    {CFrame=target*hinge:ToObjectSpace(p.CFrame)}):Play()
-            end
-        end
-    end
-    local function collect(c,m,k,guaranteed)
+    local function collect(c,m,k,goods)
         local chest=k=="TideChest"
-        local loot=config.reward(rng,k)
-        if chest then
-            if env.depths and rng:NextInteger(1,3)==1 then loot.Chart=1 end
-            loot.TomatoSeed,loot.CarrotSeed,loot.MelonSeed=2,2,1
-            local roll=rng:NextInteger(1,100)
-            local rank=math.max(guaranteed or 1,roll>94 and 3 or roll>70 and 2 or 1)
-            for key,n in pairs(seamanship.loot(rng,rank)) do loot[key]=(loot[key] or 0)+n end
-            m:FindFirstChild("Coffer"):SetAttribute("Label",({"Baú","Baú raro","Baú épico"})[rank])
-            local gem=({"16BFAB","358AED","C555EF"})[rank]
-            for _,part in ipairs(m:GetChildren()) do
-                if part.Name=="Lid" or part.Name=="Coffer" or part.Name=="LidJewel" then part.Color=Color3.fromHex(gem) end
-            end
+        local loot=goods or config.reward(rng,k)
+        -- Seeds used to come solely from guaranteed caches.
+        if k=="Flax" then
+            loot[({"CarrotSeed","MelonSeed","TomatoSeed"})[rng:NextInteger(1,3)]]=2
         end
         -- One client selector arbitrates deck, water and shore input.
         local point=m:FindFirstChild("Coffer") or m:FindFirstChild("Stem") or m:FindFirstChild("Binding") or m:FindFirstChild("Fruit")
@@ -42,11 +22,21 @@ return function(server,rep,env,rng,config)
             if not c.started or not m:IsDescendantOf(c.folder) then return end
             if not env.collect(player,point.Position,k,loot) then return end
             c.targets[point]=nil
-            point:RemoveTag("ShorePickup")
             if chest then
-                task.delay(.22,function() if m.Parent then reveal(m) end end)
-            else m:Destroy() end
+                Kit.openChest(m)
+            else
+                point:RemoveTag("ShorePickup")
+                m:Destroy()
+            end
         end
+    end
+    local function foam(piece)
+        local spray=Instance.new("ParticleEmitter")
+        spray.Texture="rbxasset://textures/particles/smoke_main.dds"
+        spray.Rate,spray.Speed,spray.Lifetime=5,NumberRange.new(1,3),NumberRange.new(.25,.62)
+        spray.Size=NumberSequence.new(.5,1.6)
+        spray.Transparency=NumberSequence.new(.47,1)
+        spray.Parent=piece
     end
     local function resource(c,m,k)
         local tree=k=="Palm" or k=="Breadfruit"
@@ -54,6 +44,7 @@ return function(server,rep,env,rng,config)
         local tool=tree and "Axe" or "Pick"
         local hits=tree and env.balance.woodHits or env.balance.stoneHits
         local loot=tree and {Wood=rng:NextInteger(3,5),Leaf=2,[k=="Palm" and "Coconut" or "Mango"]=1} or {Stone=rng:NextInteger(2,4)}
+        if c.large and not tree then loot[k=="Slate" and "IronOre" or "CopperOre"]=2 end
         point:SetAttribute("Tool",tool)
         point:SetAttribute("Hits",hits)
         point:AddTag("HarvestNode")
@@ -86,22 +77,19 @@ return function(server,rep,env,rng,config)
             local anchors=require(rep:WaitForChild("Reef")).anchors(env.rules,env.layout)
             local south=anchors[3]
             if env.depths then env.depths.wreck(c,env,south) end
-            local chest=Kit.prop("TideChest",nil)
-            local at=cf(deck.Position.X+south.X+5,-15.95,deck.Position.Z+south.Z+14)
-            chest:PivotTo(at)
-            chest.Parent=c.folder
-            collect(c,chest,"TideChest",3)
             deck:SetAttribute("IslandReach",math.abs(south.Z)+38)
             c.own(function() c.targets={} deck:SetAttribute("IslandReach",nil) end)
             return
         end
         local name=c.variant
-        local map=layouts[name]
+        local map=layouts[name] or require(server:WaitForChild(name))
+        local shape=map.ground or shapes[name]
+        c.large=map.large
         local x,z=coast.berth(env.rules,env.layout)
         z=z-map.landing
         local startZ=deck.Position.Z
         local origin=cf(deck.Position.X+x,0,startZ+z-coast.distance)
-        local land=Kit.prop(name,nil)
+        local land=map.large and Kit.habitat(name,shape,nil) or Kit.prop(name,nil)
         land.Name="Landfall_"..c.day
         c.own(function()
             c.targets,c.nodes={},{}
@@ -109,6 +97,7 @@ return function(server,rep,env,rng,config)
             deck:SetAttribute("IslandReach",nil)
             deck:SetAttribute("Course",nil)
             env.resetCourse()
+            deck:SetAttribute("BerthKind",nil)
             deck:SetAttribute("BerthX",nil)
             deck:SetAttribute("BerthZ",nil)
             env.layout.coast=nil
@@ -116,7 +105,9 @@ return function(server,rep,env,rng,config)
         end)
         deck:SetAttribute("BerthX",x)
         deck:SetAttribute("BerthZ",z)
-        env.layout.coast={x=x,z=z,span=coast.distance}
+        local kind=map.large and name or nil
+        deck:SetAttribute("BerthKind",kind)
+        env.layout.coast=env.rules.berth(x,z,kind)
         for _,p in ipairs(land:GetChildren()) do
             p.CanCollide,p.CanQuery,p.CastShadow=true,true,true
         end
@@ -132,11 +123,28 @@ return function(server,rep,env,rng,config)
             part.CFrame=origin*cf(x0,(top+bottom)*.5,z0)*turn(0,math.rad(yaw),0)
             part.Parent=land
         end
-        coast.foundation(shapes[name],block)
+        if map.large then
+            -- Chart, submerged apron and visible outline use the same baked contours.
+            for _,row in ipairs(map.foot) do
+                local j,lo,hi=table.unpack(row)
+                block("Shale",(lo+hi)/2,j,hi-lo+2,8.6,-22,-2,0,"295775")
+                block("Beachrock",(lo+hi)/2,j,hi-lo+8,9,-24,-12,0,"3E777D")
+            end
+            local scenery=Kit.habitat("Headland",map.art,nil)
+            scenery:PivotTo(origin)
+            for _,p in ipairs(scenery:GetChildren()) do
+                local solid=p.Name=="Strata" or p.Name=="Vault" or p.Name=="Pier" or p.Name=="Arch"
+                    or p.Name=="Lintel" or p.Name=="Rimstone" or p.Name=="Trunk"
+                p.CanCollide,p.CanQuery,p.CastShadow=solid,solid,solid or p.Name=="Crown"
+                if p.Name=="Foam" then foam(p) end
+                if p.Name=="Canvas" or p.Name=="Vine" then p:AddTag("TradeWind") end
+            end
+            scenery.Parent=land
+        else coast.foundation(shape,block) end
         local landmark=map.landmark
         for i,row in ipairs(map.shelf) do
             local sx,sz,w,d,rise,angle=table.unpack(row)
-            local h=assert(coast.height(shapes[name],sx,sz))
+            local h=assert(coast.height(shape,sx,sz))
             local surface=h+rise
             block("Ledge",sx,sz,w,d,h-2.2,surface-.32,angle,i%2==0 and "65585A" or "806C5C")
             block("Turf",sx,sz,w+.12,d+.12,surface-.33,surface,angle,
@@ -145,16 +153,17 @@ return function(server,rep,env,rng,config)
         local solid={Trunk=true,Rock=true,Cap=true,Board=true,Canvas=true,Tower=true,
             Roof=true,Pier=true,Lintel=true,Glow=true}
         local function place(k,row,scale,yaw)
-            local height=assert(coast.ground(shapes[name],map.shelf,row[1],row[2]),k.." outside shore")
+            local height=assert(coast.ground(shape,map.shelf,row[1],row[2]),k.." outside shore")
             if k=="TideChest" then
                 -- Bury the foot of the chest into the sloping sand.
                 local a=math.rad(yaw)
                 for _,dx in ipairs({-1.9,1.9}) do for _,dz in ipairs({-1.26,1.26}) do
-                    local floor=coast.ground(shapes[name],map.shelf,row[1]+dx*math.cos(a)+dz*math.sin(a),row[2]-dx*math.sin(a)+dz*math.cos(a))
+                    local floor=coast.ground(shape,map.shelf,row[1]+dx*math.cos(a)+dz*math.sin(a),row[2]-dx*math.sin(a)+dz*math.cos(a))
                     height=math.min(height,floor or height)
                 end end
             end
-            local m=tide[k] and Kit.habitat(k,tide[k],nil) or Kit.prop(k,nil)
+            local m=k=="TideChest" and Kit.coffer(c.cacheRank)
+                or tide[k] and Kit.habitat(k,tide[k],nil) or Kit.prop(k,nil)
             if scale then m:ScaleTo(scale) end
             m:PivotTo(origin*cf(row[1],height-.035,row[2])*turn(0,math.rad(yaw),0))
             for _,p in ipairs(m:GetChildren()) do
@@ -191,35 +200,30 @@ return function(server,rep,env,rng,config)
             if piece.Name=="Strata" or piece.Name=="Vault" or piece.Name=="Rimstone" or piece.Name=="LipRock" or piece.Name=="Outcrop" then
                 piece.CanCollide,piece.CanQuery=true,true
             elseif piece.Name=="Foam" then
-                local spray=Instance.new("ParticleEmitter")
-                spray.Texture="rbxasset://textures/particles/smoke_main.dds"
-                spray.Rate,spray.Speed,spray.Lifetime=5,NumberRange.new(1,3),NumberRange.new(.25,.62)
-                spray.Size=NumberSequence.new(.5,1.6)
-                spray.Transparency=NumberSequence.new(.47,1)
-                spray.Parent=piece
+                foam(piece)
             end
         end
-        local floor=coast.ground(shapes[name],map.shelf,cx,cz)
+        local floor=coast.ground(shape,map.shelf,cx,cz)
         -- Follow the southern wall up to the lookout. The last step meets the lip.
         for i=1,12 do
             local x0,z0=cx-16+i*1.85,cz+10.6
             local top=floor+12.2*i/12
-            local h=coast.height(shapes[name],x0,z0)
+            local h=coast.height(shape,x0,z0)
             if h and top>h then block("Trail",x0,z0,2.07,4.6,h-2,top,0,i%2==0 and "B48257" or "C4976D") end
         end
-        collect(c,place("TideChest",{cx+1,cz},nil,-90),"TideChest",2)
         c.land,c.runnerSpawns=land,{}
         for i,row in ipairs(map.runners) do
-            local h=assert(coast.ground(shapes[name],map.shelf,row[1],row[2]))
+            local h=assert(coast.ground(shape,map.shelf,row[1],row[2]))
             c.runnerSpawns[i]=(origin*cf(row[1],h,row[2])).Position
         end
-        local caches=shuffle(map.chests)
-        for i=1,rng:NextInteger(1,2) do
-            local row=caches[i]
-            collect(c,place("TideChest",row,nil,row[3]),"TideChest")
+        c.cacheRank=config.chest(rng,c.large and "highland" or "coast")
+        if c.cacheRank then
+            local pick=rng:NextInteger(1,#map.chests+1)
+            local row=map.chests[pick] or {cx+1,cz,-90}
+            collect(c,place("TideChest",row,nil,row[3]),"TideChest",config.treasure(rng,c.cacheRank))
         end
         local sites=shuffle(map.sites)
-        if env.depths then env.depths.island(c,name,origin,sites[#sites],map,coast,shapes[name]) end
+        if env.depths then env.depths.island(c,name,origin,sites[#sites],map,coast,shape) end
         for i=1,rng:NextInteger(#sites-6,#sites-2) do
             local k=({"Coconut","Mango","Kindling","Flax","Coconut","Mango"})[i]
                 or rng:NextNumber()<.5 and "Kindling" or "Flax"
@@ -230,7 +234,7 @@ return function(server,rep,env,rng,config)
         land.Parent=c.folder
         land:AddTag("IslandSurface")
         local function rescue(offset)
-            deck:SetAttribute("IslandReach",math.sqrt(x*x+(z-offset)^2)+170)
+            deck:SetAttribute("IslandReach",math.sqrt(x*x+(z-offset)^2)+(map.large and map.width+map.half*.5 or 170))
         end
         rescue(coast.distance)
         function c.sail()

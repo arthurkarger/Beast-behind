@@ -60,7 +60,9 @@ return function(api,deck,workshop,rootOf,M,B,rng)
             params.FilterType=Enum.RaycastFilterType.Include
             params.FilterDescendantsInstances={c.land}
             local hp=2+math.min(4,math.floor(c.day/10))
-            actors[i]={pos=point,home=point,dir=v(-1,0,0),hp=hp,mode="scuttle",start=t,ready=t+1,params=params}
+            if c.large then hp=hp+5 end
+            params.RespectCanCollide=true
+            actors[i]={elite=c.large,pos=point,home=point,dir=v(-1,0,0),hp=hp,mode="scuttle",start=t,ready=t+1,params=params}
         end
     end
     local function clear(root,point,character)
@@ -95,9 +97,9 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 local root=s and not s.down and rootOf(p)
                 local h=root and p.Character:FindFirstChildOfClass("Humanoid")
                 local delta=root and root.Position-a.pos
-                if h and delta.Magnitude<5.7 and M.flat(delta):Dot(a.dir)>.4
-                    and math.abs(delta.X*a.dir.Z-delta.Z*a.dir.X)<2.25 and clear(root,a.pos+v(0,1,0),p.Character) then
-                    h:TakeDamage(M.injury(s,12))
+                if h and delta.Magnitude<(a.elite and 7.5 or 5.7) and M.flat(delta):Dot(a.dir)>.4
+                    and math.abs(delta.X*a.dir.Z-delta.Z*a.dir.X)<(a.elite and 3.3 or 2.25) and clear(root,a.pos+v(0,1,0),p.Character) then
+                    h:TakeDamage(M.injury(s,a.elite and 21 or 12))
                 end
             end
             if age<.74 then return end
@@ -106,19 +108,19 @@ return function(api,deck,workshop,rootOf,M,B,rng)
             return
         end
         if a.mode~="scuttle" then a.mode,a.start="scuttle",t end
-        local best,who,goal=21
+        local best,who,goal=a.elite and 34 or 21
         for p,s in pairs(api.users) do
             local root=not s.down and rootOf(p)
             if root and root.Position.Y>1 then
                 local dist=(root.Position-a.pos).Magnitude
-                if dist<best and (root.Position-a.home).Magnitude<25 then
+                if dist<best and (root.Position-a.home).Magnitude<(a.elite and 39 or 25) then
                     best,who,goal=dist,p,root.Position
                 end
             end
         end
-        if who and best<4.9 then
+        if who and best<(a.elite and 6.5 or 4.9) then
             if t>=a.ready then
-                a.mode,a.start,a.ready,a.struck,a.prey="snap",t,t+2.25,false,who
+                a.mode,a.start,a.ready,a.struck,a.prey="snap",t,t+(a.elite and 1.87 or 2.25),false,who
                 local d=M.flat(goal-a.pos)
                 if d.Magnitude>.1 then a.dir=d.Unit end
             elseif best>2.7 then
@@ -127,7 +129,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 move(a,a.pos+tangent,dt,3.2,true)
             end
         else
-            move(a,goal or a.home+v(math.cos(t*.55+i)*4,0,math.sin(t*.4+i)*3),dt)
+            move(a,goal or a.home+v(math.cos(t*.55+i)*4,0,math.sin(t*.4+i)*3),dt,a.elite and 9 or 6.6)
         end
     end
     function H.attack(p,s,t,key,aim,shark)
@@ -158,21 +160,31 @@ return function(api,deck,workshop,rootOf,M,B,rng)
                 best,point,hit,kind=score,pt,apply,name
             end
         end
-        for _,a in ipairs(actors) do
+        for _,a in pairs(actors) do
             if a.hp>0 then
-                offer(a.pos+v(0,1,0),1.47,"Crab",function()
+                offer(a.pos+v(0,a.elite and 1.6 or 1,0),a.elite and 2.28 or 1.47,"Crab",function()
                     local loss=rules.damage(spec.damage,a.hp,swing.index)
                     a.hp-=loss
-                    a.mode,a.start=a.hp==0 and "topple" or "flinch",t
-                    local push=M.flat(a.pos-origin)
-                    a.push=push.Magnitude>.01 and push.Unit or a.dir
-                    a.force=swing.index==3 and 10 or 5.6
-                    a.ready=t+1.3
+                    -- Heavy shells resist light stagger. The third strike
+                    -- still interrupts a snap and opens a retreat window.
+                    if not a.elite or swing.index==3 or a.hp==0 then
+                        a.mode,a.start=a.hp==0 and "topple" or "flinch",t
+                        local push=M.flat(a.pos-origin)
+                        a.push=push.Magnitude>.01 and push.Unit or a.dir
+                        a.force=swing.index==3 and 10 or 5.6
+                        a.ready=t+1.3
+                    end
                     if a.hp==0 then
                         if api.accounts then api.accounts.kill(p,false) end
-                        local loot={Scrap=2,Leaf=1}
+                        local loot=a.elite and {Iron=1,Coral=2,Pearl=1} or {Scrap=2,Leaf=1}
                         local bag=M.deposit(s.bag,loot)
-                        if bag then s.bag=bag api.pack(p,s) api.send(p,"gain",loot) end
+                        if bag then s.bag=bag api.pack(p,s) api.send(p,"gain",loot)
+                        elseif a.elite then
+                            s.prizes=s.prizes or {}
+                            table.insert(s.prizes,loot)
+                            s.retryPrize=0
+                            api.send(p,"note","Libere espaço para o saque do caranguejo")
+                        end
                     end
                     return loss
                 end)
@@ -221,7 +233,7 @@ return function(api,deck,workshop,rootOf,M,B,rng)
             if a.hp<=0 and t-a.start>1 then actors[i]=nil
             else
                 step(a,i,t,stepDt)
-                packet[#packet+1]={i,a.pos,a.dir,a.mode,a.start,a.hp}
+                packet[#packet+1]={i,a.pos,a.dir,a.mode,a.start,a.hp,a.elite}
             end
         end
         api.all("runners",c.day,packet)

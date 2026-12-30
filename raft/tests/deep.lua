@@ -93,7 +93,7 @@ local function rootOf() return root end
 local crew={hold=function() held=true end,release=function() held=false end}
 local workshop={layout=B.new()}
 local L=dofile("src/Leviathan.luau")(A,api,deck,M,B,{bite=function(loss) hit=hit+loss end},workshop,rootOf,rng)
-local D=dofile("src/Depths.luau")(A,api,deck,M,B,workshop,rootOf,rng,L,{})
+local D=dofile("src/Depths.luau")(A,api,deck,M,B,workshop,rootOf,rng,L,{},dofile("src/WatersConfig.luau"))
 L.begin(18,10,crew)
 assert(held and state.hp==830 and state.duration==12)
 L.damage(900,12)
@@ -148,7 +148,7 @@ assert(L.choose(21))
 local rankCounts={0,0,0,0,0}
 for i=1,100 do local r=A.rank(i) rankCounts[r]=rankCounts[r]+1 end
 assert(table.concat(rankCounts,",")=="45,28,17,8,2")
-local map={chart={mark=v(0,0,0),rank=5,hits=0}}
+local map={buried={CoralBlade=1,Ammo=8,Pearl=4},chart={mark=v(0,0,0),rank=5,hits=0}}
 D.dig(p,s,map,{Position=v(8,0,0)},60)
 assert(map.chart.hits==0)
 D.dig(p,s,map,root,61)
@@ -166,10 +166,39 @@ local shapes=dofile("src/IslandForms.luau")
 local layouts=dofile("src/IslandLayouts.luau")
 local coast=dofile("src/Coast.luau")
 local transform=setmetatable({},{__mul=function(_,pos) return pos end})
+layouts.Needles=dofile("src/Needles.luau")
+layouts.Sundial=dofile("src/Sundial.luau")
 for key,layout in pairs(layouts) do
+    shapes[key]=shapes[key] or layout.ground
     local c={runnerSpawns={}}
     D.island(c,key,transform,layout.sites[1],layout,coast,shapes[key])
     assert(#c.chart.rows>10 and c.chart.mark.Y>0 and #c.runnerSpawns==1)
     for _,pt in ipairs(layout.sites) do assert(coast.ground(shapes[key],layout.shelf,pt[1],pt[2])) end
 end
-print("OK: 20 creature clips, 3 island maps, concurrent digs, bag rollback, day gates, damage, launcher, phases, co-op loot, cleanup")
+print("OK: 20 creature clips, 5 island maps, concurrent digs, bag rollback, day gates, damage, launcher, phases, co-op loot, cleanup")
+
+-- Test through the actual defeat path, with no free slot and duplicate fatal hits.
+local down=api.users[q]
+down.down=true
+s.bag=M.bag()
+for i=2,#s.bag do s.bag[i]={k="Wood",n=50} end
+local rolls=0
+rng.NextInteger=function(_,a,b) assert(a==1 and b==100) rolls+=1 return 15 end
+L.begin(18,200,crew)
+L.step(212)
+L.damage(9999,213)
+L.damage(9999,214)
+assert(rolls==1 and #s.prizes==2 and not down.prizes)
+local apexDay={day=18,def={id="apex"}}
+D.step(apexDay,214)
+s.bag[2],s.bag[3],s.bag[4]=false,false,false
+D.step(apexDay,217)
+assert(#s.prizes==1 and s.prizes[1].Tooth==3)
+for i=5,7 do s.bag[i]=false end
+D.step(apexDay,220)
+D.step(apexDay,224)
+assert(rolls==1 and not s.prizes and B.total(s.bag,"Tooth")==3)
+for _,key in ipairs({"ApexMail","ApexLegs","ApexHelm"}) do
+    assert(B.total(s.bag,key)==1 and B.total(down.bag,key)==0)
+end
+print("OK: boss-only armor, single roll on defeat, eligibility, full bag and delayed delivery")

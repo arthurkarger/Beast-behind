@@ -6,6 +6,7 @@ local coast=require(script.Parent:WaitForChild("IslandForms"))
 local angling=require(script.Parent:WaitForChild("AnglingModels"))
 local species=require(script.Parent:WaitForChild("Scavenge")).species
 local salvage=require(script.Parent:WaitForChild("SalvageKit"))
+local coffers=require(script.Parent:WaitForChild("Coffers"))
 local Kit={}
 local cf,v=CFrame.new,Vector3.new
 local templates,spares={},{}
@@ -15,10 +16,10 @@ for mat,names in pairs({
     LeafyGrass={"Crown","Tuft","Frond","Leaf","Leaflet","Sprig","Vine","Bough"},
     Slate={"stone","Strata","Outcrop","Stalactite","Rock","Rubble","Arch","KeelStone","Facet","Vault","LipRock"},
     Wood={"Trunk","Fork","Branch","Ring","Root","Shaft","Timber","Pier","Brace","Pole","Mast","Ribs","Keel","Spar"},
-    WoodPlanks={"Board","Cargo","Coffer","Lid","LidTop","Rim","Plank","Rail","Beam"},
-    Metal={"Blade","Bolt","GripMetal","Collar","Gilt","Barrel","Reel","Latch"},
+    WoodPlanks={"Trail","Board","Cargo","Coffer","Lid","LidTop","Rim","Plank","Rail","Beam"},
+    Metal={"LidBand","LidWing","Blade","Bolt","GripMetal","Collar","Gilt","Barrel","Reel","Latch"},
     Fabric={"Canvas","Sail","Pennant","Roll","Rope","Binding","Pillow"},
-    Neon={"Crystal","Foam"},Glass={"LidJewel"}
+    Neon={"Crystal","Foam","CutStone"},Glass={"LidJewel"}
 }) do
     for _,name in ipairs(names) do surfaces[name]=Enum.Material[mat] end
 end
@@ -59,7 +60,10 @@ function Kit.habitat(name,rows,parent)
     return m
 end
 local function copy(name)
-    if not templates[name] then templates[name]=build(name) end
+    if not templates[name] then
+        local rank=tonumber(name:match("^Cache(%d)$")) or (name=="Chest" and 0)
+        templates[name]=build(name,rank and coffers.rows(rank) or nil)
+    end
     return templates[name]:Clone()
 end
 function Kit.prop(name,parent)
@@ -67,6 +71,33 @@ function Kit.prop(name,parent)
     m=m or copy(name)
     m.Parent=parent
     return m
+end
+Kit.chestLabels=coffers.labels
+function Kit.coffer(rank)
+    local chest=copy("Cache"..rank)
+    local point=chest:FindFirstChild("Coffer")
+    point:SetAttribute("Label",coffers.labels[rank])
+    return chest
+end
+function Kit.openChest(chest)
+    local point=chest:FindFirstChild("Coffer")
+    point:RemoveTag("ShorePickup")
+    local scale=chest:GetScale()
+    local hinge=chest:GetPivot()*cf(0,1.66*scale,1.36*scale)
+    local turn=hinge*CFrame.Angles(1.76,0,0)
+    local tween=game:GetService("TweenService")
+    local timing=TweenInfo.new(.44,Enum.EasingStyle.Back,Enum.EasingDirection.Out)
+    for _,p in ipairs(chest:GetChildren()) do
+        if p.Name:sub(1,3)=="Lid" then
+            tween:Create(p,timing,{CFrame=turn*hinge:ToObjectSpace(p.CFrame)}):Play()
+        elseif p.Name=="Treasure" then
+            local glint=Instance.new("PointLight")
+            glint.Range,glint.Brightness,glint.Color=9,0,p.Color
+            glint.Parent=p
+            tween:Create(glint,TweenInfo.new(.37,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,0,true),{Brightness=2}):Play()
+        end
+    end
+    game:GetService("Debris"):AddItem(chest,3.2)
 end
 function Kit.recycle(model)
     local name=model.Name

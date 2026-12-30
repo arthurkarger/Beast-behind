@@ -69,14 +69,14 @@ def mesh(name,point,size,angle,color,kind,shape='box'):
     return obj
 rig={'Head':(0,1.5,0),'Torso':(0,0,0),'Left Arm':(-1.5,0,0),'Right Arm':(1.5,0,0),'Left Leg':(-.5,-2,0),'Right Leg':(.5,-2,0)}
 sets=[
- ('Iron',('IronHelm','Vest','IronLegs'),'18253B','416184','9DCADF','FFB13A','96371F','FFF1B9','Metal'),
- ('Coral',('CoralHelm','CoralMail','CoralLegs'),'0B2139','0D696F','25C7AA','FF6554','822451','C5FFE2','Slate'),
- ('Apex',('ApexHelm','ApexMail','ApexLegs'),'100F27','24203F','6955AB','FFC673','B42137','FF4C23','Metal')]
+ ('Iron',('IronHelm','Vest','IronLegs'),'101E30','345274','88ABC2','F5B54D','99331F','FFE184','Metal'),
+ ('Coral',('CoralHelm','CoralMail','CoralLegs'),'0A2032','086263','1BCFA8','FFB76D','DD4053','A3FFDA','Slate'),
+ ('Apex',('ApexHelm','ApexMail','ApexLegs'),'100D25','2D2257','7552D1','FFC266','92264F','44E4FF','Metal')]
 parts,prints={},{}
 for i,(name,keys,ink,body,light,trim,belt,gem,mat) in enumerate(sets):
     collection=bpy.data.collections.new(name)
     sc.collection.children.link(collection)
-    base=Vector(((i-1)*5.5,3,0))
+    base=Vector(((i-1)*6.25,3,0))
     yaw=rotation(0,-13,0)
     helm,chest,boots=keys
     for k in keys: parts[k]=[]
@@ -134,84 +134,92 @@ for i,(name,keys,ink,body,light,trim,belt,gem,mat) in enumerate(sets):
                     o=Vector(((x/1000-.5)*size[0],(.5-y/1000)*size[1],side*(size[2]/2+.002+j*.0001)))
                     mesh('Inlay',p+yaw@rot@o,(w/1000*size[0],h/1000*size[1],.002),yaw@rot@rotation(0,0,-deg),c,'Ink')
     H,T='Head','Torso'
-    add(helm,H,'Basin',(0,.44,.04),(1.36,.46,1.37),body)
-    add(helm,H,'Brow',(0,.26,-.04),(1.46,.12,1.56),trim)
-    add(helm,H,'Crest',(0,.54,-.69),(.36,.36,.1),ink,angle=(0,0,45))
-    add(helm,H,'Stone',(0,.54,-.76),(.23,.23,.09),gem,'Neon',angle=(0,0,45))
-    add(helm,H,'Neck guard',(0,-.04,.59),(1.38,.57,.21),ink)
-    add(helm,H,'Neck rim',(0,-.28,.69),(1.4,.08,.06),light)
-    add(helm,H,'Neck clasp',(0,-.02,.705),(.22,.22,.06),trim,angle=(0,0,45))
-    if i==2:
-        add(helm,H,'Crown fin',(0,.95,.17),(.23,.93,1.07),light,angle=(16,0,0),form='wedge')
-        add(helm,H,'Fin edge',(0,.84,.22),(.25,.17,1.19),belt,angle=(-26,0,0))
-    elif i==0:
-        add(helm,H,'Keel',(0,.69,.02),(.19,.16,1.31),light)
-        add(helm,H,'Visor',(0,.22,-.71),(1.62,.12,.46),body,angle=(-9,0,0))
-        add(helm,H,'Visor edge',(0,.184,-.936),(1.64,.073,.056),trim)
-
-    add(chest,T,'Gambeson',(0,0,0),(2.018,1.95,1.075),ink,'Fabric')
-    add(chest,T,'Engraved cuirass',(0,.34,0),(2.08,1.04,1.23),body,paint=True)
-    add(chest,T,'Collar',(0,.9,0),(1.89,.18,1.26),light)
-    add(chest,T,'Waistplate',(0,-.34,0),(2.04,.29,1.17),body if i==2 else light)
+    # The three lineages use separate crowns and shoulder profiles.
+    # Keep the face open and bind the waist scales to the corresponding leg.
+    add(helm,H,'Basin',(0,.45,.04),(1.38,.45,1.37),body)
+    add(helm,H,'Brow',(0,.25,-.035),(1.5,.09,1.52),trim)
+    add(helm,H,'Nape',(0,-.04,.6),(1.36,.59,.19),ink)
+    add(helm,H,'Nape trim',(0,-.3,.67),(1.45,.086,.22),trim)
     if i==0:
-        for j in range(2):
-            add(chest,T,'Leather baldric',(-.64+j*1.28,.25,-.648),(.16,1.36,.085),belt,'Fabric',angle=(0,0,(-1 if j else 1)*22))
-            add(chest,T,'Loop',(-.63+j*1.26,.23,-.701),(.234,.128,.083),trim,angle=(0,0,(-1 if j else 1)*22))
-    if i==2:
-        add(chest,T,'Storm collar',(0,.83,0),(2.11,.24,1.4),belt,'Fabric',angle=(0,0,-5))
-        add(chest,T,'Scarf knot',(.76,.67,-.711),(.31,.45,.22),belt,'Fabric',angle=(0,0,33))
-    add(chest,T,'Sash',(0,-.71,0),(2.12,.35,1.23),belt,'Fabric')
-    add(chest,T,'Buckle',(0,-.7,-.65),(.46,.32,.13),trim,'Metal')
-    add(chest,T,'Lock',(0,-.7,-.73),(.26,.15,.08),ink)
-    for side in (-1,1):
-        for j,(d,c,m) in enumerate([(.61,ink,mat),(.49,trim,'Metal'),(.34,light,mat),(.19,gem,'Neon')]):
-            if i and side==1 and j==2: continue
-            add(chest,T,'Rose',(0,.4,side*(.63+j*.044)),(d*(1.28 if i==1 else .7 if i==2 else 1),d,.085),c,m,angle=(0,0,45 if i!=2 else 21))
+        add(helm,H,'Keel',(0,.71,.05),(.2,.14,1.38),trim)
+        add(helm,H,'Peak',(0,.25,-.77),(1.56,.13,.54),light,angle=(-8,0,0))
+        add(helm,H,'Horsehair',(0,.94,.34),(.19,.54,.96),belt,'Fabric',angle=(13,0,0),form='wedge')
+    elif i==1:
+        add(helm,H,'Shell',(0,.73,.13),(.55,.32,.81),light,angle=(0,0,45))
+        add(helm,H,'Pearl',(0,.52,-.737),(.34,.34,.18),gem,'Neon',angle=(0,0,45))
+    else:
+        add(helm,H,'Dorsal',(0,1.015,.26),(.16,1.04,1.25),light,angle=(9,0,0),form='wedge')
+        add(helm,H,'Dorsal ridge',(0,.97,.148),(.19,.085,1.65),trim,angle=(-31,0,0))
+        add(helm,H,'Snout',(0,.405,-.67),(1.42,.41,.74),body,angle=(4,0,0),form='wedge')
+        add(helm,H,'Nose',(0,.25,-.984),(1.44,.09,.2),trim)
+    add(chest,T,'Gambeson',(0,0,0),(2.03,1.97,1.09),ink,'Fabric')
+    add(chest,T,'Engraved cuirass',(0,.31,0),(2.08,1.06,1.23),body,paint=True)
+    add(chest,T,'Collar',(0,.902,0),(1.93,.19,1.28),belt,'Fabric')
+    add(chest,T,'Underplate',(0,-.295,0),(2.08,.19,1.156),body)
+    add(chest,T,'Belt',(0,-.689,0),(2.16,.417,1.22),ink,'Fabric')
+    for j in range(2):
+        add(chest,T,'Wrapped sash',(0,-.54-.201*j,0),(2.19,.184,1.29+j*.04),belt,'Fabric',angle=(0,0,4-6*j))
+    add(chest,T,'Knot',(.68,-.71,-.695),(.34,.34,.17),trim,angle=(0,0,45))
+    add(chest,T,'Cord',(.68,-.71,-.79),(.18,.18,.07),ink,angle=(0,0,45))
+    for side in [-1,1]:
+        for j,(d,c,m) in enumerate([(.594,ink,mat),(.452,trim,'Metal'),(.27,gem,'Neon')]):
+            add(chest,T,'Compass',(0,.345,side*(.666+j*.058)),(d*(1 if i==0 else .74),d,.086),c,m,angle=(0,0,45 if i!=2 else 28))
     for a,l in [(-1,'Left'),(1,'Right')]:
         arm,leg=l+' Arm',l+' Leg'
-        add(helm,H,'Cheek',(a*.62,-.045,.04),(.18,.63,1.23),body,angle=(0,0,-a*5))
-        add(helm,H,'Temple',(a*.67,-.045,-.51),(.13,.56,.17),light)
-        add(chest,arm,'Lames',(a*.09,.53,0),(1.16,.63,1.22),ink,angle=(0,0,-a*10))
-        add(chest,arm,'Braid',(a*.15,.62,0),(1.25,.13,1.31),trim,angle=(0,0,-a*12))
-        add(chest,arm,'Pauldron',(a*.12,.88,0),(1.24,.41,1.34),body,angle=(0,0,-a*12))
-        add(chest,arm,'Wing',(a*.15,1.09,0),(1.17,.19,1.29),light,angle=(0,0,-a*(8+6*i)))
+        add(helm,H,'Cheek',(a*.64,-.045,.08),(.185,.68,1.23),body,angle=(0,0,-a*9))
+        add(helm,H,'Temple',(a*.632,-.04,-.57),(.132,.59,.16),trim,angle=(0,0,-a*9))
+        add(chest,T,'Gorget',(a*.62,.725,-.659),(.97,.208,.142),light,angle=(0,0,a*18))
+        add(chest,T,'Fillet',(a*.62,.614,-.732),(1.01,.059,.091),trim,angle=(0,0,a*18))
+        add(chest,T,'Back scale',(a*.576,.5,.65),(.88,.53,.123),light,angle=(0,0,a*28),form='wedge')
+        add(chest,T,'Fauld',(a*.535,-.128,-.636),(1.072,.104,.112),trim,angle=(0,0,a*11))
+        add(chest,arm,'Sleeve',(0,.12,0),(1.024,1.795,1.024),ink,'Fabric')
+        # Staggered lamellae and a flared cap instead of a straight box sleeve.
+        tilt=[-8,16,23][i]
+        add(chest,arm,'Lames',(a*.135,.39,0),(1.27,.275,1.23),ink,angle=(0,0,-a*10))
+        add(chest,arm,'Braid',(a*.143,.515,0),(1.326,.09,1.31),trim,angle=(0,0,-a*10))
+        add(chest,arm,'Shell',(a*.166,.746,0),(1.342,.421,1.349),body,angle=(0,0,-a*8))
+        add(chest,arm,'Mantle',(a*.22,.994,0),(1.404,.376,1.438),light,angle=(0,0,a*tilt))
+        add(chest,arm,'Mantle hem',(a*.227,.835,-.005),(1.45,.094,1.48),trim,angle=(0,0,a*tilt))
+        add(chest,arm,'Bracer',(0,-.452,0),(1.086,.645,1.132),body)
+        add(chest,arm,'Wrist braid',(0,-.73,0),(1.109,.116,1.166),trim)
+        add(chest,arm,'Wrist scale',(a*.16,-.335,-.61),(.57,.488,.105),light,angle=(0,0,-a*32),form='wedge')
+        add(boots,leg,'Boot',(a*.022,-.012,0),(1.023,1.94,1.083),ink,'Fabric')
+        add(boots,leg,'Greave',(a*.037,-.359,-.537),(.91,.835,.19),body)
+        add(boots,leg,'Toe',(a*.035,-.814,-.186),(.98,.32,.985),body)
+        add(boots,leg,'Sabaton',(a*.036,-.883,-.14),(1.006,.098,1.128),trim)
+        add(boots,leg,'Knee',(a*.038,.083,-.573),(.647,.573,.234),light,angle=(0,0,a*41))
+        add(boots,leg,'Knee crest',(a*.038,.088,-.712),(.28,.292,.077),trim,angle=(0,0,45))
+        add(boots,leg,'Anklet',(a*.016,-.55,0),(1.071,.088,1.287),trim)
+        add(boots,leg,'Side plate',(a*.597,.595,0),(.2,.979,1.232),body,angle=(0,0,a*18))
+        add(boots,leg,'Side hem',(a*.737,.16,0),(.228,.116,1.267),trim,angle=(0,0,a*18))
+        add(boots,leg,'Tasset',(a*.28,.641,-.621),(.794,.55,.153),body,angle=(0,0,a*17))
+        add(boots,leg,'Tasset hem',(a*.356,.4,-.644),(.823,.085,.174),trim,angle=(0,0,a*17))
         if i==0:
-            add(chest,arm,'Vambrace',(a*.25,-.36,-.546),(.42,.46,.115),light,angle=(0,0,-12*a))
-            add(boots,leg,'Sabaton',(a*.03,-.81,-.61),(.95,.101,.3),trim,angle=(0,0,a*6))
-        elif i==1:
-            add(chest,T,'Conch fan',(a*.36,.47,-.664),(.2,.75,.11),light,angle=(0,0,-a*58),form='wedge')
-            add(boots,leg,'Flipper',(a*.48,-.31,0),(.215,.79,.71),light,angle=(-28,0,-a*22),form='wedge')
-        else:
-            add(helm,H,'Gill',(a*.676,.51,.32),(.34,.52,.85),belt,angle=(-19,0,-a*35),form='wedge')
-        add(chest,arm,'Bracer',(0,-.43,0),(1.058,.63,1.071),body)
-        add(chest,arm,'Wrist braid',(0,-.72,0),(1.078,.12,1.09),trim)
-        add(boots,leg,'Boot',(a*.022,-.36,0),(1.022,1.23,1.1),ink,'Fabric')
-        add(boots,leg,'Greave',(a*.04,-.31,-.521),(.88,.92,.19),body)
-        add(boots,leg,'Toe',(a*.03,-.79,-.19),(.99,.34,.96),light)
-        add(boots,leg,'Knee',(a*.04,.14,-.56),(.71,.61,.22),body if i==0 else light,angle=(0,0,27 if i==1 else 45))
-        add(boots,leg,'Seal',(a*.04,.14,-.69),(.37,.37,.09),trim,angle=(0,0,45))
-        add(boots,leg,'Anklet',(a*.026,-.54,0),(1.047,.105,1.29),trim)
-        add(boots,leg,'Heel guard',(a*.045,-.12,.563),(.8,.31,.078),body,angle=(0,0,a*11))
-        add(boots,leg,'Heel pin',(a*.05,-.12,.61),(.14,.14,.05),trim,angle=(0,0,45))
-        if i:
-            add(boots,leg,'Hip scale',(a*.566,.42,0),(.153,.84,1.19),body,angle=(0,0,a*12))
-            add(boots,leg,'Hip braid',(a*.644,.064,0),(.17,.117,1.201),trim,angle=(0,0,a*12))
-        if i==0:
+            add(helm,H,'Visor screw',(a*.708,.29,-.35),(.128,.3,.3),trim,angle=(45,0,0))
+            add(chest,arm,'Edge',(a*.857,.971,0),(.104,.487,1.5),ink,angle=(0,0,-a*8))
             for j in [-1,1]:
-                add(chest,arm,'Rivet',(a*.15+j*.3,.88-a*j*.06,-.69),(.114,.114,.07),trim,angle=(0,0,45))
-            add(helm,H,'Band',(a*.33,.47,-.66),(.28,.063,.092),light)
+                add(chest,arm,'Rivet',(a*.215+j*.35,.999-a*j*.055,-.74),(.136,.136,.09),trim,angle=(0,0,45))
+            add(chest,arm,'Shield',(a*.569,-.275,.014),(.171,.862,.86),light,angle=(0,0,-a*13))
+            add(boots,leg,'Sollerets',(a*.04,-.719,-.599),(.817,.121,.27),light)
         elif i==1:
-            for bone,k,x,y in [(H,helm,.55,.78),(arm,chest,.4,1.25)]:
-                add(k,bone,'Coral branch',(a*x,y,0),(.19,.82,.26),trim,'Slate',angle=(0,0,-a*26))
-                add(k,bone,'Coral bud',(a*(x+.26),y+.08,0),(.17,.44,.23),trim,'Slate',angle=(0,0,-a*64))
-                add(k,bone,'Coral tip',(a*(x+.48),y+.23,0),(.14,.25,.19),gem,'Neon',angle=(0,0,-a*13))
-            add(chest,arm,'Pearl',(.13*a,.8,-.68),(.29,.29,.12),gem,'Neon',angle=(0,0,45))
+            for bone,k,x,y in [(H,helm,.57,.674),(arm,chest,.444,1.28)]:
+                add(k,bone,'Reef growth',(a*x,y,.109),(.212,.941,.262),belt,'Slate',angle=(0,0,-a*29))
+                add(k,bone,'Branch',(a*(x+.263),y+.14,.109),(.176,.501,.226),'FF7856','Slate',angle=(0,0,-a*64))
+                add(k,bone,'Tip',(a*(x+.47),y+.315,.109),(.141,.293,.184),trim,angle=(0,0,-a*12))
+            add(chest,arm,'Pearl',(.14*a,.89,-.783),(.333,.333,.117),gem,'Neon',angle=(0,0,45))
+            add(boots,leg,'Flipper',(a*.521,-.18,0),(.175,.828,.833),light,angle=(-24,0,-a*19),form='wedge')
+            for j in range(2):
+                add(chest,arm,'Fan',(a*(.69-.19*j),.91+j*.198,-.256),(.33,.48,.74),body if j else light,angle=(0,90*a,0),form='wedge')
         else:
-            add(chest,arm,'Shark fin',(a*.48,1.32,0),(.84,.82,.63),light,angle=(0,90*a,0),form='wedge')
+            add(helm,H,'Predator eye',(a*.4,.435,-.817),(.426,.089,.151),gem,'Neon',angle=(0,0,a*17))
+            add(helm,H,'Ivory',(a*.554,.056,-.931),(.132,.412,.224),'FFF0C5','Slate',angle=(180,90*a,0),form='wedge')
+            add(helm,H,'Horn',(a*.704,.564,.314),(.34,.88,.67),trim,angle=(-27,0,-a*39),form='wedge')
+            add(chest,arm,'Fin',(a*.628,1.338,0),(.846,.955,.641),body,angle=(0,90*a,0),form='wedge')
+            add(chest,arm,'Fin ridge',(a*.936,1.365,0),(.09,1.01,.872),trim,angle=(0,0,-a*6))
             for j in range(3):
-                add(chest,arm,'Fang',(a*(.51-j*.35),.58+j*.07,-.69),(.27,.51,.2),'FFEAC2','Slate',angle=(180,90,0),form='wedge')
-            add(helm,H,'Fang',(a*.47,.056,-.715),(.23,.55,.23),'FFEAC2','Slate',angle=(180,90,0),form='wedge')
-            add(boots,leg,'Spur',(a*.52,.08,.16),(.13,.52,.76),light,form='wedge')
+                add(chest,arm,'Serration',(a*(.65-j*.379),.818-j*.136,-.705),(.163,.429-j*.04,.32),'FFF1CB','Slate',angle=(180,90*a,0),form='wedge')
+            add(chest,arm,'Predator eye',(a*.384,1.063,-.768),(.414,.089,.098),gem,'Neon',angle=(0,0,a*23))
+            add(boots,leg,'Spur',(a*.519,-.11,.13),(.166,.611,.868),light,angle=(-12,0,-a*16),form='wedge')
     print(name,sum(len(parts[k]) for k in keys),'parts')
 def lua(v):
     if isinstance(v,list): return '{'+','.join(lua(x) for x in v)+'}'
@@ -220,7 +228,7 @@ def lua(v):
 (root.parent/'src'/'ArmorKit.luau').write_text('-- Generated from raft/art/tide_armor.py\nreturn '+lua({'parts':parts,'prints':prints}).replace('},{','},\n{')+'\n')
 collection=sc.collection
 mesh('Ground',Vector((0,-.21,0)),(200,.4,200),Matrix.Identity(3),'244768','Rig')
-for x in (-5.5,0,5.5):
+for x in (-6.25,0,6.25):
     bpy.ops.mesh.primitive_cylinder_add(vertices=12,radius=2.44,depth=.18,location=(x,0,-.09))
     bpy.context.object.data.materials.append(material('376080','Rig'))
 def aim(o,p):
@@ -228,7 +236,7 @@ def aim(o,p):
 bpy.ops.object.camera_add(location=(0,29,9.1))
 sc.camera=bpy.context.object
 sc.camera.data.type='ORTHO'
-sc.camera.data.ortho_scale=17.75
+sc.camera.data.ortho_scale=19.4
 aim(sc.camera,(0,0,3))
 for loc,power,size,rgb in [((-6,7,11),1700,7,(1,.92,.81)),((7,4,8),1150,6,(.72,.91,1)),((1,-4,9),2450,5,(.61,.92,1))]:
     bpy.ops.object.light_add(type='AREA',location=loc)
@@ -240,7 +248,7 @@ sc.world.color=(.32,.42,.55)
 sc.view_settings.view_transform='AgX'
 sc.view_settings.look='AgX - Medium High Contrast'
 sc.render.engine='CYCLES'
-sc.cycles.samples=38
+sc.cycles.samples=22
 sc.cycles.use_denoising=False
 sc.render.resolution_x,sc.render.resolution_y=1440,690
 sc.render.image_settings.file_format='JPEG'

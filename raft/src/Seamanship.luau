@@ -13,13 +13,6 @@ end
 function S.sink(hull)
     return 1.85*math.max(0,1-hull/80)^2
 end
-function S.loot(rng,rank)
-    local prize={Wood=2,Rope=1}
-    if rank>=2 then prize.Iron=1 prize.Bandage=1 end
-    if rank>=3 then prize.Copper=2 prize.Glass=2 prize.Iron=2 end
-    if rng:NextInteger(1,4)==1 then prize.Water=1 end
-    return prize
-end
 S.weapons={Fang={range=16,damage=5,cooldown=.66},DepthGun={range=58,damage=3,cooldown=1.1},CoralBlade={range=14,damage=4,cooldown=.55},Spear={range=12,damage=1,cooldown=.45},IronSpear={range=14,damage=2,cooldown=.58},
     Harpoon={range=43,damage=2,cooldown=1.25}}
 -- Local anticipation and the server use identical timing. Only the server
